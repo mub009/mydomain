@@ -7,6 +7,9 @@
  */
 import { create } from "zustand";
 import { DESK_API, deskApi, useAuth } from "./auth";
+import type { WatchAdvice } from "@/lib/watchlist-check";
+import type { Decision, MacroExposure, MacroFactor } from "@/lib/types";
+import type { GeoExposure, GeoLevel, GeoReport } from "@/lib/geopolitics";
 
 export interface WatchItem { symbol: string; note?: string | null; addedPrice?: number | null; addedAt?: string }
 
@@ -17,7 +20,24 @@ const readLocal = (): WatchItem[] => {
 const writeLocal = (xs: WatchItem[]) => { try { localStorage.setItem(KEY, JSON.stringify(xs)); } catch { /* private mode */ } };
 const onAccount = () => Boolean(DESK_API && useAuth.getState().token);
 
+/** The latest "Analyse my watchlist" result (kept while the app is open). */
+export interface WatchCheck {
+  advice: WatchAdvice[];
+  stocks: Decision[];
+  missing: { symbol: string; why: string }[];
+  macro: { summary: string; sample: boolean; factors: Omit<MacroFactor, "spark">[]; exposures: MacroExposure[] } | null;
+  geo: { level: GeoLevel; score: number; summary: string; markets: GeoReport["markets"]; themes: { id: string; name: string; score: number; trend: string }[]; exposures: GeoExposure[] } | null;
+  minProfitPct: number;
+  at: string;
+  source: string;
+}
+
 interface WatchStore {
+  check: WatchCheck | null;
+  checking: boolean;
+  checkError: string | null;
+  /** Have the agents research every watchlist stock: actions, macro effects, diversification. */
+  runCheck: (minProfitPct?: number) => Promise<void>;
   items: WatchItem[];
   loaded: boolean;
   /** "account" when saved to your login, "browser" otherwise. */
@@ -30,7 +50,19 @@ interface WatchStore {
 }
 
 export const useWatchlist = create<WatchStore>((set, get) => ({
-  items: [], loaded: false, where: "browser", error: null,
+  items: [], loaded: false, where: "browser", error: null, check: null, checking: false, checkError: null,
+
+  runCheck: async (minProfitPct) => {
+    const symbols = get().items.map((x) => x.symbol);
+    if (!symbols.length) return;
+    set({ checking: true, checkError: null });
+    try {
+      const res = await fetch("/api/watchlist-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbols, minProfitPct }) });
+      const j = await res.json().catch(() => ({ error: `Error ${res.status}` }));
+      if (!res.ok) throw new Error(j.error ?? `Error ${res.status}`);
+      set({ check: j as WatchCheck, checking: false });
+    } catch (e) { set({ checking: false, checkError: (e as Error).message }); }
+  },
 
   load: async () => {
     if (!onAccount()) { set({ items: readLocal(), loaded: true, where: "browser", error: null }); return; }

@@ -27,6 +27,9 @@ function demoEvidence(symbol: string, seed: number, today: string): { news: News
   return { news: [], filings: [] };
 }
 
+/** Most stocks the Black Points Analyst checks in one run. */
+export const BP_MAX = 250;
+
 export async function runBlackPoints(rows: Analysis[], o: {
   demo: boolean; seed: number; frames: Record<string, Bar[]>; sectorOf: (s: string) => string;
   sectors: { sector: string; state: string; ret3m: number; sourceLabel?: string }[];
@@ -34,14 +37,27 @@ export async function runBlackPoints(rows: Analysis[], o: {
   focus?: string[];
   policy?: import("../policy").PolicyReport | null;
 }): Promise<{ reports: Record<string, BPReport>; summary: BPSummary }> {
-  const candidates = rows.filter((r) => passedScan(r) || o.focus?.includes(r.symbol));
+  // Big runs (600-1,200 stocks): check the 250 strongest that passed a scan, plus searched stocks and long swing
+  // candidates. Picks only come from the top chart-checked stocks, which are always among these.
+  const focused = rows.filter((r) => o.focus?.includes(r.symbol));
+  const passed = rows.filter((r) => passedScan(r) && !o.focus?.includes(r.symbol)).sort((a, b) => b.combined - a.combined).slice(0, BP_MAX);
+  const candidates = [...focused, ...passed];
   const anyBars = Object.values(o.frames)[0];
   const today = anyBars?.[anyBars.length - 1]?.date ?? new Date().toISOString().slice(0, 10);
   const strict = process.env.BLACK_POINTS_STRICT === "1";
   const price = (s: string) => o.frames[s][o.frames[s].length - 1].close;
   // financials for the candidates and their sector peers in this run
+  // Sector peers for comparisons: the candidates plus up to 8 more per sector (the highest-scoring).
   const sectorsNeeded = new Set(candidates.map((r) => o.sectorOf(r.symbol)));
-  const peerSyms = rows.map((r) => r.symbol).filter((s) => sectorsNeeded.has(o.sectorOf(s)));
+  const inRun = new Set(candidates.map((r) => r.symbol));
+  const perSector: Record<string, number> = {};
+  const extra = [...rows].sort((a, b) => b.combined - a.combined).filter((r) => {
+    const sec = o.sectorOf(r.symbol);
+    if (inRun.has(r.symbol) || !sectorsNeeded.has(sec) || (perSector[sec] ?? 0) >= 8) return false;
+    perSector[sec] = (perSector[sec] ?? 0) + 1;
+    return true;
+  });
+  const peerSyms = [...candidates, ...extra].map((r) => r.symbol);
 
   let fin: Record<string, YearFinancials[]>, profiles: (Profile | null)[], news: (NewsHit[] | null)[], filings: Filing[], filingsOk: boolean;
   let sebi: { orders: { title: string; url: string; date: string }[]; ok: boolean; from?: string };

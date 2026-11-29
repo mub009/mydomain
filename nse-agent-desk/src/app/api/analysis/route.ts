@@ -1,5 +1,7 @@
 import { isBigUniverse } from "@/lib/market/lists";
+import { resultEvents } from "@/lib/result-size";
 import { MIN_PROFIT_CHOICES, MIN_PROFIT_PCT } from "@/lib/agents/decision";
+import { RESEARCH_CHOICES, SHORTLIST } from "@/lib/pipeline";
 import { runAnalysis } from "@/lib/pipeline";
 import type { RunRequest, StreamEvent } from "@/lib/types";
 
@@ -38,7 +40,9 @@ function validate(body: unknown): RunRequest | string {
   }
   const minProfitPct = b.minProfitPct === undefined ? MIN_PROFIT_PCT : Number(b.minProfitPct);
   if (!(MIN_PROFIT_CHOICES as readonly number[]).includes(minProfitPct)) return `minProfitPct must be one of ${MIN_PROFIT_CHOICES.join(", ")}`;
-  return { symbols, top, riskPerTrade, capital, minProfitPct, demo: Boolean(b.demo) && process.env.ALLOW_DEMO_DATA === "true", aiNotes: Boolean(b.aiNotes), sectors, ...(universe ? { universe } : {}) };
+  const research = b.research === undefined ? SHORTLIST : Number(b.research);
+  if (!(RESEARCH_CHOICES as readonly number[]).includes(research)) return `research must be one of ${RESEARCH_CHOICES.join(", ")}`;
+  return { symbols, top, riskPerTrade, capital, minProfitPct, research, demo: Boolean(b.demo) && process.env.ALLOW_DEMO_DATA === "true", aiNotes: Boolean(b.aiNotes), sectors, ...(universe ? { universe } : {}) };
 }
 
 /** Runs one analysis and streams progress, agent messages and the result as Server-Sent Events. */
@@ -51,14 +55,20 @@ export async function POST(req: Request) {
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      const emit = (e: StreamEvent) => controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`));
+      // If the browser has gone, keep the run going quietly instead of failing it.
+      const send = (e: StreamEvent) => { try { controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`)); } catch { /* closed */ } };
+      // Big results go out as several smaller messages (see lib/result-size.ts).
+      const emit = (e: StreamEvent) => { if (e.type === "result") for (const x of resultEvents(e.result)) send(x); else send(e); };
+      // Keep-alive every 15 s, so networks don't drop the connection during long quiet steps.
+      const ping = setInterval(() => { try { controller.enqueue(enc.encode(": ping\n\n")); } catch { /* closed */ } }, 15_000);
       try {
         await runAnalysis(opts, emit);
       } catch (e) {
         console.error("[nse-agent-desk] run failed:", e);
         emit({ type: "error", message: (e as Error).message || "Analysis failed" });
       }
-      controller.close();
+      clearInterval(ping);
+      try { controller.close(); } catch { /* already closed */ }
     },
   });
   return new Response(stream, {

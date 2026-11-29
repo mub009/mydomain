@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { UNIVERSES, type Universe } from "@/lib/market/universe";
+import { joinRows } from "@/lib/result-size";
 import { type BigUniverse, isBigUniverse } from "@/lib/market/lists";
 import { PEOPLE } from "@/lib/team";
 import type { AgentName, Decision, Message, Person, RunResult, Stage, StreamEvent } from "@/lib/types";
@@ -37,6 +38,8 @@ interface Settings {
   top: number;
   /** Picks need a target at least this % above the entry (0 = off). */
   minProfit: number;
+  /** Nifty 500 / All NSE: how many stocks get the full research after the quick scan. */
+  research: number;
   capital: string;
   risk: number;
   demo: boolean;
@@ -115,7 +118,7 @@ export const useDesk = create<DeskState>((set, get) => {
 
   return {
     universe: "large", custom: "RELIANCE, TCS, INFY, HDFCBANK, ICICIBANK, SBIN, LT, ITC, MARUTI, TITAN", stockInfo: {}, groups: [],
-    top: 5, minProfit: 11, capital: "500000", risk: 1, demo: false, aiNotes: false, speed: "normal",
+    top: 5, minProfit: 11, research: 150, capital: "500000", risk: 1, demo: false, aiNotes: false, speed: "normal",
     config: null, session: null, replayOf: null, running: false, progress: null, error: null,
     messages: [], shown: 0, typing: null, times: {}, result: null, seen: {}, drawerSymbol: null, lookups: {}, lookup: null,
 
@@ -161,7 +164,7 @@ export const useDesk = create<DeskState>((set, get) => {
         const res = await fetch("/api/analysis", {
           method: "POST", signal: abort.signal, headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            symbols: symbolsOf(s), ...(isBigUniverse(s.universe) ? { universe: s.universe } : {}), top: s.top, minProfitPct: s.minProfit, demo: false, aiNotes: s.aiNotes && Boolean(s.config?.aiAvailable),
+            symbols: symbolsOf(s), ...(isBigUniverse(s.universe) ? { universe: s.universe, research: s.research } : {}), top: s.top, minProfitPct: s.minProfit, demo: false, aiNotes: s.aiNotes && Boolean(s.config?.aiAvailable),
             capital: Number(s.capital) > 0 ? Number(s.capital) : undefined, riskPerTrade: s.risk,
             sectors: s.universe === "custom" ? Object.fromEntries(symbolsOf(s).flatMap((k) => (s.stockInfo[k]?.sector ? [[k, s.stockInfo[k].sector]] : []))) : undefined,
           }),
@@ -169,6 +172,7 @@ export const useDesk = create<DeskState>((set, get) => {
         if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? `Server error ${res.status}`);
 
         // Parse the Server-Sent Events stream.
+        const rowsIn: Decision[] = []; // big runs send the result's rows in batches first
         const reader = res.body.getReader();
         const dec = new TextDecoder();
         let buf = "";
@@ -178,12 +182,14 @@ export const useDesk = create<DeskState>((set, get) => {
           buf += dec.decode(value, { stream: true });
           let i: number;
           while ((i = buf.indexOf("\n\n")) >= 0) {
-            const line = buf.slice(0, i).replace(/^data: /, "");
+            const raw = buf.slice(0, i);
             buf = buf.slice(i + 2);
-            if (!line) continue;
+            if (!raw || raw.startsWith(":")) continue; // keep-alive comment
+            const line = raw.replace(/^data: /, "");
             const e = JSON.parse(line) as StreamEvent;
             if (e.type === "progress") set({ progress: e.text });
-            else if (e.type === "result") set({ result: e.result });
+            else if (e.type === "rows") rowsIn.push(...e.rows);
+            else if (e.type === "result") set({ result: joinRows(e.result, rowsIn, e.rows) });
             else if (e.type === "error") set({ error: e.message });
             else {
               const idle = get().shown >= get().messages.length;

@@ -29,6 +29,7 @@ import type { Bar, QuickScanSummary, RunRequest, RunResult, StreamEvent } from "
 import { BIG_UNIVERSES, loadStockList } from "./market/lists";
 import { quickScan } from "./market/prescreen";
 import { ALL_CAPS } from "./market/universe";
+import { applyGeo, geoReport, loadGeoThemes } from "./geopolitics";
 import { bottomSetup, LONG_SWING_DAYS, type BottomSetup } from "./bottom";
 
 export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void): Promise<RunResult> {
@@ -41,11 +42,12 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   if (o.universe) ({ o, scan } = await narrowDown(o, emit));
 
   emit({ type: "progress", text: "Loading prices…" });
+  // Time guard (Vercel stops a run at 5 minutes): prices by 140 s, fundamentals by 190 s, leaving time for the rest.
   const { frames, indexClose, vixClose, sectorIndex, source, skipped } = await loadMarket(o.symbols, o.demo,
-    (d, t) => emit({ type: "progress", text: `Loading prices ${d}/${t}` }));
+    (d, t) => emit({ type: "progress", text: `Loading prices ${d}/${t}` }), started + 140_000);
   // Research Agent's size filter: leave out companies below the minimum market cap (default ₹300 Cr).
   emit({ type: "progress", text: "Checking market cap and EPS…" });
-  const funds = await loadFundamentals(Object.fromEntries(Object.entries(frames).map(([k, v]) => [k, v[v.length - 1].close])), source.kind === "demo", source.seed);
+  const funds = await loadFundamentals(Object.fromEntries(Object.entries(frames).map(([k, v]) => [k, v[v.length - 1].close])), source.kind === "demo", source.seed, started + 190_000);
   const { min: minCapCr } = capThresholds();
   const excluded = Object.entries(funds).filter(([, f]) => f.cap === "Too small").map(([symbol, f]) => ({ symbol, marketCapCr: f.marketCapCr ?? 0 }));
   for (const e of excluded) delete frames[e.symbol];
@@ -75,14 +77,17 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   // Research Agent's sector check: each sector against the Nifty; leading sectors lift their stocks.
   const sectors = analyseSectors(frames, snaps, sectorOf, indexClose, sectorIndex);
   // Macro Agent: gold, crude and USD/INR, and the stocks that depend on them — before Research Agent's analysis.
-  emit({ type: "progress", text: "Reading gold, crude and USD/INR…" });
-  const [macroData, policy] = await Promise.all([
+  emit({ type: "progress", text: "Reading gold, crude, USD/INR and world events…" });
+  const [macroData, policy, geoThemes] = await Promise.all([
     loadMacro(source.kind === "demo", source.seed),
     // Central Bank Agent: RBI and Fed policy from their own websites.
     loadPolicy(source.kind === "demo").catch(() => null),
+    // Geopolitics Agent: wars, conflicts and sanctions in the news (reports to the Macro Agent).
+    loadGeoThemes(source.kind === "demo").catch(() => null),
   ]);
   const macro = macroData ? analyseMacro(frames, macroData.series, macroData.sample) : null;
-  const first = applyPolicy(policy, applySectors(mubashir.applyFundamentals(applyMacro(mubashir.analyse(lot, may, snaps), macro), funds), sectors));
+  const geopolitics = geoThemes ? geoReport(geoThemes, macroData?.series, Object.keys(frames)) : null;
+  const first = applyGeo(applyPolicy(policy, applySectors(mubashir.applyFundamentals(applyMacro(mubashir.analyse(lot, may, snaps), macro), funds), sectors)), geopolitics);
   const focus = (o.focus ?? []).filter((s) => frames[s]);
   const candidates = [...new Set([...focus, ...first.slice(0, Math.max(12, o.top * 2)).map((r) => r.symbol), ...bottomTop])];
   // Research desk: Performance, Valuation and Growth Agents check the candidates for Research Agent.
@@ -126,14 +131,14 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
     source, stockCount: rows.length, skipped, indexRet21d, scan,
     aiLabel: llm.enabled ? `on (${aiModel()})` : "off",
     capital: o.capital, riskPerTrade: o.riskPerTrade,
-    macro, sectors: sectorViews, excluded, minCapCr, news, vix, positive: morning.positive(news), negative: morning.negative(news),
+    macro, geopolitics, sectors: sectorViews, excluded, minCapCr, news, vix, positive: morning.positive(news), negative: morning.negative(news),
     snaps, lot, may, rows, conflicted, clarifications, picks, passed, watchlist, all, longSwing, minProfitPct: fd.minProfitPct, bpCoverage: bp.summary.coverage, globalCues: cues, policy,
   });
 
   const result: RunResult = {
     source, generatedAt: new Date().toISOString(), simulatedAgents: !llm.enabled,
     capital: o.capital, riskPerTrade: o.riskPerTrade,
-    indexRet21d: Math.round(indexRet21d * 100) / 100, news, vix, blackPoints: bp.summary, policy, excluded, minCapCr, ...(scan ? { scan } : {}), longSwing, minProfitPct: fd.minProfitPct, sectors: sectorViews, macro, picks, watchlist, all, skipped,
+    indexRet21d: Math.round(indexRet21d * 100) / 100, news, vix, blackPoints: bp.summary, policy, excluded, minCapCr, ...(scan ? { scan } : {}), longSwing, geopolitics, minProfitPct: fd.minProfitPct, sectors: sectorViews, macro, picks, watchlist, all, skipped,
   };
   emit({ type: "result", result });
   console.log(`[nse-agent-desk] run: ${rows.length} stocks, source=${source.kind}${source.seed !== undefined ? `#${source.seed}` : ""}, ` +
@@ -141,8 +146,9 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   return result;
 }
 
-/** Full research takes at most this many stocks from a big list. */
+/** Full research on a big list: 150 by default, or 250 / 400 (see RESEARCH_CHOICES). */
 export const SHORTLIST = 150;
+export const RESEARCH_CHOICES = [150, 250, 400, 600, 800, 1000, 1200] as const;
 
 async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promise<{ o: RunRequest; scan: QuickScanSummary }> {
   const id = o.universe!;
@@ -153,10 +159,11 @@ async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promis
   emit({ type: "progress", text: `Downloading the ${label} list from NSE…` });
   const list = await loadStockList(id);
   registerSectors(list.sectors);
-  if (list.symbols.length <= SHORTLIST) {
+  const keep = o.research ?? SHORTLIST;
+  if (list.symbols.length <= keep) {
     return { o: { ...o, symbols: list.symbols }, scan: { label, total: list.symbols.length, priced: list.symbols.length, thin: 0, shortlisted: list.symbols.length, from: list.from, note: list.note } };
   }
-  const q = await quickScan(list.symbols, SHORTLIST, (d, t) => emit({ type: "progress", text: `Quick scan of ${label}: ${d.toLocaleString("en-IN")}/${t.toLocaleString("en-IN")} stocks` }));
+  const q = await quickScan(list.symbols, keep, (d, t) => emit({ type: "progress", text: `Quick scan of ${label}: ${d.toLocaleString("en-IN")}/${t.toLocaleString("en-IN")} stocks` }));
   if (q.shortlist.length < 3) throw new Error(`The quick scan couldn't get prices for the ${label} list. Try again in a minute, or pick a smaller list.`);
   const symbols = [...new Set([...(o.focus ?? []), ...q.shortlist.map((r) => r.symbol)])];
   return {
