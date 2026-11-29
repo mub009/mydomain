@@ -15,6 +15,7 @@ import { DESK_API, useAuth } from "@/store/auth";
 import { useDecided, useDesk } from "@/store/desk";
 import { useQuotes } from "@/store/quotes";
 import { useWatchlist, type WatchItem } from "@/store/watchlist";
+import { WatchlistCheck } from "@/components/desk/watchlist-check";
 
 function NoteField({ item }: { item: WatchItem }) {
   const add = useWatchlist((s) => s.add);
@@ -48,7 +49,9 @@ export default function WatchlistPage() {
   useEffect(() => { if (!DESK_API || ready) load(); }, [ready, token, load]);
 
   const quotes = useQuotes(useMemo(() => items.map((i) => i.symbol), [items]));
-  const inRun = useMemo(() => new Map((run?.all ?? []).map((d) => [d.symbol, d])), [run]);
+  const check = useWatchlist((s) => s.check);
+  // Each row's verdict: from "Analyse my watchlist" when run, otherwise from the last analysis.
+  const inRun = useMemo(() => new Map([...(run?.all ?? []), ...(check?.stocks ?? [])].map((d) => [d.symbol, d])), [run, check]);
 
   async function addStock(symbol: string) {
     setAdding(symbol);
@@ -76,10 +79,12 @@ export default function WatchlistPage() {
           {error && <p className="flex items-center gap-1.5 text-[12.5px] text-neg"><X className="size-3.5" />{error}</p>}
         </section>
 
+        {items.length > 0 && <WatchlistCheck />}
+
         <section className="card overflow-hidden" aria-label="Watchlist">
           <header className="flex items-center justify-between gap-2 border-b border-[var(--edge)] px-4 py-3">
             <h2 className="text-[15px] font-semibold">Your watchlist <span className="font-normal text-muted-foreground">{items.length}</span></h2>
-            {run && <span className="text-[11.5px] text-muted-foreground">Verdicts from the last analysis</span>}
+            {(run || check) && <span className="text-[11.5px] text-muted-foreground">Verdicts from {check ? "the watchlist check" : "the last analysis"}</span>}
           </header>
           {!loaded ? (
             <p className="flex items-center gap-2 px-4 py-8 text-[13px] text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading…</p>
@@ -107,7 +112,7 @@ export default function WatchlistPage() {
                     </div>
                     <div className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
                       {d ? <span className="flex flex-wrap items-center gap-1.5"><VerdictBadge verdict={d.verdict} />{d.chart?.zone && <PlanTag zone={d.chart.zone} />}</span>
-                        : <span className="text-[11.5px] text-muted-foreground">Not in the last analysis</span>}
+                        : <span className="text-[11.5px] text-muted-foreground">Not analysed yet</span>}
                       <NoteField item={it} />
                     </div>
                     <div className={cn("col-span-2 flex items-center justify-end gap-1.5 sm:col-span-1")}>
