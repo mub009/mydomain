@@ -8,6 +8,7 @@ import type { MacroExposure, MacroFactor, MacroReport } from "@/lib/types";
 import type { GeoExposure, GeoLevel, GeoReport, GeoTheme } from "@/lib/geopolitics";
 import { cn } from "@/lib/utils";
 import { AgentAvatar } from "./agent-avatar";
+import { MacroChartButton } from "./macro-chart";
 import { StockSymbolChip, TypingIndicator } from "./primitives";
 
 const NAMES: Record<MacroFactor["id"], string> = { gold: "Gold", crude: "Brent crude", usdinr: "USD/INR" };
@@ -27,7 +28,7 @@ export function EffectTag({ effect, points }: { effect: MacroExposure["effect"];
 function FactorTile({ f }: { f: MacroFactor }) {
   const up = f.ret1m >= 0;
   return (
-    <div className="rounded-xl border p-3">
+    <MacroChartButton id={f.id} className="rounded-xl border p-3">
       <div className="flex items-center justify-between text-[12px] font-medium text-muted-foreground">
         {f.name}<span className="text-[10.5px]">{f.unit}</span>
       </div>
@@ -47,9 +48,9 @@ function FactorTile({ f }: { f: MacroFactor }) {
         </span>
       </div>
       <div className={cn("mt-1 text-[11px] font-semibold", f.significant ? "text-foreground" : "text-muted-foreground")}>
-        {f.significant ? "Big enough to move exposed stocks" : "Small move: no score effect"}
+        {f.significant ? "Big enough to move exposed stocks" : "Small move: no score effect"} · <span className="text-primary">Chart</span>
       </div>
-    </div>
+    </MacroChartButton>
   );
 }
 

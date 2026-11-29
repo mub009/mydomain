@@ -56,7 +56,11 @@ function Pills<T extends string>({ items, value, label, onPick, isOff, labelOf }
   );
 }
 
-export function StockChart({ symbol, levels, className, fill }: { symbol: string; levels?: ChartLevels; className?: string; /** grow to the parent's height (phone tab) */ fill?: boolean }) {
+export function StockChart({ symbol, levels, className, fill, currency = "₹", tvSymbol }: {
+  symbol: string; levels?: ChartLevels; className?: string; /** grow to the parent's height (phone tab) */ fill?: boolean;
+  /** Price prefix on the axis ("$" for Brent crude). */ currency?: string;
+  /** TradingView symbol when it isn't the NSE stock (e.g. TVC:UKOIL). */ tvSymbol?: string;
+}) {
   const [interval, setInterval_] = useState<ChartInterval>("1d");
   const [range, setRange] = useState<ChartRange>("1y");
   const [style, setStyle] = useState<Style>("candles");
@@ -101,7 +105,7 @@ export function StockChart({ symbol, levels, className, fill }: { symbol: string
       crosshair: { mode: CrosshairMode.Normal },
       // Phones: a vertical swipe scrolls the window instead of panning the chart.
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-      localization: { priceFormatter: (p: number) => `₹${p.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` },
+      localization: { priceFormatter: (p: number) => `${currency}${p.toLocaleString("en-IN", { maximumFractionDigits: p < 200 ? 2 : 0, minimumFractionDigits: p < 200 ? 2 : 0 })}` },
     });
     chartRef.current = chart;
     const bars = data.bars;
@@ -115,9 +119,13 @@ export function StockChart({ symbol, levels, className, fill }: { symbol: string
         : chart.addSeries(CandlestickSeries, { upColor: up, downColor: down, borderVisible: false, wickUpColor: up, wickDownColor: down });
       main.setData(bars.map((b) => ({ time: toTime(b), open: b.o, high: b.h, low: b.l, close: b.c })));
     }
+    const hasVolume = bars.some((b) => b.v > 0);
+    if (!hasVolume) chart.priceScale("right").applyOptions({ scaleMargins: { top: 0.08, bottom: 0.08 } });
+    if (hasVolume) {
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     volume.setData(bars.map((b) => ({ time: toTime(b), value: b.v, color: b.c >= b.o ? `${up}66` : `${down}66` })));
+    }
     if (showMA) {
       for (const [n, color] of [[20, "#f59e0b"], [50, "#8b5cf6"]] as const) {
         if (bars.length > n) chart.addSeries(LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }).setData(sma(bars, n));
@@ -135,7 +143,7 @@ export function StockChart({ symbol, levels, className, fill }: { symbol: string
     chart.timeScale().fitContent();
     chart.subscribeCrosshairMove((p) => setHover(p.time ? byTime.get(String(p.time)) ?? null : null));
     return () => { chart.remove(); chartRef.current = null; };
-  }, [data, style, showMA, showLevels, levels, interval, resolvedTheme, byTime]);
+  }, [data, style, showMA, showLevels, levels, interval, resolvedTheme, byTime, currency]);
 
   const pickRange = useCallback((r: ChartRange) => { setRange(r); setInterval_((i) => intervalFor(r, i)); }, []);
   const pickInterval = useCallback((i: ChartInterval) => { setInterval_(i); setRange((r) => rangeFor(i, r)); }, []);
@@ -161,7 +169,7 @@ export function StockChart({ symbol, levels, className, fill }: { symbol: string
         <label className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><input type="checkbox" checked={showMA} onChange={(e) => setShowMA(e.target.checked)} className="accent-[var(--primary)]" />MA 20 · 50</label>
         {levels && <label className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><input type="checkbox" checked={showLevels} onChange={(e) => setShowLevels(e.target.checked)} className="accent-[var(--primary)]" />Entry · stop · target</label>}
         {/* More indicators and drawing tools: the same stock on TradingView, in a new tab. */}
-        <TradingViewLink symbol={symbol} className="ml-auto" />
+        <TradingViewLink symbol={tvSymbol ?? symbol} className="ml-auto" />
       </div>
 
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[12px] tnum" aria-live="polite">
@@ -170,7 +178,7 @@ export function StockChart({ symbol, levels, className, fill }: { symbol: string
             <span className="font-semibold">{typeof shown.t === "number" ? new Date((shown.t + IST) * 1000).toISOString().slice(0, 16).replace("T", " ") + " IST" : shown.t}</span>
             <span>O <b>{fmt(shown.o)}</b></span><span>H <b>{fmt(shown.h)}</b></span><span>L <b>{fmt(shown.l)}</b></span>
             <span>C <b className={shown.c >= shown.o ? "text-pos" : "text-neg"}>{fmt(shown.c)}</b></span>
-            <span>Vol <b>{vol(shown.v)}</b></span>
+            {shown.v > 0 && <span>Vol <b>{vol(shown.v)}</b></span>}
             {change !== undefined && <span className="text-muted-foreground">· {RANGE_LABEL[range]} change <b className={change >= 0 ? "text-pos" : "text-neg"}>{change >= 0 ? "+" : ""}{change.toFixed(2)}%</b></span>}
             {showMA && <span className="text-muted-foreground"><i className="mr-1 inline-block h-0.5 w-3 bg-[#f59e0b] align-middle" />MA20 <i className="ml-2 mr-1 inline-block h-0.5 w-3 bg-[#8b5cf6] align-middle" />MA50</span>}
           </>

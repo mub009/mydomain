@@ -32,7 +32,12 @@ export interface WatchCheck {
   source: string;
 }
 
+/** Money division settings, shared by the Money division card and the watchlist chat. */
+export interface SplitSettings { capital: string; riskPct: number; includeDip: boolean; includeLongSwing: boolean }
+
 interface WatchStore {
+  split: SplitSettings | null;
+  setSplit: (s: Partial<SplitSettings>, base: SplitSettings) => void;
   check: WatchCheck | null;
   checking: boolean;
   checkError: string | null;
@@ -51,6 +56,8 @@ interface WatchStore {
 
 export const useWatchlist = create<WatchStore>((set, get) => ({
   items: [], loaded: false, where: "browser", error: null, check: null, checking: false, checkError: null,
+  split: null,
+  setSplit: (s, base) => set((st) => ({ split: { ...(st.split ?? base), ...s } })),
 
   runCheck: async (minProfitPct) => {
     const symbols = get().items.map((x) => x.symbol);

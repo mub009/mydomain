@@ -12,7 +12,9 @@ import { useWatchlist } from "@/store/watchlist";
 import { AgentAvatar } from "./agent-avatar";
 import { DiversificationCard } from "./diversification-card";
 import { EffectTag } from "./macro-ui";
+import { MacroChartButton } from "./macro-chart";
 import { MoneySplitCard } from "./money-split-card";
+import { WatchlistChat } from "./watchlist-chat";
 import { VerdictBadge } from "./primitives";
 import { CopySymbol } from "./stock-tools";
 
@@ -111,13 +113,14 @@ export function WatchlistCheck() {
                   {check.macro.factors.map((f) => {
                     const Icon = f.trend === "Up" ? ArrowUpRight : f.trend === "Down" ? ArrowDownRight : Minus;
                     return (
-                      <div key={f.id} className="rounded-xl border p-2.5 tnum">
+                      <MacroChartButton key={f.id} id={f.id} className="rounded-xl border p-2.5 tnum">
                         <div className="flex items-center justify-between text-[12px] text-muted-foreground"><span>{FACTOR[f.id] ?? f.name}</span><span>{f.unit}</span></div>
                         <div className="mt-0.5 flex items-baseline gap-2">
                           <b className="text-[16px]">{f.id === "gold" ? `₹${Math.round(f.level).toLocaleString("en-IN")}` : f.id === "crude" ? `$${f.level.toFixed(2)}` : `₹${f.level.toFixed(2)}`}</b>
                           <span className={cn("flex items-center text-[12px] font-semibold", f.ret1m >= 0 ? "text-pos" : "text-neg")}><Icon className="size-3.5" />{f.ret1m >= 0 ? "+" : ""}{f.ret1m.toFixed(1)}% 1M</span>
+                          <span className="ml-auto text-[11px] font-semibold text-primary">Chart</span>
                         </div>
-                      </div>
+                      </MacroChartButton>
                     );
                   })}
                 </div>
@@ -159,6 +162,8 @@ export function WatchlistCheck() {
 
           {/* Diversification */}
           {balance && <DiversificationCard d={balance} title="Diversification of your watchlist" subtitle={`As if you put ₹1 lakh in each of your ${check.stocks.length} stocks: sectors, company sizes and how closely their prices move together.`} />}
+
+          <WatchlistChat check={check} balance={balance} />
         </>
       )}
     </div>

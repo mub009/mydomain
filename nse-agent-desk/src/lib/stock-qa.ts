@@ -13,7 +13,7 @@ const pc = (n?: number, d = 1) => (n === undefined ? "n/a" : `${n >= 0 ? "+" : "
 const rs = (n?: number) => (n === undefined ? "n/a" : `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
 /** Drop long number series (sparklines, chart closes) and empty values; keep everything else. */
-function slim(value: unknown, depth = 0): unknown {
+export function slim(value: unknown, depth = 0): unknown {
   if (depth > 6) return undefined;
   if (Array.isArray(value)) {
     if (value.length > 12 && value.every((x) => typeof x === "number")) return undefined;
