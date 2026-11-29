@@ -197,7 +197,7 @@ function Body({ d, isPick, price }: { d: Decision; isPick: boolean; price?: numb
         ))}
       </dl>
 
-      {sector ? <SectorCheck s={sector} total={sectors!.length} symbol={d.symbol} />
+      {sector ? <SectorCheck s={sector} total={sectors!.length} symbol={d.symbol} closes={d.spark} />
         : <p className="rounded-xl border border-dashed p-3 text-[12.5px] text-muted-foreground">{d.sector === "Other" ? "Sector unknown for this stock, so there's no sector check." : `Not enough ${d.sector} stocks in this run to judge the sector. Choose "All caps" for more.`}</p>}
       {d.macro && d.macro.length > 0 && <MacroExposureSection exposures={d.macro} factors={macroFactors} />}
       {d.geo && <GeoExposureNote e={d.geo} />}

@@ -41,3 +41,13 @@ export function matchesTrade(d: Pick<Decision, "horizon" | "bottom">, f: TradeFi
   if (f === "Short swing") return d.horizon.startsWith("Swing");
   return d.horizon.startsWith("Positional") || d.horizon.startsWith("Swing, then");
 }
+
+/** The stock's last closes lined up with the sector's days (aligned at the end) and rebased to 100 on the first shared day. */
+export function stockVsSector(closes: number[], days: number): (number | undefined)[] {
+  const n = Math.min(closes.length, days);
+  if (n < 2) return [];
+  const tail = closes.slice(-n), base = tail[0];
+  if (!(base > 0)) return [];
+  return [...Array(days - n).fill(undefined), ...tail.map((c) => Math.round((c / base) * 1000) / 10)];
+}
+
