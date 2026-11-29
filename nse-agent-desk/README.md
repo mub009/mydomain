@@ -70,6 +70,13 @@ Stock effects (±3 at most, only when a region is 60+, or 45+ for oil regions wh
 
 **Company summary** (stock window → Company): what the company does, sector and industry, head office, employees, key people, website, 52-week range, and key numbers (market cap, P/E, forward P/E, P/B, EPS, book value, dividend yield, ROE, profit margin, revenue and profit growth, debt/equity, beta, average volume), from Yahoo's company profile.
 
+## Ask AI (stock window)
+
+The stock window has an **Ask AI** tab: ask anything about the selected stock ("why is the cash flow weak?", "is it expensive?", "what are the risks?"). `POST /api/stock-chat` sends the model the stock's full analysis (verdict, scores, plan, research desk, Black Points, long term, long swing, macro and world-events effects) and the company's reported financials (summary, 4 years and ~5 quarters of income statement, balance sheet and cash flow, ratios, shareholding). The system prompt tells it to use only those facts, quote figures with their period, say when the data doesn't answer the question, and explain lender cash flows correctly. Answers stream in; follow-up questions keep the conversation (last 10 turns). At most 12 questions a minute per visitor.
+
+- **AI provider:** the existing one, `NVIDIA_API_KEY` (model `NVIDIA_MODEL`, default `meta/llama-3.3-70b-instruct`) or `ANTHROPIC_API_KEY` (model `STOCK_AGENT_MODEL`, default `claude-opus-5-5`, facts sent as a cached system block). Set the key in Vercel → Project → Settings → Environment Variables (Sensitive), then redeploy.
+- **Without a key** (or if the AI service fails), common questions are answered straight from the data by `src/lib/stock-qa.ts`: cash flow, debt and the balance sheet, profits and growth, valuation, the agents' verdict, risks, holding plan, owners and dividends. Each answer says whether it came from the AI or the data.
+
 ## The team
 
 | Agent | Role | What they do |

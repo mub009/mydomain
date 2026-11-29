@@ -76,3 +76,69 @@ export class LLM {
     }
   }
 }
+
+/** One turn of a chat about a stock. */
+export interface ChatMessage { role: "user" | "assistant"; content: string }
+
+/** Read a server-sent-events body and yield each `data:` payload. */
+async function* sse(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (line.startsWith("data:")) yield line.slice(5).trim();
+    }
+  }
+}
+
+/**
+ * Stream an answer to a chat about a stock, grounded in `facts` (JSON). Yields text pieces.
+ * Throws if no AI provider is configured or the provider fails before answering.
+ */
+export async function* streamChat(system: string, facts: string, turns: ChatMessage[]): AsyncGenerator<string> {
+  const p = provider();
+  if (!p) throw new Error("AI is not configured");
+  if (p === "nvidia") {
+    const res = await fetch(`${NVIDIA_URL}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
+      body: JSON.stringify({
+        model: aiModel(), max_tokens: 1200, temperature: 0.2, stream: true,
+        messages: [{ role: "system", content: `${system}\n\nFacts (JSON):\n${facts}` }, ...turns],
+      }),
+      signal: AbortSignal.timeout(90000),
+    });
+    if (!res.ok || !res.body) throw new Error(`NVIDIA HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    for await (const data of sse(res.body)) {
+      if (data === "[DONE]") return;
+      try { const t = JSON.parse(data).choices?.[0]?.delta?.content; if (t) yield t; } catch { /* keep-alive or partial line */ }
+    }
+    return;
+  }
+  // Claude: the facts sit in a cached system block, so follow-up questions reuse them cheaply.
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({
+      model: aiModel(), max_tokens: 4000, stream: true, output_config: { effort: "medium" },
+      system: [{ type: "text", text: system }, { type: "text", text: `Facts (JSON):\n${facts}`, cache_control: { type: "ephemeral" } }],
+      messages: turns,
+    }),
+    signal: AbortSignal.timeout(90000),
+  });
+  if (!res.ok || !res.body) throw new Error(`Anthropic HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  for await (const data of sse(res.body)) {
+    try {
+      const e = JSON.parse(data);
+      if (e.type === "content_block_delta" && e.delta?.type === "text_delta") yield e.delta.text;
+      else if (e.type === "message_delta" && e.delta?.stop_reason === "refusal") yield "\n\n(The AI declined to answer this question.)";
+    } catch { /* ignore */ }
+  }
+}

@@ -45,6 +45,7 @@ function useQuote(symbol: string | undefined) {
 }
 import { StockChart } from "./stock-chart";
 import { CopySymbol, TradingViewLink, WatchButton } from "./stock-tools";
+import { StockChat } from "./stock-chat";
 import { StockAgentsTab } from "./stock-agents-tab";
 import { useState } from "react";
 import { RiskTag, VerdictBadge } from "./primitives";
@@ -328,9 +329,9 @@ export function StockDrawer() {
 
             {!desktop ? (
               <Tabs.Root value={mtab} onValueChange={setMtab} className="flex min-h-0 flex-1 flex-col">
-                <Tabs.List className="well mx-3 mt-2.5 grid shrink-0 grid-cols-5 rounded-xl p-1" aria-label="Stock details">
-                  {[["chart", "Chart"], ["agents", "Agents"], ["research", "Research"], ["forecast", "Forecast"], ["company", "Company"]].map(([v, l]) => (
-                    <Tabs.Trigger key={v} value={v} className="truncate rounded-lg px-1 py-1.5 text-[12px] font-medium text-muted-foreground data-[state=active]:raised data-[state=active]:font-semibold data-[state=active]:text-foreground">{l}</Tabs.Trigger>
+                <Tabs.List className="well mx-3 mt-2.5 grid shrink-0 grid-cols-6 rounded-xl p-1" aria-label="Stock details">
+                  {[["chart", "Chart"], ["agents", "Agents"], ["research", "Research"], ["forecast", "Forecast"], ["company", "Company"], ["ask", "Ask AI"]].map(([v, l]) => (
+                    <Tabs.Trigger key={v} value={v} className="truncate rounded-lg px-0.5 py-1.5 text-[11px] font-medium tracking-tight text-muted-foreground data-[state=active]:raised data-[state=active]:font-semibold data-[state=active]:text-foreground">{l}</Tabs.Trigger>
                   ))}
                 </Tabs.List>
                 <Tabs.Content value="chart" className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none">
@@ -345,6 +346,9 @@ export function StockDrawer() {
                 <Tabs.Content value="forecast" className="min-h-0 flex-1 overflow-y-auto pt-2 outline-none scroll-thin">
                   <ForecastTab d={d} />
                 </Tabs.Content>
+                <Tabs.Content value="ask" className="flex min-h-0 flex-1 flex-col pt-2 outline-none">
+                  <StockChat d={d} />
+                </Tabs.Content>
                 <Tabs.Content value="company" className="min-h-0 flex-1 overflow-y-auto pt-2 outline-none scroll-thin">
                   <CompanyTab d={d} />
                 </Tabs.Content>
@@ -354,8 +358,8 @@ export function StockDrawer() {
               <StockChart symbol={d.symbol} levels={levels} className="p-3 sm:p-4" />
               {!wide && (
                 <Tabs.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-col border-[var(--edge)] lg:border-l">
-                  <Tabs.List className="well mx-4 mb-3 mt-3 grid grid-cols-4 rounded-xl p-1" aria-label="Stock details">
-                    {[["agents", "Agents"], ["research", "Research"], ["forecast", "Forecast"], ["company", "Company"]].map(([v, l]) => (
+                  <Tabs.List className="well mx-4 mb-3 mt-3 grid grid-cols-5 rounded-xl p-1" aria-label="Stock details">
+                    {[["agents", "Agents"], ["research", "Research"], ["forecast", "Forecast"], ["company", "Company"], ["ask", "Ask AI"]].map(([v, l]) => (
                       <Tabs.Trigger key={v} value={v} className="truncate rounded-lg px-2 py-1.5 text-[13px] font-medium text-muted-foreground data-[state=active]:raised data-[state=active]:font-semibold data-[state=active]:text-foreground">{l}</Tabs.Trigger>
                     ))}
                   </Tabs.List>
@@ -367,6 +371,9 @@ export function StockDrawer() {
                   </Tabs.Content>
                   <Tabs.Content value="forecast" className="min-h-0 flex-1 overflow-y-auto outline-none scroll-thin">
                     <ForecastTab d={d} />
+                  </Tabs.Content>
+                  <Tabs.Content value="ask" className="flex min-h-0 flex-1 flex-col outline-none">
+                    <StockChat d={d} />
                   </Tabs.Content>
                   <Tabs.Content value="company" className="min-h-0 flex-1 overflow-y-auto outline-none scroll-thin">
                     <CompanyTab d={d} />
