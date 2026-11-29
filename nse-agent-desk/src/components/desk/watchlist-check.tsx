@@ -12,6 +12,7 @@ import { useWatchlist } from "@/store/watchlist";
 import { AgentAvatar } from "./agent-avatar";
 import { DiversificationCard } from "./diversification-card";
 import { EffectTag } from "./macro-ui";
+import { MoneySplitCard } from "./money-split-card";
 import { VerdictBadge } from "./primitives";
 import { CopySymbol } from "./stock-tools";
 
@@ -95,6 +96,8 @@ export function WatchlistCheck() {
             )}
             <p className="border-t border-[var(--edge)] px-4 py-2.5 text-[11px] text-muted-foreground">Buy now = rated buy, inside its buy zone, target at least {check.minProfitPct}% away. Research only, not investment advice. {check.source}.</p>
           </section>
+
+          <MoneySplitCard advice={check.advice} stocks={check.stocks} />
 
           {/* Macro Agent and Geopolitics Agent */}
           <section className="card space-y-3 p-4" aria-label="Macro view of your watchlist">
