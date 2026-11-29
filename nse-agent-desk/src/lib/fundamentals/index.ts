@@ -97,7 +97,7 @@ export async function loadFundamentals(prices: Record<string, number>, demo: boo
   if ((process.env.FUNDAMENTALS_PROVIDER ?? "yahoo").toLowerCase() !== "yahoo") return Object.fromEntries(syms.map((s) => [s, unknown("Not configured")]));
   const out: Record<string, Fundamentals> = {};
   const queue = [...syms];
-  await Promise.all(Array.from({ length: syms.length > 200 ? 9 : 6 }, async () => {
+  await Promise.all(Array.from({ length: syms.length > 600 ? 12 : syms.length > 200 ? 9 : 6 }, async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       if (Date.now() > deadline) { out[s] = unknown("Not checked (time limit)"); continue; }
       try { out[s] = await yahooFundamentals(s, prices[s]); } catch { out[s] = unknown("Unavailable"); }

@@ -148,7 +148,7 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
 
 /** Full research on a big list: 150 by default, or 250 / 400 (see RESEARCH_CHOICES). */
 export const SHORTLIST = 150;
-export const RESEARCH_CHOICES = [150, 250, 400] as const;
+export const RESEARCH_CHOICES = [150, 250, 400, 600, 800, 1000, 1200] as const;
 
 async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promise<{ o: RunRequest; scan: QuickScanSummary }> {
   const id = o.universe!;
