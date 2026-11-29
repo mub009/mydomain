@@ -1,4 +1,5 @@
 import { isBigUniverse } from "@/lib/market/lists";
+import { resultEvents } from "@/lib/result-size";
 import { MIN_PROFIT_CHOICES, MIN_PROFIT_PCT } from "@/lib/agents/decision";
 import { RESEARCH_CHOICES, SHORTLIST } from "@/lib/pipeline";
 import { runAnalysis } from "@/lib/pipeline";
@@ -54,14 +55,20 @@ export async function POST(req: Request) {
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      const emit = (e: StreamEvent) => controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`));
+      // If the browser has gone, keep the run going quietly instead of failing it.
+      const send = (e: StreamEvent) => { try { controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`)); } catch { /* closed */ } };
+      // Big results go out as several smaller messages (see lib/result-size.ts).
+      const emit = (e: StreamEvent) => { if (e.type === "result") for (const x of resultEvents(e.result)) send(x); else send(e); };
+      // Keep-alive every 15 s, so networks don't drop the connection during long quiet steps.
+      const ping = setInterval(() => { try { controller.enqueue(enc.encode(": ping\n\n")); } catch { /* closed */ } }, 15_000);
       try {
         await runAnalysis(opts, emit);
       } catch (e) {
         console.error("[nse-agent-desk] run failed:", e);
         emit({ type: "error", message: (e as Error).message || "Analysis failed" });
       }
-      controller.close();
+      clearInterval(ping);
+      try { controller.close(); } catch { /* already closed */ }
     },
   });
   return new Response(stream, {

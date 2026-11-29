@@ -470,5 +470,7 @@ export interface QuickScanSummary {
 export type StreamEvent =
   | { type: "progress"; text: string }
   | { type: "message"; message: Message }
-  | { type: "result"; result: RunResult }
+  /** Big runs: the result's rows arrive first, in batches; `rows` on the result says how many to expect. */
+  | { type: "rows"; rows: Decision[] }
+  | { type: "result"; result: RunResult; rows?: number }
   | { type: "error"; message: string };

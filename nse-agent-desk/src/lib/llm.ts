@@ -20,12 +20,59 @@ function provider(): Provider | null {
 }
 
 export const aiAvailable = () => provider() !== null;
+const NVIDIA_DEFAULT = "meta/llama-3.3-70b-instruct";
+/** A current NVIDIA chat model found when the configured one was retired (kept for the life of the server). */
+let nvidiaFound: string | null = null;
 export const aiModel = () =>
   provider() === "nvidia"
-    ? process.env.NVIDIA_MODEL || "meta/llama-3.3-70b-instruct"
+    ? nvidiaFound || process.env.NVIDIA_MODEL || NVIDIA_DEFAULT
     : process.env.STOCK_AGENT_MODEL || "claude-opus-5-5";
 
 const NVIDIA_URL = process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1";
+
+/** Pick a general chat model from NVIDIA's model list: Nemotron Super / Llama 70B+ instruct first, newest version first. */
+export function pickNvidiaModel(ids: string[]): string | null {
+  const usable = ids.filter((id) => /instruct|chat|nemotron/i.test(id) && !/embed|rerank|guard|safety|vision|vlm|reward|coder|code-|retriev|parse|asr|tts|translat|nano|mini|1b|3b|8b/i.test(id));
+  const version = (id: string) => (id.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  const newest = (xs: string[]) => [...xs].sort((a, b) => {
+    const va = version(a), vb = version(b);
+    for (let i = 0; i < Math.max(va.length, vb.length); i++) if ((vb[i] ?? 0) !== (va[i] ?? 0)) return (vb[i] ?? 0) - (va[i] ?? 0);
+    return a.localeCompare(b);
+  })[0];
+  for (const re of [/nemotron.*(super|ultra)/i, /llama.*(70b|405b)/i, /nemotron/i, /llama/i, /./]) {
+    const hit = newest(usable.filter((id) => re.test(id)));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** Ask NVIDIA which models this key can use, and pick one. */
+async function discoverNvidiaModel(): Promise<string | null> {
+  try {
+    const res = await fetch(`${NVIDIA_URL}/models`, { headers: { authorization: `Bearer ${process.env.NVIDIA_API_KEY}` }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return null;
+    const ids = ((await res.json())?.data ?? []).map((m: { id?: string }) => m.id).filter(Boolean) as string[];
+    const picked = pickNvidiaModel(ids);
+    if (picked) console.warn(`[nse-agent-desk] NVIDIA model ${aiModel()} is not available; using ${picked}. Set NVIDIA_MODEL to choose another.`);
+    return picked;
+  } catch { return null; }
+}
+
+/** POST to NVIDIA's chat API; if the model has been retired (404/410), switch to an available one and retry once. */
+async function nvidiaChat(body: Record<string, unknown>, timeoutMs: number): Promise<Response> {
+  const post = (model: string) => fetch(`${NVIDIA_URL}/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
+    body: JSON.stringify({ ...body, model }), signal: AbortSignal.timeout(timeoutMs),
+  });
+  const first = aiModel();
+  const res = await post(first);
+  if (res.status !== 404 && res.status !== 410) return res;
+  const next = await discoverNvidiaModel();
+  if (!next || next === first) return res;
+  nvidiaFound = next;
+  return post(next);
+}
 
 export class LLM {
   enabled: boolean;
@@ -42,15 +89,10 @@ export class LLM {
     const user = `${task}\n\nData (JSON):\n${JSON.stringify(data, null, 1)}`;
     try {
       if (provider() === "nvidia") {
-        const res = await fetch(`${NVIDIA_URL}/chat/completions`, {
-          method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
-          body: JSON.stringify({
-            model: aiModel(), max_tokens: 600, temperature: 0.3,
-            messages: [{ role: "system", content: system }, { role: "user", content: user }],
-          }),
-          signal: AbortSignal.timeout(60000),
-        });
+        const res = await nvidiaChat({
+          max_tokens: 600, temperature: 0.3,
+          messages: [{ role: "system", content: system }, { role: "user", content: user }],
+        }, 60000);
         if (!res.ok) throw new Error(`NVIDIA HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
         const json = await res.json();
         return String(json.choices?.[0]?.message?.content ?? "").trim() || undefined;
@@ -106,15 +148,10 @@ export async function* streamChat(system: string, facts: string, turns: ChatMess
   const p = provider();
   if (!p) throw new Error("AI is not configured");
   if (p === "nvidia") {
-    const res = await fetch(`${NVIDIA_URL}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
-      body: JSON.stringify({
-        model: aiModel(), max_tokens: 1200, temperature: 0.2, stream: true,
-        messages: [{ role: "system", content: `${system}\n\nFacts (JSON):\n${facts}` }, ...turns],
-      }),
-      signal: AbortSignal.timeout(90000),
-    });
+    const res = await nvidiaChat({
+      max_tokens: 1200, temperature: 0.2, stream: true,
+      messages: [{ role: "system", content: `${system}\n\nFacts (JSON):\n${facts}` }, ...turns],
+    }, 90000);
     if (!res.ok || !res.body) throw new Error(`NVIDIA HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
     for await (const data of sse(res.body)) {
       if (data === "[DONE]") return;
