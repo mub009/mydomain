@@ -54,11 +54,15 @@ export async function loadIntraday(symbols: string[], source: DataSource, frames
   }
   const provider = getProvider();
   if (!provider) return out;
-  await Promise.all(symbols.map(async (s) => {
-    try {
-      const [m30, h1] = await Promise.all([provider.getIntradayBars(s, "30m"), provider.getIntradayBars(s, "60m").catch(() => null)]);
-      if (m30.length) out[s] = { m30, h1: h1?.length ? h1 : null };
-    } catch { /* this symbol is checked on daily data only */ }
+  // 10 at a time, so a long chart-check list doesn't flood the data source.
+  const queue = [...symbols];
+  await Promise.all(Array.from({ length: Math.min(10, queue.length) }, async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      try {
+        const [m30, h1] = await Promise.all([provider.getIntradayBars(s, "30m"), provider.getIntradayBars(s, "60m").catch(() => null)]);
+        if (m30.length) out[s] = { m30, h1: h1?.length ? h1 : null };
+      } catch { /* this symbol is checked on daily data only */ }
+    }
   }));
   return out;
 }

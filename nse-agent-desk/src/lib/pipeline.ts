@@ -59,7 +59,7 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   const bottoms: Record<string, BottomSetup> = {};
   for (const [k, v] of Object.entries(frames)) { const b = bottomSetup(v); if (b) bottoms[k] = b; }
   const bottomTop = Object.entries(bottoms).filter(([, b]) => b.isSetup).sort((a, b) => b[1].score - a[1].score)
-    .slice(0, Math.max(10, o.top)).map(([k]) => k);
+    .slice(0, Math.max(10, o.top || ALL_POOL / 2)).map(([k]) => k);
 
   emit({ type: "progress", text: "Agents are analysing…" });
   // News Agent collects the news; positive stories boost Momentum Agent's and Trend Agent's scores.
@@ -89,7 +89,9 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   const geopolitics = geoThemes ? geoReport(geoThemes, macroData?.series, Object.keys(frames)) : null;
   const first = applyGeo(applyPolicy(policy, applySectors(mubashir.applyFundamentals(applyMacro(mubashir.analyse(lot, may, snaps), macro), funds), sectors)), geopolitics);
   const focus = (o.focus ?? []).filter((s) => frames[s]);
-  const candidates = [...new Set([...focus, ...first.slice(0, Math.max(12, o.top * 2)).map((r) => r.symbol), ...bottomTop])];
+  // "All" top picks: the deep checks (research desk, charts) cover the best ALL_POOL stocks plus the bottoms.
+  const width = Math.max(12, (o.top || ALL_POOL / 2) * 2);
+  const candidates = [...new Set([...focus, ...first.slice(0, width).map((r) => r.symbol), ...bottomTop])];
   // Research desk: Performance, Valuation and Growth Agents check the candidates for Research Agent.
   emit({ type: "progress", text: "Research desk: performance, valuation, growth, profitability, red flags…" });
   const desk = await runResearchDesk(candidates, { frames, funds, source, indexClose, sectorOf });
@@ -101,7 +103,7 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   // Chart check: the original candidates plus the top stocks still eligible for a holding period,
   // so stocks held out by the Black Points Analyst don't crowd out the ones that can be picked.
   const eligible = checked.filter((r) => !r.blackPoints || Object.values(r.blackPoints.status).includes("Eligible"));
-  const chartSyms = [...new Set([...candidates, ...eligible.slice(0, Math.max(12, o.top * 2)).map((r) => r.symbol)])]; // includes the long swing candidates
+  const chartSyms = [...new Set([...candidates, ...eligible.slice(0, width).map((r) => r.symbol)])]; // includes the long swing candidates
   emit({ type: "progress", text: "Checking charts…" });
   const intraday = await loadIntraday(chartSyms, source, frames);
   const charts = Object.fromEntries(chartSyms.map((s) => [s, analyseChart(frames[s], intraday[s]?.m30 ?? null, intraday[s]?.h1 ?? null)]));
@@ -146,9 +148,11 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   return result;
 }
 
-/** Full research on a big list: 150 by default, or 250 / 400 (see RESEARCH_CHOICES). */
+/** Full research on a big list: 150 by default, up to 1,200, or 0 = all (every liquid stock after the quick scan). */
 export const SHORTLIST = 150;
-export const RESEARCH_CHOICES = [150, 250, 400, 600, 800, 1000, 1200] as const;
+export const RESEARCH_CHOICES = [150, 250, 400, 600, 800, 1000, 1200, 0] as const;
+/** With "All" top picks: how many of the best stocks get the research desk and the chart check. */
+export const ALL_POOL = 120;
 
 async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promise<{ o: RunRequest; scan: QuickScanSummary }> {
   const id = o.universe!;
@@ -159,8 +163,9 @@ async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promis
   emit({ type: "progress", text: `Downloading the ${label} list from NSE…` });
   const list = await loadStockList(id);
   registerSectors(list.sectors);
-  const keep = o.research ?? SHORTLIST;
-  if (list.symbols.length <= keep) {
+  const keep = o.research === 0 ? Infinity : o.research ?? SHORTLIST;
+  // "All" still runs the quick scan, to leave out thinly traded stocks.
+  if (keep !== Infinity && list.symbols.length <= keep) {
     return { o: { ...o, symbols: list.symbols }, scan: { label, total: list.symbols.length, priced: list.symbols.length, thin: 0, shortlisted: list.symbols.length, from: list.from, note: list.note } };
   }
   const q = await quickScan(list.symbols, keep, (d, t) => emit({ type: "progress", text: `Quick scan of ${label}: ${d.toLocaleString("en-IN")}/${t.toLocaleString("en-IN")} stocks` }));

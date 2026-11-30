@@ -1,6 +1,6 @@
 import { isBigUniverse } from "@/lib/market/lists";
 import { resultEvents } from "@/lib/result-size";
-import { MIN_PROFIT_CHOICES, MIN_PROFIT_PCT } from "@/lib/agents/decision";
+import { MIN_PROFIT_CHOICES, MIN_PROFIT_PCT, TOP_CHOICES } from "@/lib/agents/decision";
 import { RESEARCH_CHOICES, SHORTLIST } from "@/lib/pipeline";
 import { runAnalysis } from "@/lib/pipeline";
 import type { RunRequest, StreamEvent } from "@/lib/types";
@@ -21,7 +21,7 @@ function validate(body: unknown): RunRequest | string {
   const bad = symbols.find((s) => !SYMBOL.test(s));
   if (bad) return `"${bad.slice(0, 20)}" is not a valid NSE symbol`;
   const top = Number(b.top);
-  if (![3, 5, 10, 15, 20, 25].includes(top)) return "top must be 3, 5, 10, 15, 20 or 25";
+  if (!(TOP_CHOICES as readonly number[]).includes(top)) return "top must be 3, 5, 10, 15, 20, 25 or 0 (all)";
   const riskPerTrade = Number(b.riskPerTrade);
   if (![0.5, 1, 2, 3].includes(riskPerTrade)) return "risk must be 0.5, 1, 2 or 3";
   let capital: number | undefined;
@@ -41,7 +41,7 @@ function validate(body: unknown): RunRequest | string {
   const minProfitPct = b.minProfitPct === undefined ? MIN_PROFIT_PCT : Number(b.minProfitPct);
   if (!(MIN_PROFIT_CHOICES as readonly number[]).includes(minProfitPct)) return `minProfitPct must be one of ${MIN_PROFIT_CHOICES.join(", ")}`;
   const research = b.research === undefined ? SHORTLIST : Number(b.research);
-  if (!(RESEARCH_CHOICES as readonly number[]).includes(research)) return `research must be one of ${RESEARCH_CHOICES.join(", ")}`;
+  if (!(RESEARCH_CHOICES as readonly number[]).includes(research)) return `research must be one of ${RESEARCH_CHOICES.join(", ")} (0 = all)`;
   return { symbols, top, riskPerTrade, capital, minProfitPct, research, demo: Boolean(b.demo) && process.env.ALLOW_DEMO_DATA === "true", aiNotes: Boolean(b.aiNotes), sectors, ...(universe ? { universe } : {}) };
 }
 

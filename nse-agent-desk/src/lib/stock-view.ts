@@ -51,3 +51,21 @@ export function stockVsSector(closes: number[], days: number): (number | undefin
   return [...Array(days - n).fill(undefined), ...tail.map((c) => Math.round((c / base) * 1000) / 10)];
 }
 
+
+/** Final Picks order. "best" = highest combined score first (the default). */
+export const PICK_SORTS = [
+  ["best", "Best score"],
+  ["profit", "Most profit to target"],
+  ["reward", "Best reward : risk"],
+  ["zone", "Nearest to buy zone"],
+] as const;
+export type PickSort = (typeof PICK_SORTS)[number][0];
+
+type Sortable = { symbol: string; combined: number; entry: number; stopLoss: number; target: number; chart?: { zone?: { distancePct: number } | null } | null };
+export function sortPicks<T extends Sortable>(xs: T[], by: PickSort): T[] {
+  const profit = (d: T) => (d.entry > 0 ? d.target / d.entry - 1 : 0);
+  const rr = (d: T) => (d.entry > d.stopLoss ? (d.target - d.entry) / (d.entry - d.stopLoss) : 0);
+  const zone = (d: T) => d.chart?.zone ? Math.max(0, d.chart.zone.distancePct) : Infinity;
+  const key: Record<PickSort, (d: T) => number> = { best: (d) => -d.combined, profit: (d) => -profit(d), reward: (d) => -rr(d), zone };
+  return [...xs].sort((a, b) => key[by](a) - key[by](b) || b.combined - a.combined || a.symbol.localeCompare(b.symbol));
+}
