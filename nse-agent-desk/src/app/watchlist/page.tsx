@@ -14,8 +14,9 @@ import { cn } from "@/lib/utils";
 import { DESK_API, useAuth } from "@/store/auth";
 import { useDecided, useDesk } from "@/store/desk";
 import { useQuotes } from "@/store/quotes";
-import { useWatchlist, type WatchItem } from "@/store/watchlist";
+import { ALL, inGroup, UNGROUPED, useWatchlist, type WatchItem } from "@/store/watchlist";
 import { WatchlistCheck } from "@/components/desk/watchlist-check";
+import { GroupPicker, WatchGroups } from "@/components/desk/watch-groups";
 
 function NoteField({ item }: { item: WatchItem }) {
   const add = useWatchlist((s) => s.add);
@@ -39,7 +40,9 @@ function NoteField({ item }: { item: WatchItem }) {
 }
 
 export default function WatchlistPage() {
-  const { items, loaded, where, error, load, add, remove } = useWatchlist();
+  const { items: allItems, loaded, where, error, load, add, remove, active } = useWatchlist();
+  const items = useMemo(() => allItems.filter((i) => inGroup(i, active)), [allItems, active]);
+  const groupLabel = active === ALL ? null : active === UNGROUPED ? "No group" : active;
   const { token, ready, init } = useAuth();
   const run = useDecided();
   const searchStock = useDesk((s) => s.searchStock);
@@ -59,7 +62,7 @@ export default function WatchlistPage() {
     if (!price) {
       try { const r = await fetch(`/api/quotes?symbols=${encodeURIComponent(symbol)}`); price = (await r.json()).quotes?.[symbol]?.price; } catch { /* add without a price */ }
     }
-    await add(symbol, { price });
+    await add(symbol, { price, ...(active !== ALL && active !== UNGROUPED ? { group: active } : {}) });
     setAdding(null);
   }
 
@@ -77,19 +80,20 @@ export default function WatchlistPage() {
               : <><HardDrive className="size-3.5" />Saved in this browser.{DESK_API && <> <Link href="/login" className="font-semibold text-primary hover:underline">Log in</Link> to keep it on every device (this list moves to your account).</>}</>}
           </p>
           {error && <p className="flex items-center gap-1.5 text-[12.5px] text-neg"><X className="size-3.5" />{error}</p>}
+          {loaded && <div className="border-t border-[var(--edge)] pt-3"><WatchGroups /></div>}
         </section>
 
-        {items.length > 0 && <WatchlistCheck />}
+        {items.length > 0 && <WatchlistCheck items={items} groupLabel={groupLabel} />}
 
         <section className="card overflow-hidden" aria-label="Watchlist">
           <header className="flex items-center justify-between gap-2 border-b border-[var(--edge)] px-4 py-3">
-            <h2 className="text-[15px] font-semibold">Your watchlist <span className="font-normal text-muted-foreground">{items.length}</span></h2>
+            <h2 className="text-[15px] font-semibold">{groupLabel ?? "Your watchlist"} <span className="font-normal text-muted-foreground">{items.length}</span></h2>
             {(run || check) && <span className="text-[11.5px] text-muted-foreground">Verdicts from {check ? "the watchlist check" : "the last analysis"}</span>}
           </header>
           {!loaded ? (
             <p className="flex items-center gap-2 px-4 py-8 text-[13px] text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading…</p>
           ) : !items.length ? (
-            <p className="px-4 py-10 text-center text-[13px] text-muted-foreground">Nothing here yet. Search above to add a stock, or press ☆ Watch in any stock&apos;s window.</p>
+            <p className="px-4 py-10 text-center text-[13px] text-muted-foreground">{groupLabel && allItems.length ? `No stocks in ${groupLabel} yet. Search above to add one here, or move a stock in with its group picker under All.` : <>Nothing here yet. Search above to add a stock, or press ☆ Watch in any stock&apos;s window.</>}</p>
           ) : (
             <ul className="divide-y divide-[var(--edge)]">
               {items.map((it) => {
@@ -113,7 +117,7 @@ export default function WatchlistPage() {
                     <div className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
                       {d ? <span className="flex flex-wrap items-center gap-1.5"><VerdictBadge verdict={d.verdict} />{d.chart?.zone && <PlanTag zone={d.chart.zone} />}</span>
                         : <span className="text-[11.5px] text-muted-foreground">Not analysed yet</span>}
-                      <NoteField item={it} />
+                      <div className="flex min-w-0 items-center gap-2"><GroupPicker symbol={it.symbol} group={it.group} /><div className="min-w-0 flex-1"><NoteField item={it} /></div></div>
                     </div>
                     <div className={cn("col-span-2 flex items-center justify-end gap-1.5 sm:col-span-1")}>
                       <TradingViewLink symbol={it.symbol} compact className="h-8 px-2.5" />

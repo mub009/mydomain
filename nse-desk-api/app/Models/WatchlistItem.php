@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WatchlistItem extends Model
 {
-    protected $fillable = ['user_id', 'symbol', 'note', 'added_price'];
+    protected $fillable = ['user_id', 'symbol', 'group_name', 'note', 'added_price'];
 
     protected function casts(): array
     {

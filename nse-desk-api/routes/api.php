@@ -31,5 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/watchlist', [WatchlistController::class, 'index']);
     Route::post('/watchlist', [WatchlistController::class, 'store'])->middleware('throttle:60,1');
+    Route::post('/watchlist/groups/rename', [WatchlistController::class, 'renameGroup'])->middleware('throttle:30,1');
+    Route::post('/watchlist/groups/ungroup', [WatchlistController::class, 'ungroup'])->middleware('throttle:30,1');
     Route::delete('/watchlist/{symbol}', [WatchlistController::class, 'destroy'])->where('symbol', '[A-Za-z0-9&\\-.%]+');
 });

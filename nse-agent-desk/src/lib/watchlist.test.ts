@@ -57,4 +57,25 @@ describe("watchlist in this browser (not logged in)", () => {
     await useWatchlist.getState().load();
     expect(useWatchlist.getState().items.map((x) => x.symbol)).toEqual(["SBIN"]);
   });
+
+  it("groups: add into a group, move, rename, remove a group", async () => {
+    const { useWatchlist } = await import("../store/watchlist");
+    const w = () => useWatchlist.getState();
+    await w().load();
+    w().createGroup("  Long  term ");
+    expect(w().active).toBe("Long term");
+    await w().add("TCS", { group: w().active });
+    await w().add("SBIN");
+    await w().moveTo("SBIN", "Swing");
+    await w().add("SBIN", { note: "x" }); // a note change keeps the group
+    expect(w().items.find((i) => i.symbol === "SBIN")!.group).toBe("Swing");
+    await w().renameGroup("Long term", "Core");
+    expect(w().active).toBe("Core");
+    expect(w().items.find((i) => i.symbol === "TCS")!.group).toBe("Core");
+    await w().ungroup("Swing");
+    expect(w().items.find((i) => i.symbol === "SBIN")!.group).toBeNull();
+    // Saved in this browser, groups included.
+    expect(JSON.parse(store.get("nse-desk-watchlist-v1")!).find((x: { symbol: string }) => x.symbol === "TCS").group).toBe("Core");
+    expect(JSON.parse(store.get("nse-desk-watch-groups-v1")!)).toEqual(["Core"]);
+  });
 });
