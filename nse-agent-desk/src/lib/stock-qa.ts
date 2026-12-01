@@ -6,6 +6,7 @@
 import type { CompanyReport, YearFinancials } from "./company/types";
 import type { Decision } from "./types";
 import { debtCheck, debtCheckText } from "./company/debt-check";
+import type { StockInsights } from "./insights";
 
 export interface ChatTurn { role: "user" | "assistant"; content: string }
 
@@ -33,8 +34,9 @@ export function slim(value: unknown, depth = 0): unknown {
 }
 
 /** The facts for the model, as compact JSON (the stock's analysis and its financials). */
-export function stockContext(d: Decision, company?: CompanyReport | null): string {
+export function stockContext(d: Decision, company?: CompanyReport | null, insights?: StockInsights | null): string {
   const facts = {
+    ...(insights ? { priceMoveReasons: insights.why, brokerageAnalysts: insights.analysts, dividendTiming: insights.dividend ? { ...insights.dividend, events: insights.dividend.events.slice(0, 6) } : null } : {}),
     stock: d.symbol, sector: d.sector,
     analysis: slim(d),
     company: company ? slim({
@@ -55,6 +57,9 @@ export function systemPrompt(symbol: string): string {
     "- Quote the exact figures and the period they belong to (e.g. FY26, Q2 FY27), and explain what they mean in plain language for a retail investor.",
     "- If the facts don't contain the answer, say so plainly and say where to check (the company's results and filings on NSE). Don't guess.",
     "- For questions on debt or borrowing (e.g. why borrowing rose while profit fell, or what the debt brings), use the debtCheck facts: why profit fell, where the money went, return on capital vs cost of debt, interest cover, and the verdict.",
+    "- For 'why is it down / falling', use priceMoveReasons: say how much the market (Nifty 50) and the sector explain, then the company's own reasons (news, results, downgrades, ex-dividend, heavy selling, broken support), biggest first.",
+    "- For analysts, use brokerageAnalysts: % saying buy/hold/sell, how many analysts, the average target and upside.",
+    "- For dividends, use dividendTiming: the next ex-date, the usual rise in the 10 days before, the usual drop on the ex-date and how long it took to recover. Explain that the ex-date drop is the dividend leaving the price, not a loss.",
     "- For banks, NBFCs and card companies, explain that new loans are paid out of operating cash, so negative operating cash flow can come from lending growth rather than weak business.",
     "- Keep it short: a one-line answer first, then up to 5 bullet points. Use ₹ and crore (Cr).",
     "- If you give a view on buying, holding or selling, base it on the agents' verdict and plan in the facts, and end with: \"Research only, not investment advice.\"",
@@ -189,8 +194,34 @@ const TOPICS: [RegExp, (d: Decision, c?: CompanyReport | null) => string][] = [
   [/why|verdict|should i|recommend|rating|score|buy|sell|avoid|watch|pick/i, (d) => verdictAnswer(d)],
 ];
 
+const sg = (n?: number) => (n === undefined ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`);
+/** Answers from the live price-move, analyst and dividend checks. */
+function insightAnswer(question: string, d: Decision, i: StockInsights): string | null {
+  if (/\b(down|fall|fell|falling|drop|dropp|crash|decline|lost|losing|slump|weak price)\b/i.test(question)) {
+    const w = i.why;
+    if (!w.down) return `${d.symbol} isn't falling right now: today ${sg(w.moves.today)}, 5 days ${sg(w.moves.d5)}, 1 month ${sg(w.moves.m1)}.`;
+    return `${d.symbol} is ${sg(w.movePct)} ${w.period === "today" ? "today" : `over ${w.period}`} (Nifty 50 ${sg(w.niftyPct)}${w.sectorName ? `, ${w.sectorName} ${sg(w.sectorPct)}` : ""}). The market and sector explain about ${w.marketSharePct ?? 0}% of it.\n` +
+      w.factors.slice(0, 6).map((f) => `• ${f.text}`).join("\n");
+  }
+  if (/analyst|broker|consensus|rating|target price/i.test(question)) {
+    const a = i.analysts;
+    if (!a) return `No brokerage analysts' ratings are available for ${d.symbol}.`;
+    return `${a.analysts} analysts cover ${d.symbol}: ${a.buyPct}% say buy, ${a.holdPct}% hold, ${a.sellPct}% sell (consensus: ${a.consensus}).` +
+      (a.targetMean ? ` Average 12-month target ₹${a.targetMean.toFixed(2)} (${sg(a.upsidePct)} from now)${a.targetLow && a.targetHigh ? `, range ₹${a.targetLow.toFixed(0)}-₹${a.targetHigh.toFixed(0)}` : ""}.` : "") +
+      "\nAnalysts are often too optimistic; treat it as one input. Research only, not investment advice.";
+  }
+  if (/dividend|ex-?date|record date|payout/i.test(question) && i.dividend) {
+    const v = i.dividend;
+    return [`${d.symbol} dividends:`, v.next ? `• Next ex-date ${v.next.date}${v.next.confirmed ? "" : " (estimated from last year)"}, in ${v.next.daysTo} days${v.next.amount ? `, about ₹${v.next.amount} (~${v.next.yieldPct}%)` : ""}.` : "",
+      v.pattern ? `• ${v.pattern}` : "", v.advice ? `• ${v.advice}` : ""].filter(Boolean).join("\n");
+  }
+  return null;
+}
+
 /** A data-based answer for common questions (used when no AI key is set). */
-export function dataAnswer(question: string, d: Decision, c?: CompanyReport | null): string {
+export function dataAnswer(question: string, d: Decision, c?: CompanyReport | null, insights?: StockInsights | null): string {
+  const ia = insights ? insightAnswer(question, d, insights) : null;
+  if (ia) return ia;
   for (const [re, fn] of TOPICS) if (re.test(question)) return fn(d, c);
   return `I can answer from ${d.symbol}'s data about: cash flow, debt and the balance sheet, profits and growth, valuation, the agents' verdict, risks, how long to hold, and owners and dividends. ` +
     `Right now the agents rate it ${d.verdict} (score ${d.combined}/100)${c ? `, with a quality grade of ${c.quality.grade}` : ""}.`;
@@ -203,4 +234,7 @@ export const SUGGESTIONS = [
   "What are the main risks?",
   "How long should I hold, and what is the target?",
   "Profit fell but borrowing rose: why, and does the debt help?",
+  "Why is it falling?",
+  "What do analysts say?",
+  "What happens to the price around the dividend?",
 ];

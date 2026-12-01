@@ -17,6 +17,7 @@ import { useQuotes } from "@/store/quotes";
 import { ALL, inGroup, UNGROUPED, useWatchlist, type WatchItem } from "@/store/watchlist";
 import { WatchlistCheck } from "@/components/desk/watchlist-check";
 import { GroupPicker, WatchGroups } from "@/components/desk/watch-groups";
+import { DividendReminders } from "@/components/desk/dividend-reminders";
 
 function NoteField({ item }: { item: WatchItem }) {
   const add = useWatchlist((s) => s.add);
@@ -84,6 +85,7 @@ export default function WatchlistPage() {
         </section>
 
         {items.length > 0 && <WatchlistCheck items={items} groupLabel={groupLabel} />}
+        {loaded && allItems.length > 0 && <DividendReminders symbols={allItems.slice(0, 80).map((i) => i.symbol)} />}
 
         <section className="card overflow-hidden" aria-label="Watchlist">
           <header className="flex items-center justify-between gap-2 border-b border-[var(--edge)] px-4 py-3">

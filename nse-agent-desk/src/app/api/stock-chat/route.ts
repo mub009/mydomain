@@ -1,5 +1,6 @@
 import { chatAnswer, chatLimited, cleanHistory } from "@/lib/chat-response";
 import { companyReport } from "@/lib/company";
+import { stockInsights } from "@/lib/insights";
 import { dataAnswer, stockContext, systemPrompt } from "@/lib/stock-qa";
 import type { Decision } from "@/lib/types";
 
@@ -23,10 +24,13 @@ export async function POST(req: Request) {
   if (!question) return Response.json({ error: "question is required" }, { status: 400 });
   if (chatLimited(req)) return Response.json({ error: "Too many questions in a minute. Please wait a moment." }, { status: 429 });
 
-  const company = await companyReport(d.symbol, { demo: false, price: Number(d.entry), seed: 0 }).catch(() => null);
+  const [company, insights] = await Promise.all([
+    companyReport(d.symbol, { demo: false, price: Number(d.entry), seed: 0 }).catch(() => null),
+    stockInsights(d.symbol).catch(() => null),
+  ]);
   return chatAnswer({
-    system: systemPrompt(d.symbol), facts: stockContext(d, company), tag: "stock chat",
+    system: systemPrompt(d.symbol), facts: stockContext(d, company, insights), tag: "stock chat",
     turns: [...cleanHistory(body.history), { role: "user", content: question }],
-    dataAnswer: () => dataAnswer(question, d, company),
+    dataAnswer: () => dataAnswer(question, d, company, insights),
   });
 }
