@@ -478,3 +478,4 @@ Markets → **Why it moved** (also a "Market today" card on the Overview) explai
 
 Refreshes every 5 minutes during market hours (cached for 10 minutes on the server).
 
+**Debt check** (Company tab, `src/lib/company/debt-check.ts`): from the annual statements, whether net profit fell while borrowing rose; why profit fell (sales, operating margin, interest, depreciation, tax, other income, biggest first); where the money went (capex, acquisitions, working capital, cash losses, dividends, cash kept); and whether the debt is paying off: return on capital (EBIT ÷ equity + debt) against the cost of debt (interest ÷ average debt), interest cover, net debt ÷ EBITDA, debt/equity and sales growth since. Verdict: Paying off, Too early to tell (money went into new capacity), Not paying off, Warning, Low debt, Paying down debt, or Lender (banks and NBFCs borrow to lend). Ask AI uses the same check for debt and borrowing questions.

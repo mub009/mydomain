@@ -5,6 +5,7 @@
  */
 import type { CompanyReport, YearFinancials } from "./company/types";
 import type { Decision } from "./types";
+import { debtCheck, debtCheckText } from "./company/debt-check";
 
 export interface ChatTurn { role: "user" | "assistant"; content: string }
 
@@ -39,6 +40,7 @@ export function stockContext(d: Decision, company?: CompanyReport | null): strin
     company: company ? slim({
       profile: company.profile, quality: company.quality, ratios: company.ratios, shareholding: company.shareholding,
       annualStatements: company.years, quarterlyStatements: company.quarters,
+      debtCheck: debtCheck(company.years, company.quality.financialSector) ?? undefined,
       note: "Amounts in ₹ crore; EPS and per-share values in ₹. FY = April-March (FY26 ends March 2026). Q1 = April-June.",
     }) : "Company financials were not available.",
   };
@@ -52,6 +54,7 @@ export function systemPrompt(symbol: string): string {
     "How to answer:",
     "- Quote the exact figures and the period they belong to (e.g. FY26, Q2 FY27), and explain what they mean in plain language for a retail investor.",
     "- If the facts don't contain the answer, say so plainly and say where to check (the company's results and filings on NSE). Don't guess.",
+    "- For questions on debt or borrowing (e.g. why borrowing rose while profit fell, or what the debt brings), use the debtCheck facts: why profit fell, where the money went, return on capital vs cost of debt, interest cover, and the verdict.",
     "- For banks, NBFCs and card companies, explain that new loans are paid out of operating cash, so negative operating cash flow can come from lending growth rather than weak business.",
     "- Keep it short: a one-line answer first, then up to 5 bullet points. Use ₹ and crore (Cr).",
     "- If you give a view on buying, holding or selling, base it on the agents' verdict and plan in the facts, and end with: \"Research only, not investment advice.\"",
@@ -93,11 +96,12 @@ function debtAnswer(d: Decision, c?: CompanyReport | null): string {
   const lines = [
     `${y.year}: total debt ${cr(y.debt)}, shareholders' equity ${cr(y.equity)}, so debt/equity ${de?.toFixed(2) ?? "n/a"}${first && first !== y ? ` (was ${(first.debt! / first.equity!).toFixed(2)} in ${first.year})` : ""}.`,
     y.netDebt !== undefined ? `Net debt after cash: ${cr(y.netDebt)}; cash ${cr(y.cash)}.` : `Cash: ${cr(y.cash)}.`,
-    c?.ratios.interestCover !== undefined ? `Interest cover ${c.ratios.interestCover.toFixed(1)}x (operating profit / interest; under 2x is tight).` : "",
+    c?.ratios.interestCover !== undefined ? `Interest cover ${c.ratios.interestCover.toFixed(1)}x (operating profit / interest; under 2.5x is tight).` : "",
     c?.ratios.currentRatio !== undefined ? `Current ratio ${c.ratios.currentRatio.toFixed(2)} (current assets / current liabilities; under 1 is tight).` : "",
     isLender(d, c) ? "For a lender, high debt/equity is normal: borrowing is its raw material. Watch asset quality and capital instead." : de !== undefined ? (de > 1.5 ? "That is high leverage for a non-financial company." : de < 0.5 ? "That is low leverage." : "That is moderate leverage.") : "",
   ].filter(Boolean);
-  return `${d.symbol}'s balance sheet:\n${lines.map((l) => `• ${l}`).join("\n")}`;
+  const dc = c ? debtCheck(c.years, isLender(d, c)) : null;
+  return `${d.symbol}'s balance sheet:\n${lines.map((l) => `• ${l}`).join("\n")}${dc ? `\n\n${debtCheckText(dc, d.symbol)}` : ""}`;
 }
 
 function profitAnswer(d: Decision, c?: CompanyReport | null): string {
@@ -174,6 +178,7 @@ function ownersAnswer(d: Decision, c?: CompanyReport | null): string {
 }
 
 const TOPICS: [RegExp, (d: Decision, c?: CompanyReport | null) => string][] = [
+  [/borrow|\bdebt|\bloans?\b/i, debtAnswer],
   [/cash ?flow|\bfcf\b|free cash|\bocf\b|cash (is|was) (weak|low|negative)/i, cashFlowAnswer],
   [/debt|borrow|balance sheet|leverage|liabilit|interest cover|solven/i, debtAnswer],
   [/valuation|expensive|cheap|\bp\/?e\b|price to|overvalued|undervalued|\bworth\b|\bp\/?b\b/i, valuationAnswer],
@@ -197,5 +202,5 @@ export const SUGGESTIONS = [
   "Why did the agents give this verdict?",
   "What are the main risks?",
   "How long should I hold, and what is the target?",
-  "How much debt does it have?",
+  "Profit fell but borrowing rose: why, and does the debt help?",
 ];
