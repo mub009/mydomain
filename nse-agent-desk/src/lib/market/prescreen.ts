@@ -22,8 +22,10 @@ export interface QuickRow {
 export interface QuickScan {
   total: number;
   priced: number;
-  /** Left out: too few prices, under ₹10, or under ₹1 crore traded today. */
+  /** Left out: under ₹10, or under ₹1 crore traded today (kept, and only counted, with `keepThin`). */
   thin: number;
+  /** Left out: under ~3 months of prices (too new to analyse). */
+  young: number;
   /** How many of the shortlist were kept as long swing (bottom) candidates. */
   bottoms?: number;
   shortlist: QuickRow[];
@@ -115,11 +117,13 @@ export function shortlist(ranked: QuickRow[], keep: number): { rows: QuickRow[];
 }
 
 /** Quick-scan the whole list and keep the best `keep` stocks for the full research. */
-export async function quickScan(symbols: string[], keep: number, onProgress?: (done: number, total: number) => void): Promise<QuickScan> {
+export async function quickScan(symbols: string[], keep: number, onProgress?: (done: number, total: number) => void,
+  /** "All" research: keep very cheap and barely traded stocks too (they're still counted in `thin`). */
+  keepThin = false): Promise<QuickScan> {
   const batches: string[][] = [];
   for (let i = 0; i < symbols.length; i += BATCH) batches.push(symbols.slice(i, i + BATCH));
   const rows: Omit<QuickRow, "score">[] = [];
-  let done = 0; let priced = 0; let thin = 0;
+  let done = 0; let priced = 0; let thin = 0; let young = 0;
   const queue = [...batches];
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let b = queue.shift(); b; b = queue.shift()) {
@@ -128,7 +132,8 @@ export async function quickScan(symbols: string[], keep: number, onProgress?: (d
         for (const [sym, s] of Object.entries(got)) {
           priced++;
           const row = quickRow(sym, s);
-          if (!row || isThin(row)) { thin++; continue; }
+          if (!row) { young++; continue; }
+          if (isThin(row)) { thin++; if (!keepThin) continue; }
           rows.push(row);
         }
       } catch { /* a failed batch is skipped; the rest still count */ }
@@ -137,5 +142,5 @@ export async function quickScan(symbols: string[], keep: number, onProgress?: (d
     }
   }));
   const { rows: list, bottoms } = shortlist(rankQuick(rows), keep);
-  return { total: symbols.length, priced, thin, shortlist: list, bottoms };
+  return { total: symbols.length, priced, thin, young, shortlist: list, bottoms };
 }

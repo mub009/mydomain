@@ -99,7 +99,7 @@ export async function loadMarket(
     }
   };
   // More at once for big lists, so 250-400 stocks still load in time.
-  await Promise.all(Array.from({ length: provider.id === "nse" ? 12 : symbols.length > 600 ? 12 : symbols.length > 200 ? 9 : 6 }, worker));
+  await Promise.all(Array.from({ length: symbols.length > 1500 ? 16 : provider.id === "nse" ? 12 : symbols.length > 600 ? 12 : symbols.length > 200 ? 9 : 6 }, worker));
   // Live data only: never swap in sample prices without the user asking for them.
   if (!Object.keys(frames).length) {
     throw new Error(`Couldn't load live prices from ${provider.label}${skipped[0] ? ` (${skipped[0]})` : ""}. Please try again in a minute.`);

@@ -164,16 +164,17 @@ async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promis
   const list = await loadStockList(id);
   registerSectors(list.sectors);
   const keep = o.research === 0 ? Infinity : o.research ?? SHORTLIST;
-  // "All" still runs the quick scan, to leave out thinly traded stocks.
+  // "All" still runs the quick scan: it finds the stocks with prices (and drops ones too new to analyse).
   if (keep !== Infinity && list.symbols.length <= keep) {
     return { o: { ...o, symbols: list.symbols }, scan: { label, total: list.symbols.length, priced: list.symbols.length, thin: 0, shortlisted: list.symbols.length, from: list.from, note: list.note } };
   }
-  const q = await quickScan(list.symbols, keep, (d, t) => emit({ type: "progress", text: `Quick scan of ${label}: ${d.toLocaleString("en-IN")}/${t.toLocaleString("en-IN")} stocks` }));
+  const all = keep === Infinity;
+  const q = await quickScan(list.symbols, keep, (d, t) => emit({ type: "progress", text: `Quick scan of ${label}: ${d.toLocaleString("en-IN")}/${t.toLocaleString("en-IN")} stocks` }), all);
   if (q.shortlist.length < 3) throw new Error(`The quick scan couldn't get prices for the ${label} list. Try again in a minute, or pick a smaller list.`);
   const symbols = [...new Set([...(o.focus ?? []), ...q.shortlist.map((r) => r.symbol)])];
   return {
     o: { ...o, symbols },
-    scan: { label, total: q.total, priced: q.priced, thin: q.thin, shortlisted: q.shortlist.length, bottoms: q.bottoms, from: list.from, note: list.note },
+    scan: { label, total: q.total, priced: q.priced, thin: q.thin, young: q.young, ...(all ? { all: true } : {}), shortlisted: q.shortlist.length, bottoms: q.bottoms, from: list.from, note: list.note },
   };
 }
 

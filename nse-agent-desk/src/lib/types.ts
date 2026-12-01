@@ -460,6 +460,10 @@ export interface QuickScanSummary {
   total: number;
   priced: number;
   thin: number;
+  /** Under ~3 months of prices: too new to analyse (missing in older runs; then counted in `thin`). */
+  young?: number;
+  /** "All" research: thin stocks were researched too, not left out. */
+  all?: boolean;
   shortlisted: number;
   /** Of the shortlist, how many were kept as long swing (bottom) candidates. */
   bottoms?: number;

@@ -645,10 +645,18 @@ export function scanLine(s: QuickScanSummary): string {
   const n = (x: number) => x.toLocaleString("en-IN");
   if (s.from === "demo") return `${s.label}: ${s.note}`;
   if (s.from === "built-in") return `${s.label}: ${s.note} All ${n(s.total)} were researched in full.`;
-  const left = s.priced - s.thin;
+  if (s.all) {
+    const noPrice = s.total - s.priced;
+    return `${s.label}: ${n(s.total)} stocks listed · All: ${n(s.shortlisted)} researched in full` +
+      (s.thin ? ` (including ${n(s.thin)} under ₹10 or with under ₹1 Cr traded today: hard to buy or sell in size, so take care)` : "") +
+      (s.young ? ` · ${n(s.young)} listed too recently to analyse (under 3 months of prices)` : "") +
+      (noPrice > 0 ? ` · ${n(noPrice)} had no prices today (suspended or not traded)` : "") +
+      (s.note ? ` · ${s.note}` : "");
+  }
+  const left = s.priced - s.thin - (s.young ?? 0);
   return `Quick scan of the ${s.label} list: ${n(s.total)} stocks` +
     (s.shortlisted < s.total ? ` · ${n(left)} had a year of prices and traded at least ₹1 Cr today` +
-      `${s.thin ? ` (${n(s.thin)} too cheap, too new or barely traded)` : ""}` +
+      `${s.thin || s.young ? ` (${n(s.thin + (s.young ?? 0))} too cheap, too new or barely traded)` : ""}` +
       ` · ${n(s.shortlisted - (s.bottoms ?? 0))} strongest by 1- and 3-month gains, 52-week high and 50/200-day averages` +
       (s.bottoms ? ` and ${n(s.bottoms)} turning up from a bottom (long swing candidates)` : "") + ` went on to the full research` : " · all researched in full") +
     (s.note ? ` · ${s.note}` : "");
