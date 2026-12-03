@@ -1,7 +1,7 @@
 "use client";
 
 /** Stock window (Research tab): why the stock is down, analysts' buy %, and dividend timing. */
-import { BarChart3, CalendarClock, ExternalLink, Loader2, TrendingDown, Users } from "lucide-react";
+import { BarChart3, CalendarClock, ExternalLink, Loader2, Target, TrendingDown, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { StockInsights as Insights } from "@/lib/insights";
 import type { DownFactor } from "@/lib/insights/why-down";
@@ -141,6 +141,27 @@ function DividendCard({ data }: { data: Insights }) {
   );
 }
 
+function RecordCard({ d, data }: { d: Decision; data: Insights }) {
+  const r = data.record;
+  if (!r || !r.agents.some((a) => a.trades)) return null;
+  return (
+    <Card icon={Target} label="Agents' win rate" title={`Agents' win rate on ${d.symbol}`} right={<span className="text-[11px] text-muted-foreground">BUY calls, {r.from} to {r.to}</span>}>
+      <div className="grid grid-cols-3 gap-2 tnum">
+        {r.agents.map((a) => (
+          <div key={a.agent} className="rounded-lg bg-muted/60 p-2 text-center">
+            <div className="text-[10.5px] text-muted-foreground">{a.agent === "Both agree" ? "Both agree" : `${a.agent} Agent`}</div>
+            <div className={cn("text-[18px] font-bold", a.winPct === undefined ? "text-muted-foreground" : a.winPct >= 55 ? "text-pos" : a.winPct < 45 ? "text-neg" : "")}>{a.winPct === undefined ? "–" : `${a.winPct}%`}</div>
+            <div className="text-[10.5px] text-muted-foreground">{a.trades ? `${a.wins} of ${a.trades} trades` : "no BUY calls"}</div>
+            {a.avgReturnPct !== undefined && <div className={cn("text-[11px] font-semibold", a.avgReturnPct >= 0 ? "text-pos" : "text-neg")}>{sg(a.avgReturnPct)} a trade</div>}
+            {a.baselinePct !== undefined && <div className="text-[10px] text-muted-foreground">any day: {sg(a.baselinePct)}</div>}
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground">{r.note} “Any day” = the stock&apos;s average move over the same holding period, to show whether the calls beat simply buying. Past results don&apos;t guarantee future ones.</p>
+    </Card>
+  );
+}
+
 export function StockInsightsSection({ d }: { d: Decision }) {
   const { data, err } = useInsights(d.symbol);
   if (err) return <p className="rounded-xl border border-dashed p-3 text-[12px] text-muted-foreground">Price-move reasons, analysts and dividends couldn&apos;t load: {err}</p>;
@@ -149,7 +170,24 @@ export function StockInsightsSection({ d }: { d: Decision }) {
     <>
       <WhyDownCard d={d} data={data} />
       <AnalystsCard data={data} />
+      <RecordCard d={d} data={data} />
       <DividendCard data={data} />
     </>
+  );
+}
+
+/** One-line "why it's down" for list rows (stocks down 1.5%+ today). */
+export function WhyDownLine({ symbol, onOpen }: { symbol: string; onOpen?: () => void }) {
+  const { data } = useInsights(symbol);
+  if (!data) return <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Loader2 className="size-3 animate-spin" />Finding why it&apos;s down…</span>;
+  const w = data.why;
+  if (!w.down || !w.factors.length) return null;
+  const f = w.factors.find((x) => x.kind !== "market" && x.kind !== "stock") ?? w.factors[0];
+  return (
+    <button type="button" onClick={onOpen} title={w.factors.slice(0, 4).map((x) => `• ${x.text}`).join("\n")}
+      className="flex min-w-0 items-start gap-1 text-left text-[11.5px] leading-snug text-neg hover:underline">
+      <TrendingDown className="mt-px size-3.5 shrink-0" />
+      <span className="line-clamp-2"><b>Why down:</b> {w.marketSharePct !== undefined && w.marketSharePct >= 60 ? `mostly the market/sector (${w.marketSharePct}%). ` : ""}{f.text}</span>
+    </button>
   );
 }

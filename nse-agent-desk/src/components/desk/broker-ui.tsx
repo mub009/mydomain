@@ -183,6 +183,14 @@ export function ZerodhaCard() {
     setS(st);
     // Let the stock window and the sell check know what you hold.
     useHoldings.getState().setZerodha((st.accounts ?? []).flatMap((a) => (a.holdings ?? []).map((h) => ({ symbol: h.symbol, qty: h.qty, avgPrice: h.avgPrice, source: `Zerodha ${a.user?.id ?? ""}`.trim() }))));
+    // "All my stocks": every account's holdings and today's (bought, still open) positions.
+    useHoldings.getState().setZerodhaEntries((st.accounts ?? []).flatMap((a) => {
+      const account = label(a);
+      return [
+        ...(a.holdings ?? []).map((h) => ({ symbol: h.symbol, qty: h.qty, avgPrice: h.avgPrice, lastPrice: h.lastPrice || undefined, dayChangePct: h.dayChangePct, account, kind: "Holding" as const })),
+        ...(a.positions ?? []).filter((p) => p.qty > 0).map((p) => ({ symbol: p.symbol, qty: p.qty, avgPrice: p.avgPrice, lastPrice: p.lastPrice || undefined, account, kind: "Today's position" as const })),
+      ];
+    }));
   }, []);
   // NSE Desk API: the holdings saved in the database (fast, and still there after the session ends).
   const load = useCallback(async () => {

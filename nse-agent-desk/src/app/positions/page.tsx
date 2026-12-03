@@ -1,5 +1,6 @@
 "use client";
 
+import { AllStocksCard } from "@/components/desk/all-stocks-card";
 import { Bell, BellOff, RefreshCw, Trash2 } from "lucide-react";
 import { CopySymbol } from "@/components/desk/stock-tools";
 import { useEffect, useMemo, useState } from "react";
@@ -138,6 +139,8 @@ export default function PositionsPage() {
             </div>
           ))}
         </section>
+
+        <AllStocksCard />
 
         <ZerodhaCard />
 

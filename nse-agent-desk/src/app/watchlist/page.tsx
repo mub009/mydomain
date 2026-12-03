@@ -18,6 +18,7 @@ import { ALL, inGroup, UNGROUPED, useWatchlist, type WatchItem } from "@/store/w
 import { WatchlistCheck } from "@/components/desk/watchlist-check";
 import { GroupPicker, WatchGroups } from "@/components/desk/watch-groups";
 import { DividendReminders } from "@/components/desk/dividend-reminders";
+import { WhyDownLine } from "@/components/desk/stock-insights";
 
 function NoteField({ item }: { item: WatchItem }) {
   const add = useWatchlist((s) => s.add);
@@ -120,6 +121,7 @@ export default function WatchlistPage() {
                       {d ? <span className="flex flex-wrap items-center gap-1.5"><VerdictBadge verdict={d.verdict} />{d.chart?.zone && <PlanTag zone={d.chart.zone} />}</span>
                         : <span className="text-[11.5px] text-muted-foreground">Not analysed yet</span>}
                       <div className="flex min-w-0 items-center gap-2"><GroupPicker symbol={it.symbol} group={it.group} /><div className="min-w-0 flex-1"><NoteField item={it} /></div></div>
+                      {q && q.changePct <= -1.5 && <WhyDownLine symbol={it.symbol} onOpen={() => searchStock(it.symbol)} />}
                     </div>
                     <div className={cn("col-span-2 flex items-center justify-end gap-1.5 sm:col-span-1")}>
                       <TradingViewLink symbol={it.symbol} compact className="h-8 px-2.5" />

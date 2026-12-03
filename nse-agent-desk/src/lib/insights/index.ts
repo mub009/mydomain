@@ -11,9 +11,10 @@ import { SECTOR_INDEX } from "../sectors";
 import type { Bar } from "../types";
 import { parseAnalysts, type AnalystView } from "./analysts";
 import { dividendInsight, type DividendInsight } from "./dividend";
+import { trackRecord, type TrackRecord } from "./track-record";
 import { whyDown, type WhyDown } from "./why-down";
 
-export interface StockInsights { symbol: string; why: WhyDown; analysts: AnalystView | null; dividend: DividendInsight | null; at: string }
+export interface StockInsights { symbol: string; why: WhyDown; analysts: AnalystView | null; dividend: DividendInsight | null; record: TrackRecord | null; at: string }
 
 const day = (t: number) => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
 
@@ -47,7 +48,7 @@ export async function stockInsights(symbol: string): Promise<StockInsights> {
   const idx = SECTOR_INDEX[sector];
   const [main, nifty, sec, qs, ts] = await Promise.all([
     chart(yahooSymbol(symbol), "5y", true),
-    chart("^NSEI", "1y").catch(() => null),
+    chart("^NSEI", "5y").catch(() => null),
     idx ? chart(idx.symbol, "1y").catch(() => null) : Promise.resolve(null),
     quoteSummary(symbol, "recommendationTrend,financialData,upgradeDowngradeHistory,calendarEvents,price").catch(() => null),
     yahooTimeseries(symbol, ["quarterlyNetIncome", "quarterlyTotalRevenue"], 2).catch(() => ({} as Record<string, { date: string; v: number }[]>)),
@@ -62,13 +63,15 @@ export async function stockInsights(symbol: string): Promise<StockInsights> {
   const today = main.bars[main.bars.length - 1].date;
   const exRaw = qs?.calendarEvents?.exDividendDate?.raw;
   const why = whyDown({
-    stock: main.bars.slice(-260), nifty: nifty?.bars, sector: sec?.bars, sectorName: idx?.name,
+    stock: main.bars.slice(-260), nifty: nifty?.bars.slice(-260), sector: sec?.bars, sectorName: idx?.name,
     news: news ?? [], dividends: main.dividends, quarters: [...quarters.values()], analystActions: analysts?.actions ?? [],
   });
   const dividend = main.dividends.length || exRaw
     ? dividendInsight(main.bars, main.dividends, today, typeof exRaw === "number" ? new Date(exRaw * 1000).toISOString().slice(0, 10) : undefined)
     : null;
-  const v: StockInsights = { symbol, why, analysts, dividend, at: new Date().toISOString() };
+  let record: TrackRecord | null = null;
+  try { record = trackRecord(main.bars, nifty?.bars ?? [], 2); } catch { /* not enough history */ }
+  const v: StockInsights = { symbol, why, analysts, dividend, record, at: new Date().toISOString() };
   cache.set(symbol, { at: Date.now(), v });
   return v;
 }

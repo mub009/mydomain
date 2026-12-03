@@ -36,7 +36,7 @@ export function slim(value: unknown, depth = 0): unknown {
 /** The facts for the model, as compact JSON (the stock's analysis and its financials). */
 export function stockContext(d: Decision, company?: CompanyReport | null, insights?: StockInsights | null): string {
   const facts = {
-    ...(insights ? { priceMoveReasons: insights.why, brokerageAnalysts: insights.analysts, dividendTiming: insights.dividend ? { ...insights.dividend, events: insights.dividend.events.slice(0, 6) } : null } : {}),
+    ...(insights ? { agentsWinRate: insights.record, priceMoveReasons: insights.why, brokerageAnalysts: insights.analysts, dividendTiming: insights.dividend ? { ...insights.dividend, events: insights.dividend.events.slice(0, 6) } : null } : {}),
     stock: d.symbol, sector: d.sector,
     analysis: slim(d),
     company: company ? slim({
@@ -58,6 +58,7 @@ export function systemPrompt(symbol: string): string {
     "- If the facts don't contain the answer, say so plainly and say where to check (the company's results and filings on NSE). Don't guess.",
     "- For questions on debt or borrowing (e.g. why borrowing rose while profit fell, or what the debt brings), use the debtCheck facts: why profit fell, where the money went, return on capital vs cost of debt, interest cover, and the verdict.",
     "- For 'why is it down / falling', use priceMoveReasons: say how much the market (Nifty 50) and the sector explain, then the company's own reasons (news, results, downgrades, ex-dividend, heavy selling, broken support), biggest first.",
+    "- For the agents' win rate or accuracy, use agentsWinRate: each agent's BUY calls replayed as trades (win %, trades, average return vs buying on any day). Be honest when it's low.",
     "- For analysts, use brokerageAnalysts: % saying buy/hold/sell, how many analysts, the average target and upside.",
     "- For dividends, use dividendTiming: the next ex-date, the usual rise in the 10 days before, the usual drop on the ex-date and how long it took to recover. Explain that the ex-date drop is the dividend leaving the price, not a loss.",
     "- For banks, NBFCs and card companies, explain that new loans are paid out of operating cash, so negative operating cash flow can come from lending growth rather than weak business.",
@@ -203,6 +204,13 @@ function insightAnswer(question: string, d: Decision, i: StockInsights): string 
     return `${d.symbol} is ${sg(w.movePct)} ${w.period === "today" ? "today" : `over ${w.period}`} (Nifty 50 ${sg(w.niftyPct)}${w.sectorName ? `, ${w.sectorName} ${sg(w.sectorPct)}` : ""}). The market and sector explain about ${w.marketSharePct ?? 0}% of it.\n` +
       w.factors.slice(0, 6).map((f) => `• ${f.text}`).join("\n");
   }
+  if (/win ?(rate|%|percent)|accura|track record|success rate|how often.*(right|correct)|hit rate/i.test(question)) {
+    const r = i.record;
+    if (!r) return `There isn't enough price history for ${d.symbol} to measure the agents' win rate.`;
+    return `Agents' BUY calls on ${d.symbol} from ${r.from} to ${r.to}, replayed as trades:\n` +
+      r.agents.map((a) => `• ${a.agent === "Both agree" ? "When both agreed" : `${a.agent} Agent`}: ${a.trades ? `${a.winPct}% won (${a.wins} of ${a.trades}), ${sg(a.avgReturnPct)} a trade on average vs ${sg(a.baselinePct)} for buying on any day` : "no BUY calls"}.`).join("\n") +
+      `\n${r.note}`;
+  }
   if (/analyst|broker|consensus|rating|target price/i.test(question)) {
     const a = i.analysts;
     if (!a) return `No brokerage analysts' ratings are available for ${d.symbol}.`;
@@ -236,5 +244,6 @@ export const SUGGESTIONS = [
   "Profit fell but borrowing rose: why, and does the debt help?",
   "Why is it falling?",
   "What do analysts say?",
+  "How often are the agents right on this stock?",
   "What happens to the price around the dividend?",
 ];

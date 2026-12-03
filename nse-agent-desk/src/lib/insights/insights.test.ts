@@ -60,3 +60,18 @@ describe("analysts", () => {
     expect(parseAnalysts({}, 100)).toBeNull();
   });
 });
+
+import { trackRecord } from "./track-record";
+describe("agents' win rate", () => {
+  it("replays BUY calls as trades and counts wins and losses", () => {
+    // A steady uptrend with small dips: the agents should call BUY and mostly win.
+    const closes = Array.from({ length: 800 }, (_, i) => 100 * Math.exp(i * 0.002) * (1 + 0.02 * Math.sin(i / 3)));
+    const b = closes.map((c, i) => ({ date: new Date(Date.UTC(2024, 0, 1) + i * 86400000).toISOString().slice(0, 10), open: c, high: c * 1.01, low: c * 0.99, close: c, volume: 1e6 }));
+    const t = trackRecord(b, [], 2)!;
+    const trend = t.agents.find((a) => a.agent === "Trend")!;
+    expect(trend.trades).toBeGreaterThan(5);
+    expect(trend.wins + trend.losses).toBe(trend.trades);
+    expect(trend.winPct).toBeGreaterThan(50);
+    expect(trackRecord(b.slice(0, 200))).toBeNull();
+  });
+});
