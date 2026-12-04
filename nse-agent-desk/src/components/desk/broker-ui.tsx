@@ -3,7 +3,7 @@
 /** Zerodha holdings and today's positions, read-only, shown on the Positions page. */
 import { Check, Copy, Eye, EyeOff, KeyRound, Link2, Loader2, Lock, LogOut, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { CopySymbol } from "./stock-tools";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { inr, istTime, pct } from "@/lib/format";
 import type { BrokerHolding, BrokerPosition } from "@/lib/broker/zerodha";
@@ -13,6 +13,8 @@ import { refreshNote, type Refreshed } from "@/lib/broker/refresh-note";
 import { DESK_API, deskApi, useAuth } from "@/store/auth";
 import { useDesk } from "@/store/desk";
 import { useHoldings } from "@/store/holdings";
+import { useQuotes } from "@/store/quotes";
+import { liveHoldings, livePositions, liveTotals } from "@/lib/live-holdings";
 
 type Totals = { invested: number; value: number; pnl: number; pnlPct: number; dayPnl: number; positionsPnl: number };
 interface Account {
@@ -57,8 +59,14 @@ function TotalsRow({ t, count }: { t: Totals; count: number }) {
   );
 }
 
-function AccountView({ a: s, onOpen }: { a: Account; onOpen: (symbol: string) => void }) {
+function AccountView({ a: saved, onOpen }: { a: Account; onOpen: (symbol: string) => void }) {
   const searchStock = onOpen;
+  // Live prices over the saved ones, refreshed every minute in market hours.
+  const quotes = useQuotes([...(saved.holdings ?? []), ...(saved.positions ?? [])].map((h) => h.symbol.replace(/-(EQ|BE)$/, "")));
+  const s = useMemo(() => {
+    const holdings = liveHoldings(saved.holdings ?? [], quotes), positions = livePositions(saved.positions ?? [], quotes);
+    return { ...saved, holdings, positions, totals: saved.holdings?.length || saved.positions?.length ? liveTotals(holdings, positions) : saved.totals };
+  }, [saved, quotes]);
   return (
     <div className="space-y-4">
       {s.totals && <TotalsRow t={s.totals} count={s.positions?.length ?? 0} />}
@@ -248,6 +256,12 @@ export function ZerodhaCard() {
   };
   const connected = s?.accounts ?? [];
   const live = connected.filter((a) => a.connected).length;
+  // All-accounts totals at live prices.
+  const allQuotes = useQuotes(connected.flatMap((a) => [...(a.holdings ?? []), ...(a.positions ?? [])].map((h) => h.symbol.replace(/-(EQ|BE)$/, ""))));
+  const combined = useMemo(() => {
+    const hs = connected.flatMap((a) => liveHoldings(a.holdings ?? [], allQuotes)), ps = connected.flatMap((a) => livePositions(a.positions ?? [], allQuotes));
+    return hs.length || ps.length ? liveTotals(hs, ps) : s?.combined;
+  }, [connected, allQuotes, s?.combined]);
   const synced = connected.map((a) => a.syncedAt).filter(Boolean).sort().at(-1);
   // Saved Kite apps (NSE Desk API), or this site's own app slots.
   const apps: KiteAppInfo[] = (s?.apps ?? []).map((x) => (typeof x === "number" ? { id: x, label: x === 1 ? null : `App ${x}`, apiKey: "", accounts: 0 } : x));
@@ -313,10 +327,10 @@ export function ZerodhaCard() {
         </div>
       ) : (
         <div className="divide-y divide-[var(--edge)]">
-          {s.combined && (
+          {combined && s.combined && (
             <div className="space-y-2 p-4">
               <h3 className="text-[13px] font-semibold">All accounts <span className="font-normal text-muted-foreground">{connected.length} account{connected.length > 1 ? "s" : ""}</span></h3>
-              <TotalsRow t={s.combined} count={connected.reduce((n, a) => n + (a.positions?.length ?? 0), 0)} />
+              <TotalsRow t={combined} count={connected.reduce((n, a) => n + (a.positions?.length ?? 0), 0)} />
             </div>
           )}
           {connected.map((a) => (

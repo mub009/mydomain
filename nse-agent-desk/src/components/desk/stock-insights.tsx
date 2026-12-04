@@ -182,7 +182,9 @@ export function WhyDownLine({ symbol, onOpen }: { symbol: string; onOpen?: () =>
   if (!data) return <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Loader2 className="size-3 animate-spin" />Finding why it&apos;s down…</span>;
   const w = data.why;
   if (!w.down || !w.factors.length) return null;
-  const f = w.factors.find((x) => x.kind !== "market" && x.kind !== "stock") ?? w.factors[0];
+  // The strongest real cause; "results weren't weak" (low weight) and "moved with its sector" aren't causes.
+  const f = w.factors.find((x) => x.weight >= 20 && x.kind !== "market" && x.kind !== "stock")
+    ?? w.factors.find((x) => x.weight >= 20) ?? w.factors[0];
   return (
     <button type="button" onClick={onOpen} title={w.factors.slice(0, 4).map((x) => `• ${x.text}`).join("\n")}
       className="flex min-w-0 items-start gap-1 text-left text-[11.5px] leading-snug text-neg hover:underline">

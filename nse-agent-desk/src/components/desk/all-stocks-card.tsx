@@ -34,6 +34,10 @@ export function AllStocksCard() {
   const all = useMemo(() => allStocks(account === "all" ? entries : entries.filter((e) => e.account === account), quotes), [entries, quotes, account]);
   const accounts = useMemo(() => [...new Set(entries.map((e) => e.account))], [entries]);
   const rows = useMemo(() => sortStocks(all.rows, sortBy), [all, sortBy]);
+  const updated = useMemo(() => {
+    const ts = symbols.map((x) => quotes[x]?.at).filter(Boolean).sort().at(-1);
+    return ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) : null;
+  }, [symbols, quotes]);
 
   if (!entries.length) return null;
   return (
@@ -42,7 +46,7 @@ export function AllStocksCard() {
         <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary"><Layers className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] font-semibold">All my stocks <span className="font-normal text-muted-foreground">{all.rows.length}</span></h2>
-          <p className="text-xs text-muted-foreground">Every account and tracked trade in one list; the same stock in several places is added up.</p>
+          <p className="text-xs text-muted-foreground">Every account and tracked trade in one list; the same stock in several places is added up.{updated ? ` Prices updated ${updated} IST, refreshed every minute in market hours.` : ""}</p>
         </div>
         <label className="flex items-center gap-1.5 text-[12px] text-muted-foreground">Sort
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value as StockSort)} aria-label="Sort stocks" className="well h-8 rounded-lg border-0 px-2 text-[12.5px] font-semibold text-foreground">
@@ -97,7 +101,7 @@ export function AllStocksCard() {
           </li>
         ))}
       </ul>
-      <p className="border-t border-[var(--edge)] px-4 py-2.5 text-[11px] text-muted-foreground">Prices: Zerodha where connected, otherwise Yahoo (delayed). Today&apos;s positions are intraday/F&amp;O-style positions still open today. Read-only: buy and sell in your broker&apos;s app.</p>
+      <p className="border-t border-[var(--edge)] px-4 py-2.5 text-[11px] text-muted-foreground">Prices: the live feed (Yahoo, can lag a few minutes), refreshed every minute in market hours; Zerodha&apos;s saved price only when there&apos;s no live one. Today&apos;s positions are intraday/F&amp;O-style positions still open today. Read-only: buy and sell in your broker&apos;s app.</p>
     </section>
   );
 }

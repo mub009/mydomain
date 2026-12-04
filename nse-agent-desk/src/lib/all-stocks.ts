@@ -33,10 +33,11 @@ export function allStocks(entries: StockEntry[], quotes: Record<string, { price:
     const qty = es.reduce((a, e) => a + e.qty, 0);
     const invested = es.reduce((a, e) => a + e.qty * e.avgPrice, 0);
     const q = quotes[symbol];
-    // The broker's own price first (live); otherwise the quote feed (delayed).
+    // The price feed first (refreshed every minute); the broker's saved price only when there's no quote,
+    // because saved holdings can be hours old (last sync, or an expired Zerodha login).
     const broker = es.find((e) => e.lastPrice && e.kind !== "Tracked" && e.kind !== "Added by hand");
-    const lastPrice = broker?.lastPrice ?? q?.price ?? es.find((e) => e.lastPrice)?.lastPrice;
-    const dayChangePct = broker?.dayChangePct ?? q?.changePct ?? es.find((e) => e.dayChangePct !== undefined)?.dayChangePct;
+    const lastPrice = q?.price ?? broker?.lastPrice ?? es.find((e) => e.lastPrice)?.lastPrice;
+    const dayChangePct = q?.changePct ?? broker?.dayChangePct ?? es.find((e) => e.dayChangePct !== undefined)?.dayChangePct;
     const value = lastPrice ? qty * lastPrice : invested;
     const pnl = value - invested;
     const dayPnl = dayChangePct !== undefined && lastPrice ? value - value / (1 + dayChangePct / 100) : undefined;
