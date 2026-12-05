@@ -11,7 +11,10 @@ const STOP_ATR: Record<HoldingPeriod, number> = { swing: 1.5, positional: 2.5 };
 
 export const MAX_PER_SECTOR = 2;
 /** Most picks from one sector: 2 up to 15 picks, then 4 for 20 and 5 for 25, so the longer lists can fill. */
-export const sectorCap = (top: number) => (top <= 15 ? MAX_PER_SECTOR : Math.ceil(top / 5));
+export const sectorCap = (top: number) => (top === 0 ? Infinity : top <= 15 ? MAX_PER_SECTOR : Math.ceil(top / 5));
+/** Top picks setting: 0 = all, every stock that passes every check, best first. */
+export const TOP_CHOICES = [3, 5, 10, 15, 20, 25, 0] as const;
+const limitOf = (top: number) => (top === 0 ? Infinity : top);
 
 /** Default minimum profit to the target for a pick, %. */
 export const MIN_PROFIT_PCT = 11;
@@ -100,9 +103,11 @@ export class DecisionAgent {
     const perSector: Record<string, number> = {};
     // When the Research Agent chart-checked the leaders, only those can become picks.
     const charted = all.some((d) => d.chart);
-    for (const d of all) {
+    const limit = limitOf(top);
+    // Best first: highest combined score.
+    for (const d of [...all].sort((a, b) => b.combined - a.combined)) {
       if (d.verdict !== "STRONG BUY" && d.verdict !== "BUY") continue;
-      if (picks.length >= top) break;
+      if (picks.length >= limit) break;
       const short = this.belowMinimum(d);
       if (short) { d.passedOver = short; passed.push(d); continue; }
       if (charted && !d.chart) { d.passedOver = "Outside the chart-checked candidates"; passed.push(d); continue; }
@@ -130,7 +135,7 @@ export class DecisionAgent {
     }
 
     for (const d of all) if (d.blackPoints) d.blackPoints = { ...d.blackPoints, finalDecision: this.ruling(d, picks.includes(d)) };
-    const watchlist = [...passed, ...all.filter((d) => d.verdict === "WATCH")].slice(0, Math.max(top, 5));
+    const watchlist = [...passed, ...all.filter((d) => d.verdict === "WATCH")].slice(0, Math.max(top || 25, 5));
     return { all, picks, watchlist, passed };
   }
 
@@ -154,7 +159,7 @@ export class DecisionAgent {
     };
     const ranked = all.filter(ok).sort((a, b) => (b.bottom!.score - a.bottom!.score) || (b.mayavi - a.mayavi));
     for (const d of ranked) {
-      if (out.length >= top) break;
+      if (out.length >= limitOf(top)) break;
       if ((perSector[d.sector] ?? 0) >= cap) continue;
       perSector[d.sector] = (perSector[d.sector] ?? 0) + 1;
       const b = d.bottom!;

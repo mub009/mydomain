@@ -8,11 +8,13 @@ import { LONG_TERM_LABEL } from "@/lib/long-term";
 import type { WatchAction } from "@/lib/watchlist-check";
 import { cn } from "@/lib/utils";
 import { useDesk } from "@/store/desk";
-import { useWatchlist } from "@/store/watchlist";
+import { ALL, useWatchlist, type WatchItem } from "@/store/watchlist";
 import { AgentAvatar } from "./agent-avatar";
 import { DiversificationCard } from "./diversification-card";
 import { EffectTag } from "./macro-ui";
+import { MacroChartButton } from "./macro-chart";
 import { MoneySplitCard } from "./money-split-card";
+import { WatchlistChat } from "./watchlist-chat";
 import { VerdictBadge } from "./primitives";
 import { CopySymbol } from "./stock-tools";
 
@@ -26,36 +28,41 @@ const ACTION_STYLE: Record<WatchAction, string> = {
 const ACTIONS: WatchAction[] = ["Buy now", "Buy on dip", "Long swing", "Watch", "Avoid"];
 const FACTOR: Record<string, string> = { gold: "Gold", crude: "Brent crude", usdinr: "USD/INR" };
 
-export function WatchlistCheck() {
-  const { items, check, checking, checkError, runCheck } = useWatchlist();
+/** `items` = the stocks in the open group; `groupLabel` = its name (null for All). */
+export function WatchlistCheck({ items, groupLabel }: { items: WatchItem[]; groupLabel: string | null }) {
+  const { check, checking, checkError, runCheck, checkGroup, active } = useWatchlist();
+  const run = () => runCheck(minProfit, active === ALL ? undefined : items.map((i) => i.symbol));
+  const otherGroup = check && checkGroup !== active;
   const minProfit = useDesk((s) => s.minProfit);
   const searchStock = useDesk((s) => s.searchStock);
   const by = useMemo(() => new Map((check?.stocks ?? []).map((d) => [d.symbol, d])), [check]);
   const balance = useMemo(() => (check?.stocks.length
     ? diversify(check.stocks.map((d) => ({ symbol: d.symbol, sector: d.sector, cap: d.fundamentals?.cap ?? "Unknown", value: 100000, closes: d.spark })), check.stocks)
     : null), [check]);
-  const stale = check && items.some((i) => !by.has(i.symbol) && !check.missing.some((m) => m.symbol === i.symbol));
+  const stale = check && !otherGroup && items.some((i) => !by.has(i.symbol) && !check.missing.some((m) => m.symbol === i.symbol));
+  const what = groupLabel ? `“${groupLabel}”` : "my watchlist";
 
   return (
     <div className="space-y-4">
       <section className="card flex flex-wrap items-center gap-3 p-4" aria-label="Analyse my watchlist">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><ScanSearch className="size-5" /></span>
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-[15px] font-semibold">Analyse my watchlist</h2>
+          <h2 className="text-[15px] font-semibold">Analyse {what}</h2>
           <p className="text-[12.5px] text-muted-foreground">
             {checking ? `The agents are researching ${items.length} stock${items.length === 1 ? "" : "s"}: prices, results, risks, charts, gold, crude, the rupee and world events. About 30-60 seconds.`
+              : otherGroup ? `The last check was for ${checkGroup === ALL ? "all your stocks" : `another group`}. Press Analyse for ${groupLabel ? `the ${items.length} stock${items.length === 1 ? "" : "s"} in ${groupLabel}` : "every stock"}.`
               : check ? `Checked ${new Date(check.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} IST${stale ? " · you've added stocks since, run it again" : ""}.`
                 : "The agents research every stock here and say what to do with each, how gold, crude, the rupee and world events affect them, and how well spread the list is."}
           </p>
         </div>
-        <button type="button" onClick={() => runCheck(minProfit)} disabled={checking || !items.length}
+        <button type="button" onClick={run} disabled={checking || !items.length}
           className="btn-3d-primary inline-flex h-10 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold text-primary-foreground disabled:opacity-50">
-          {checking ? <Loader2 className="size-4 animate-spin" /> : <ScanSearch className="size-4" />}{check ? "Analyse again" : `Analyse ${items.length || ""} stock${items.length === 1 ? "" : "s"}`}
+          {checking ? <Loader2 className="size-4 animate-spin" /> : <ScanSearch className="size-4" />}{check && !otherGroup ? "Analyse again" : `Analyse ${items.length || ""} stock${items.length === 1 ? "" : "s"}`}
         </button>
         {checkError && <p className="w-full text-[12.5px] text-neg">{checkError}</p>}
       </section>
 
-      {check && (
+      {check && !otherGroup && (
         <>
           {/* What to do with each stock */}
           <section className="card overflow-hidden" aria-label="What to do with each stock">
@@ -111,13 +118,14 @@ export function WatchlistCheck() {
                   {check.macro.factors.map((f) => {
                     const Icon = f.trend === "Up" ? ArrowUpRight : f.trend === "Down" ? ArrowDownRight : Minus;
                     return (
-                      <div key={f.id} className="rounded-xl border p-2.5 tnum">
+                      <MacroChartButton key={f.id} id={f.id} className="rounded-xl border p-2.5 tnum">
                         <div className="flex items-center justify-between text-[12px] text-muted-foreground"><span>{FACTOR[f.id] ?? f.name}</span><span>{f.unit}</span></div>
                         <div className="mt-0.5 flex items-baseline gap-2">
                           <b className="text-[16px]">{f.id === "gold" ? `₹${Math.round(f.level).toLocaleString("en-IN")}` : f.id === "crude" ? `$${f.level.toFixed(2)}` : `₹${f.level.toFixed(2)}`}</b>
                           <span className={cn("flex items-center text-[12px] font-semibold", f.ret1m >= 0 ? "text-pos" : "text-neg")}><Icon className="size-3.5" />{f.ret1m >= 0 ? "+" : ""}{f.ret1m.toFixed(1)}% 1M</span>
+                          <span className="ml-auto text-[11px] font-semibold text-primary">Chart</span>
                         </div>
-                      </div>
+                      </MacroChartButton>
                     );
                   })}
                 </div>
@@ -159,6 +167,8 @@ export function WatchlistCheck() {
 
           {/* Diversification */}
           {balance && <DiversificationCard d={balance} title="Diversification of your watchlist" subtitle={`As if you put ₹1 lakh in each of your ${check.stocks.length} stocks: sectors, company sizes and how closely their prices move together.`} />}
+
+          <WatchlistChat check={check} balance={balance} />
         </>
       )}
     </div>

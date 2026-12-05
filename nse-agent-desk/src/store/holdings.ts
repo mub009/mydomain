@@ -7,17 +7,24 @@
  */
 import { create } from "zustand";
 import { mergeHoldings, type Holding } from "@/lib/exit-check";
+import type { StockEntry } from "@/lib/all-stocks";
 import { usePositions } from "./positions";
 
 interface HoldingsStore {
   zerodha: Holding[];
+  /** Every Zerodha holding and today's position with its account and broker price, for "All my stocks". */
+  zerodhaEntries: StockEntry[];
+  /** True once the Zerodha card has loaded (even with no accounts). */
+  zerodhaLoaded: boolean;
+  setZerodhaEntries: (e: StockEntry[]) => void;
   extra: Holding[];
   setZerodha: (h: Holding[]) => void;
   setExtra: (fn: (h: Holding[]) => Holding[]) => void;
 }
 
 export const useHoldings = create<HoldingsStore>((set) => ({
-  zerodha: [], extra: [],
+  zerodha: [], extra: [], zerodhaEntries: [], zerodhaLoaded: false,
+  setZerodhaEntries: (zerodhaEntries) => set({ zerodhaEntries, zerodhaLoaded: true }),
   setZerodha: (zerodha) => set({ zerodha }),
   setExtra: (fn) => set((s) => ({ extra: fn(s.extra) })),
 }));

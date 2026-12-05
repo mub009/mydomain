@@ -3,6 +3,7 @@
 import { ArrowDownRight, ArrowUpRight, CornerRightDown, CornerRightUp } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
 import { pct } from "@/lib/format";
+import { stockVsSector } from "@/lib/stock-view";
 import type { SectorView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { StockSymbolChip } from "./primitives";
@@ -20,9 +21,17 @@ export function SectorStateTag({ state }: { state: SectorView["state"] }) {
   return <span className={cn("inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-px text-[10.5px] font-bold", s.cls)} title={s.hint}><s.Icon className="size-3" />{state}</span>;
 }
 
-/** Drawer: how this stock's sector is doing. */
-export function SectorCheck({ s, total, symbol }: { s: SectorView; total: number; symbol: string }) {
-  const data = s.closes.map((v, i) => ({ i, sector: v, nifty: s.niftyCloses[i] }));
+/** Drawer: how this stock's sector is doing, with the stock and the Nifty on the same chart. */
+export function SectorCheck({ s, total, symbol, closes = [] }: { s: SectorView; total: number; symbol: string; /** the stock's recent daily closes */ closes?: number[] }) {
+  const stock = stockVsSector(closes, s.closes.length);
+  // Rebase the sector and Nifty to 100 from the stock's first day too, so all three start together.
+  const from = stock.findIndex((v) => v !== undefined);
+  const k = (xs: number[]) => (from > 0 && xs[from] ? 100 / xs[from] : 1);
+  const ks = k(s.closes), kn = k(s.niftyCloses);
+  const data = s.closes.map((v, i) => ({ i, sector: i >= Math.max(from, 0) ? v * ks : undefined, nifty: s.niftyCloses[i] !== undefined && i >= Math.max(from, 0) ? s.niftyCloses[i] * kn : undefined, stock: stock[i] }));
+  const lastOf = (key: "sector" | "nifty" | "stock") => { for (let i = data.length - 1; i >= 0; i--) if (data[i][key] !== undefined) return data[i][key]! - 100; return undefined; };
+  const stockRet = lastOf("stock"), sectorRet = lastOf("sector");
+  const days = stock.length ? s.closes.length - Math.max(from, 0) : 0;
   return (
     <section className="space-y-2.5 rounded-xl border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -39,22 +48,30 @@ export function SectorCheck({ s, total, symbol }: { s: SectorView; total: number
       {data.length > 1 && (
         <>
           <div className="flex gap-4 text-[11px] text-muted-foreground">
+            {stockRet !== undefined && <span className="inline-flex items-center gap-1.5 font-semibold text-foreground"><i className="h-0.5 w-3 rounded bg-[var(--primary)]" />{symbol}</span>}
             <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-[var(--series-1)]" />{s.sector}</span>
             {s.niftyCloses.length > 0 && <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-muted-foreground" />Nifty 50</span>}
-            <span className="ml-auto">60 days, start = 100</span>
+            <span className="ml-auto">{days || s.closes.length} days, start = 100</span>
           </div>
-          <div className="h-28" role="img" aria-label={`${s.sector} sector against the Nifty 50 over 60 days`}>
+          <div className="h-28" role="img" aria-label={`${symbol}, the ${s.sector} sector and the Nifty 50 over ${days || s.closes.length} days`}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 <YAxis width={34} domain={["dataMin - 1", "dataMax + 1"]} tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} tickFormatter={(v: number) => Math.round(v).toString()} />
-                <Tooltip isAnimationActive={false} labelFormatter={() => ""} formatter={(v, n) => [Number(v).toFixed(1), n === "sector" ? s.sector : "Nifty 50"]}
+                <Tooltip isAnimationActive={false} labelFormatter={() => ""} formatter={(v, n) => [Number(v).toFixed(1), n === "sector" ? s.sector : n === "stock" ? symbol : "Nifty 50"]}
                   contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                 <Line dataKey="nifty" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
-                <Line dataKey="sector" stroke="var(--series-1)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line dataKey="sector" stroke="var(--series-1)" strokeWidth={1.75} dot={false} isAnimationActive={false} />
+                <Line dataKey="stock" stroke="var(--primary)" strokeWidth={2.25} dot={false} isAnimationActive={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </>
+      )}
+      {stockRet !== undefined && sectorRet !== undefined && (
+        <p className="text-[12px]">
+          Over these {days} days {symbol} is <b className={stockRet >= 0 ? "text-pos" : "text-neg"}>{pct(stockRet)}</b> and the sector {pct(sectorRet)}:{" "}
+          {Math.abs(stockRet - sectorRet) < 1 ? "moving with its sector." : stockRet > sectorRet ? <b className="text-pos">beating its sector by {(stockRet - sectorRet).toFixed(1)} points.</b> : <b className="text-neg">behind its sector by {(sectorRet - stockRet).toFixed(1)} points.</b>}
+        </p>
       )}
       {s.leaders.length > 0 && (
         <p className="text-[12px] text-muted-foreground">

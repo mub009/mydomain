@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { holdSentence, holdShort, shortDate } from "@/lib/hold";
 import { inr, pct } from "@/lib/format";
@@ -50,7 +51,11 @@ export function PicksWaiting({ stage, idle }: { stage: Stage | null; idle: boole
 const upside = (d: Decision) => (d.target / d.entry - 1) * 100;
 
 /** FinalPicksTable: table on desktop, scrollable cards on mobile. */
-export function FinalPicksTable({ picks, onSelect, empty }: { picks: Decision[]; onSelect?: (symbol: string) => void; empty?: string }) {
+export function FinalPicksTable({ picks: allPicks, onSelect, empty }: { picks: Decision[]; onSelect?: (symbol: string) => void; empty?: string }) {
+  // 50 at a time: with Top picks "All" a big run can have hundreds.
+  const [shown, setShown] = useState(50);
+  useEffect(() => setShown(50), [allPicks]);
+  const picks = allPicks.slice(0, shown);
   const quotes = useQuotes(picks.map((p) => p.symbol));
   if (!picks.length) {
     return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{empty ?? "No stock passed the buy rules in this run. Staying in cash is a valid decision."}</p>;
@@ -119,6 +124,12 @@ export function FinalPicksTable({ picks, onSelect, empty }: { picks: Decision[];
           </button>
         ))}
       </div>
+      {allPicks.length > shown && (
+        <div className="flex items-center justify-center gap-2 border-t border-[var(--edge)] px-4 py-3 text-[12.5px]">
+          <span className="text-muted-foreground tnum">Showing {shown} of {allPicks.length}</span>
+          <button type="button" onClick={() => setShown((n) => n + 50)} className="btn-3d h-8 rounded-lg px-3 font-semibold">Show {Math.min(50, allPicks.length - shown)} more</button>
+        </div>
+      )}
     </>
   );
 }

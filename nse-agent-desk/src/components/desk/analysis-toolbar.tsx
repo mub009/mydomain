@@ -48,7 +48,7 @@ export function AnalysisToolbar() {
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><SlidersHorizontal className="size-4" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-semibold">Analysis settings</span>
-          <span className="block truncate text-xs text-muted-foreground">{UNI[s.universe]} · top {s.top} · {s.minProfit ? `${s.minProfit}%+ profit` : "any profit"} · {s.risk}% risk{s.capital ? ` · ₹${Number(s.capital).toLocaleString("en-IN")}` : ""}</span>
+          <span className="block truncate text-xs text-muted-foreground">{UNI[s.universe]} · {s.top ? `top ${s.top}` : "all picks"}{big ? ` · research ${s.research ? s.research.toLocaleString("en-IN") : "all"}` : ""} · {s.minProfit ? `${s.minProfit}%+ profit` : "any profit"} · {s.risk}% risk{s.capital ? ` · ₹${Number(s.capital).toLocaleString("en-IN")}` : ""}</span>
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
@@ -61,13 +61,13 @@ export function AnalysisToolbar() {
       </Field>
 
       <Field label="Top picks">
-        <Segmented label="Top N selections" value={s.top} onChange={(top) => s.set({ top })} options={[3, 5, 10, 15, 20, 25].map((v) => ({ value: v, label: String(v) }))} />
+        <Segmented label="Top N selections" value={s.top} onChange={(top) => s.set({ top })} options={[3, 5, 10, 15, 20, 25, 0].map((v) => ({ value: v, label: v ? String(v) : "All" }))} />
       </Field>
       {big && (
         <Field label="Full research" className="max-md:w-full">
           <Segmented label="Stocks researched in full" value={s.research} onChange={(research) => s.set({ research })}
             className="max-md:grid max-md:h-auto max-md:grid-cols-4 max-md:gap-1 max-md:[&>button]:h-9 [&>button]:whitespace-nowrap"
-            options={[150, 250, 400, 600, 800, 1000, 1200].map((v) => ({ value: v, label: v.toLocaleString("en-IN") }))} />
+            options={[150, 250, 400, 600, 800, 1000, 1200, 0].map((v) => ({ value: v, label: v ? v.toLocaleString("en-IN") : "All" }))} />
         </Field>
       )}
       <Field label="Min. profit">
@@ -103,7 +103,7 @@ export function AnalysisToolbar() {
       {s.universe === "custom" && <div className="w-full border-t border-[var(--edge)] pt-3"><StockGroupPicker /></div>}
       {big && (
         <p className="w-full text-xs text-muted-foreground">
-          {BIG_UNIVERSES[s.universe as keyof typeof BIG_UNIVERSES].label}: a quick scan checks {known ? `${known.count.toLocaleString("en-IN")}${known.from === "nse" ? " NSE" : " built-in"}` : BIG_UNIVERSES[s.universe as keyof typeof BIG_UNIVERSES].about} stocks, then the agents research the strongest {s.research} in full (including stocks turning up from a bottom). Takes {s.research >= 800 ? "3-5" : s.research >= 400 ? "2-4" : s.research >= 250 ? "1-3" : "1-2"} minutes.{s.research >= 400 && <b className="font-semibold text-[var(--watch-fg)]"> On slow data days some stocks may not load in time; the chat says how many.</b>}{s.research >= 600 && " The risk check covers the 250 strongest."}
+          {BIG_UNIVERSES[s.universe as keyof typeof BIG_UNIVERSES].label}: a quick scan checks {known ? `${known.count.toLocaleString("en-IN")}${known.from === "nse" ? " NSE" : " built-in"}` : BIG_UNIVERSES[s.universe as keyof typeof BIG_UNIVERSES].about} stocks, then the agents research {s.research ? `the strongest ${s.research.toLocaleString("en-IN")}` : "every stock with prices, including very cheap and barely traded ones (only stocks listed under 3 months are left out)"} in full (including stocks turning up from a bottom). Takes {!s.research || s.research >= 800 ? "3-5" : s.research >= 400 ? "2-4" : s.research >= 250 ? "1-3" : "1-2"} minutes.{(!s.research || s.research >= 400) && <b className="font-semibold text-[var(--watch-fg)]"> On slow data days some stocks may not load in time; the chat says how many.</b>}{(!s.research || s.research >= 600) && " The risk check covers the 250 strongest."}{!s.top && " Top picks All: every stock that passes every check, best score first; the deepest checks (research desk, charts) cover the best 120."}
         </p>
       )}
       {!valid && s.universe !== "custom" && <p className="w-full text-xs text-neg">Enter between 3 and 150 NSE symbols.</p>}

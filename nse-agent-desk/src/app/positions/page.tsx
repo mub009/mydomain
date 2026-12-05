@@ -1,5 +1,6 @@
 "use client";
 
+import { AllStocksCard } from "@/components/desk/all-stocks-card";
 import { Bell, BellOff, RefreshCw, Trash2 } from "lucide-react";
 import { CopySymbol } from "@/components/desk/stock-tools";
 import { useEffect, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import { health, progress, type Health } from "@/lib/positions/rules";
 import type { Position } from "@/lib/positions/types";
 import { cn } from "@/lib/utils";
 import { usePositions } from "@/store/positions";
+import { useQuotes } from "@/store/quotes";
 
 const HEALTH_STYLE: Record<Health, string> = {
   "Stop hit": "bg-[var(--avoid-bg)] text-[var(--avoid-fg)]", "Near stop": "bg-[var(--avoid-bg)] text-[var(--avoid-fg)]",
@@ -49,7 +51,7 @@ function PriceRail({ p }: { p: Position }) {
   );
 }
 
-function PositionCard({ p }: { p: Position }) {
+function PositionCard({ p, dayChangePct }: { p: Position; dayChangePct?: number }) {
   const searchStock = useDesk((s) => s.searchStock);
   const close = usePositions((s) => s.close);
   const remove = usePositions((s) => s.remove);
@@ -77,6 +79,7 @@ function PositionCard({ p }: { p: Position }) {
         </div>
         <div className="text-right tnum">
           <div className="text-lg font-bold">{price !== undefined ? inr(price) : "–"}</div>
+          {p.status === "open" && dayChangePct !== undefined && <div className={cn("text-[11.5px] font-semibold", dayChangePct >= 0 ? "text-pos" : "text-neg")}>{pct(dayChangePct)} today</div>}
           {pnl !== undefined && <div className={cn("text-[13px] font-semibold", pnl >= 0 ? "text-pos" : "text-neg")}>{pnl >= 0 ? "+" : ""}{inr(pnl, 0)} ({pct(pnlPct!)})</div>}
         </div>
       </header>
@@ -101,7 +104,10 @@ export default function PositionsPage() {
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   useEffect(() => { setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission); }, []);
 
-  const open = positions.filter((p) => p.status === "open");
+  // Live prices (refreshed every minute in market hours) over the last checked ones.
+  const quotes = useQuotes(useMemo(() => positions.filter((p) => p.status === "open" && p.feed !== "demo").map((p) => p.symbol), [positions]));
+  const open = useMemo(() => positions.filter((p) => p.status === "open")
+    .map((p) => (p.feed !== "demo" && quotes[p.symbol]?.price ? { ...p, lastPrice: quotes[p.symbol].price } : p)), [positions, quotes]);
   const closed = positions.filter((p) => p.status === "closed");
   const invested = open.reduce((s, p) => s + p.buyPrice * p.qty, 0);
   const pnlOpen = open.reduce((s, p) => s + ((p.lastPrice ?? p.buyPrice) - p.buyPrice) * p.qty, 0);
@@ -128,7 +134,7 @@ export default function PositionsPage() {
       <div className="space-y-4">
         <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[["Open positions", String(open.length), `${inr(invested, 0)} invested`],
-            ["Open P&L", `${pnlOpen >= 0 ? "+" : ""}${inr(pnlOpen, 0)}`, "at the last checked prices"],
+            ["Open P&L", `${pnlOpen >= 0 ? "+" : ""}${inr(pnlOpen, 0)}`, "at live prices (refreshed every minute)"],
             ["Booked P&L", `${pnlClosed >= 0 ? "+" : ""}${inr(pnlClosed, 0)}`, `${closed.length} closed`],
             ["Unread alerts", String(unread), lastRunAt ? `last check ${istTime(lastRunAt)} IST` : "no checks yet"]].map(([l, v, s], i) => (
             <div key={l} className="card p-4">
@@ -138,6 +144,8 @@ export default function PositionsPage() {
             </div>
           ))}
         </section>
+
+        <AllStocksCard />
 
         <ZerodhaCard />
 
@@ -163,7 +171,7 @@ export default function PositionsPage() {
             <h2 className="text-[15px] font-semibold">Open ({open.length})</h2>
             {!loaded ? <p className="text-sm text-muted-foreground">Loading…</p>
               : !open.length ? <div className="card px-4 py-10 text-center text-sm text-muted-foreground">No open positions. Run an analysis, open a pick and press <b>Track this trade</b>.</div>
-              : open.map((p) => <PositionCard key={p.id} p={p} />)}
+              : open.map((p) => <PositionCard key={p.id} p={p} dayChangePct={quotes[p.symbol]?.changePct} />)}
             {closed.length > 0 && <><h2 className="pt-2 text-[15px] font-semibold">Closed ({closed.length})</h2>{closed.map((p) => <PositionCard key={p.id} p={p} />)}</>}
           </div>
 

@@ -16,6 +16,7 @@ import { TrackTradeButton } from "./positions-ui";
 import { CompanyTab } from "./company-tab";
 import { ForecastTab } from "./forecast-tab";
 import { SectorCheck } from "./sector-ui";
+import { StockInsightsSection } from "./stock-insights";
 import { GeoExposureNote, MacroExposureSection } from "./macro-ui";
 import { MyPositionCard, useHolding } from "./my-position";
 import { holdShort, shortDate } from "@/lib/hold";
@@ -181,6 +182,7 @@ function Body({ d, isPick, price }: { d: Decision; isPick: boolean; price?: numb
       <p className="text-[11.5px] leading-snug text-muted-foreground">Research scenario, not guaranteed prices. Target = entry + 2 × (entry − stop-loss), a {pct((d.target / d.entry - 1) * 100)} move.{d.quantity !== undefined && ` Sized at ${d.quantity} shares (${inr(d.investment ?? 0, 0)}).`}</p>
 
       <MyPositionCard d={d} price={price} />
+      <StockInsightsSection d={d} />
       {d.hold && <HoldCard d={d} />}
       {d.bottom && (d.bottom.isSetup || d.bottom.score >= 40) && <BottomCard d={d} />}
       {d.longTerm && <LongTermCard d={d} />}
@@ -197,7 +199,7 @@ function Body({ d, isPick, price }: { d: Decision; isPick: boolean; price?: numb
         ))}
       </dl>
 
-      {sector ? <SectorCheck s={sector} total={sectors!.length} symbol={d.symbol} />
+      {sector ? <SectorCheck s={sector} total={sectors!.length} symbol={d.symbol} closes={d.spark} />
         : <p className="rounded-xl border border-dashed p-3 text-[12.5px] text-muted-foreground">{d.sector === "Other" ? "Sector unknown for this stock, so there's no sector check." : `Not enough ${d.sector} stocks in this run to judge the sector. Choose "All caps" for more.`}</p>}
       {d.macro && d.macro.length > 0 && <MacroExposureSection exposures={d.macro} factors={macroFactors} />}
       {d.geo && <GeoExposureNote e={d.geo} />}

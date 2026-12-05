@@ -39,13 +39,41 @@ export interface ChartResponse {
   last?: number; prevClose?: number; marketTime?: number; source: string;
 }
 
+/** The Macro Agent's factors as charts: Yahoo symbol, TradingView symbol and price unit. GOLDINR is gold in ₹ per 10 g. */
+export const MACRO_CHARTS = {
+  gold: { symbol: "GOLDINR", name: "Gold", unit: "₹ per 10 g", currency: "₹", tv: "TVC:GOLD", note: "Gold futures (COMEX) × USD/INR, per 10 g; excludes import duty and GST" },
+  crude: { symbol: "BZ=F", name: "Brent crude", unit: "$ per barrel", currency: "$", tv: "TVC:UKOIL", note: "Brent crude futures (ICE)" },
+  usdinr: { symbol: "INR=X", name: "USD/INR", unit: "₹ per $", currency: "₹", tv: "FX_IDC:USDINR", note: "Rupees per US dollar" },
+} as const;
+export type MacroChartId = keyof typeof MACRO_CHARTS;
+
 const cache = new Map<string, { at: number; v: ChartResponse }>();
+
+/** Gold in ₹ per 10 g: each gold-futures bar ($/troy oz) × the USD/INR rate at that time ÷ 31.1035 × 10. */
+async function goldInr(interval: ChartInterval, range: ChartRange): Promise<ChartResponse> {
+  const [g, fx] = await Promise.all([fetchChart("GC=F", interval, range), fetchChart("INR=X", interval, range)]);
+  if (!fx.bars.length) throw new Error("USD/INR data wasn't available to convert gold to rupees");
+  let j = 0, rate = fx.bars[0].c;
+  const k = (usd: number) => Math.round(((usd * rate) / 31.1035) * 10);
+  const bars = g.bars.map((b) => {
+    while (j < fx.bars.length && fx.bars[j].t <= b.t) rate = fx.bars[j++].c;
+    return { t: b.t, o: k(b.o), h: k(b.h), l: k(b.l), c: k(b.c), v: b.v };
+  });
+  const lastFx = fx.last ?? rate;
+  return {
+    symbol: "GOLDINR", interval, range, bars,
+    last: g.last ? Math.round(((g.last * lastFx) / 31.1035) * 10) : bars[bars.length - 1]?.c,
+    prevClose: g.prevClose ? Math.round(((g.prevClose * lastFx) / 31.1035) * 10) : undefined,
+    marketTime: g.marketTime, source: `${g.source}; gold futures × USD/INR, ₹ per 10 g`,
+  };
+}
 
 export async function fetchChart(symbol: string, interval: ChartInterval, range: ChartRange): Promise<ChartResponse> {
   const key = `${symbol}|${interval}|${range}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < (isIntraday(interval) ? 60_000 : 600_000)) return hit.v;
-  const y = symbol.startsWith("^") || symbol.includes(".") ? symbol : `${symbol}.NS`;
+  if (symbol === "GOLDINR") { const v = await goldInr(interval, range); cache.set(key, { at: Date.now(), v }); return v; }
+  const y = symbol.startsWith("^") || symbol.includes(".") || symbol.includes("=") ? symbol : `${symbol}.NS`;
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=${range}&interval=${interval === "1h" ? "60m" : interval}&includePrePost=false`;
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, cache: "no-store", signal: AbortSignal.timeout(12000) });
   if (!res.ok) throw new Error(res.status === 404 ? `${symbol} was not found on Yahoo Finance` : `Yahoo Finance returned HTTP ${res.status}`);

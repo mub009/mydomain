@@ -64,5 +64,6 @@ export async function liveQuotes(symbols: string[]): Promise<Record<string, Quot
 }
 
 /** TradingView's chart for an NSE stock (TradingView writes & and - as _). */
+/** TradingView chart link: an NSE symbol, or a full "EXCHANGE:SYMBOL" (e.g. TVC:UKOIL). */
 export const tradingViewUrl = (symbol: string) =>
-  `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(`NSE:${symbol.toUpperCase().replace(/[&-]/g, "_")}`)}`;
+  `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol.includes(":") ? symbol : `NSE:${symbol.toUpperCase().replace(/[&-]/g, "_")}`)}`;

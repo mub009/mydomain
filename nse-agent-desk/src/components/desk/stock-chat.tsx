@@ -1,8 +1,9 @@
 "use client";
 
-/** Ask AI about the selected stock: answers come from its analysis and reported financials. */
+/** Ask AI chat panel: streams answers from a chat endpoint. Used for one stock and for the watchlist. */
 import { Bot, Database, Loader2, RotateCcw, Send, Sparkles, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { SUGGESTIONS } from "@/lib/stock-qa";
 import type { Decision } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,22 @@ function Formatted({ text }: { text: string }) {
   );
 }
 
-export function StockChat({ d }: { d: Decision }) {
+export interface ChatPanelProps {
+  /** Changing this starts a new conversation. */
+  topic: string;
+  endpoint: string;
+  /** The request body for one question (the endpoint's facts plus question and history). */
+  body: (question: string, history: { role: "user" | "assistant"; content: string }[]) => unknown;
+  intro: ReactNode;
+  suggestions: string[];
+  noAiNote: string;
+  placeholder: string;
+  readingText: string;
+  aiLabel: string;
+  className?: string;
+}
+
+export function ChatPanel({ topic, endpoint, body, intro, suggestions, noAiNote, placeholder, readingText, aiLabel, className }: ChatPanelProps) {
   const aiOn = useDesk((s) => Boolean(s.config?.aiAvailable));
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState("");
@@ -29,7 +45,7 @@ export function StockChat({ d }: { d: Decision }) {
   const abort = useRef<AbortController | null>(null);
 
   // A new stock starts a new conversation.
-  useEffect(() => { abort.current?.abort(); setMsgs([]); setQ(""); setBusy(false); }, [d.symbol]);
+  useEffect(() => { abort.current?.abort(); setMsgs([]); setQ(""); setBusy(false); }, [topic]);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [msgs]);
 
   async function ask(text: string) {
@@ -41,9 +57,9 @@ export function StockChat({ d }: { d: Decision }) {
     const ctl = new AbortController(); abort.current = ctl;
     const patch = (fn: (m: Msg) => Msg) => setMsgs((all) => all.map((m, i) => (i === all.length - 1 ? fn(m) : m)));
     try {
-      const res = await fetch("/api/stock-chat", {
+      const res = await fetch(endpoint, {
         method: "POST", signal: ctl.signal, headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision: { ...d, spark: [] }, question, history }),
+        body: JSON.stringify(body(question, history)),
       });
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? `Error ${res.status}`);
       const source = res.headers.get("x-answer-source") === "ai" ? "ai" : "data";
@@ -62,13 +78,13 @@ export function StockChat({ d }: { d: Decision }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       <div className="flex items-start gap-2 border-b border-[var(--edge)] px-4 pb-2.5 pt-1">
         <p className="min-w-0 flex-1 text-[12px] leading-snug text-muted-foreground">
-          Ask anything about <b className="text-foreground">{d.symbol}</b>. Answers use only its analysis and reported financials, with the figures quoted.
+          {intro}
         </p>
         <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-bold", aiOn ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground")}
-          title={aiOn ? "An AI model writes the answer from this stock's data" : "No AI key on this site: common questions are answered straight from the data"}>
+          title={aiOn ? "An AI model writes the answer from this data" : "No AI key on this site: common questions are answered straight from the data"}>
           {aiOn ? <><Sparkles className="size-3" />AI on</> : <><Database className="size-3" />Data answers</>}
         </span>
         {msgs.length > 0 && (
@@ -82,12 +98,12 @@ export function StockChat({ d }: { d: Decision }) {
           <div className="space-y-2">
             <p className="text-[12.5px] font-semibold">Try asking:</p>
             <div className="flex flex-wrap gap-1.5">
-              {SUGGESTIONS.map((s) => (
+              {suggestions.map((s) => (
                 <button key={s} type="button" onClick={() => ask(s)}
                   className="rounded-full border bg-card px-3 py-1.5 text-left text-[12.5px] text-muted-foreground hover:border-primary hover:text-foreground">{s}</button>
               ))}
             </div>
-            {!aiOn && <p className="pt-1 text-[11.5px] text-muted-foreground">AI isn&apos;t switched on for this site yet, so common questions (cash flow, debt, profits, valuation, verdict, risks, holding, dividends) are answered straight from the data.</p>}
+            {!aiOn && <p className="pt-1 text-[11.5px] text-muted-foreground">{noAiNote}</p>}
           </div>
         )}
         {msgs.map((m, i) => (
@@ -98,10 +114,10 @@ export function StockChat({ d }: { d: Decision }) {
             <div className={cn("max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
               m.role === "user" ? "bg-primary text-primary-foreground" : m.error ? "bg-[var(--avoid-bg)] text-[var(--avoid-fg)]" : "bg-muted/70")}>
               {m.role === "assistant" && !m.content && busy && i === msgs.length - 1
-                ? <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" />Reading {d.symbol}&apos;s data…</span>
+                ? <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" />{readingText}</span>
                 : <p className="whitespace-pre-wrap"><Formatted text={m.content} /></p>}
               {m.role === "assistant" && m.source && m.content && (
-                <p className="mt-1.5 text-[10.5px] text-muted-foreground">{m.source === "ai" ? "AI answer from this stock's data" : "Answered from the data"}</p>
+                <p className="mt-1.5 text-[10.5px] text-muted-foreground">{m.source === "ai" ? aiLabel : "Answered from the data"}</p>
               )}
             </div>
           </div>
@@ -109,8 +125,8 @@ export function StockChat({ d }: { d: Decision }) {
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex items-end gap-2 border-t border-[var(--edge)] px-3 py-2.5">
-        <textarea value={q} onChange={(e) => setQ(e.target.value.slice(0, 600))} rows={1} placeholder={`Ask about ${d.symbol}, e.g. why is the cash flow weak?`}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q); } }} aria-label={`Ask a question about ${d.symbol}`}
+        <textarea value={q} onChange={(e) => setQ(e.target.value.slice(0, 600))} rows={1} placeholder={placeholder}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q); } }} aria-label="Ask a question"
           className="well max-h-32 min-h-10 flex-1 resize-none rounded-xl border-0 px-3 py-2.5 text-[13.5px] focus-visible:outline-2 focus-visible:outline-primary" />
         <button type="submit" disabled={busy || !q.trim()} aria-label="Send"
           className="btn-3d-primary grid size-10 shrink-0 place-items-center rounded-xl text-primary-foreground disabled:opacity-50">
@@ -118,5 +134,14 @@ export function StockChat({ d }: { d: Decision }) {
         </button>
       </form>
     </div>
+  );
+}
+
+export function StockChat({ d }: { d: Decision }) {
+  return (
+    <ChatPanel topic={d.symbol} endpoint="/api/stock-chat" body={(question, history) => ({ decision: { ...d, spark: [] }, question, history })}
+      intro={<>Ask anything about <b className="text-foreground">{d.symbol}</b>. Answers use only its analysis and reported financials, with the figures quoted.</>}
+      suggestions={SUGGESTIONS} placeholder={`Ask about ${d.symbol}, e.g. why is the cash flow weak?`} readingText={`Reading ${d.symbol}'s data…`} aiLabel="AI answer from this stock's data"
+      noAiNote="AI isn't switched on for this site yet, so common questions (cash flow, debt, profits, valuation, verdict, risks, holding, dividends) are answered straight from the data." />
   );
 }

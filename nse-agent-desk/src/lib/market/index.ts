@@ -54,11 +54,15 @@ export async function loadIntraday(symbols: string[], source: DataSource, frames
   }
   const provider = getProvider();
   if (!provider) return out;
-  await Promise.all(symbols.map(async (s) => {
-    try {
-      const [m30, h1] = await Promise.all([provider.getIntradayBars(s, "30m"), provider.getIntradayBars(s, "60m").catch(() => null)]);
-      if (m30.length) out[s] = { m30, h1: h1?.length ? h1 : null };
-    } catch { /* this symbol is checked on daily data only */ }
+  // 10 at a time, so a long chart-check list doesn't flood the data source.
+  const queue = [...symbols];
+  await Promise.all(Array.from({ length: Math.min(10, queue.length) }, async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      try {
+        const [m30, h1] = await Promise.all([provider.getIntradayBars(s, "30m"), provider.getIntradayBars(s, "60m").catch(() => null)]);
+        if (m30.length) out[s] = { m30, h1: h1?.length ? h1 : null };
+      } catch { /* this symbol is checked on daily data only */ }
+    }
   }));
   return out;
 }
@@ -95,7 +99,7 @@ export async function loadMarket(
     }
   };
   // More at once for big lists, so 250-400 stocks still load in time.
-  await Promise.all(Array.from({ length: provider.id === "nse" ? 12 : symbols.length > 600 ? 12 : symbols.length > 200 ? 9 : 6 }, worker));
+  await Promise.all(Array.from({ length: symbols.length > 1500 ? 16 : provider.id === "nse" ? 12 : symbols.length > 600 ? 12 : symbols.length > 200 ? 9 : 6 }, worker));
   // Live data only: never swap in sample prices without the user asking for them.
   if (!Object.keys(frames).length) {
     throw new Error(`Couldn't load live prices from ${provider.label}${skipped[0] ? ` (${skipped[0]})` : ""}. Please try again in a minute.`);

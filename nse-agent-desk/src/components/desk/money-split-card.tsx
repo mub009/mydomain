@@ -2,27 +2,39 @@
 
 /** Money division: how to split an amount across the watchlist stocks the agents say to buy. */
 import { Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { splitMoney } from "@/lib/money-split";
 import type { WatchAdvice } from "@/lib/watchlist-check";
 import type { Decision } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useDesk } from "@/store/desk";
+import { useWatchlist, type SplitSettings } from "@/store/watchlist";
 import { CopySymbol } from "./stock-tools";
 
 const inr = (n: number, d = 0) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d })}`;
 const RISKS = [0.5, 1, 2];
 const LIMIT: Record<string, string> = { risk: "risk limit", stock: "20% stock limit", sector: "30% sector limit" };
 
-export function MoneySplitCard({ advice, stocks }: { advice: WatchAdvice[]; stocks: Decision[] }) {
+/** The money division for these stocks with the shared settings (defaults: the desk's capital and risk). */
+export function useMoneySplit(advice: WatchAdvice[], stocks: Decision[]) {
   const deskCapital = useDesk((s) => s.capital);
   const deskRisk = useDesk((s) => s.risk);
-  const [capital, setCapital] = useState(() => String(Number(deskCapital) > 0 ? Number(deskCapital) : 500000));
-  const [riskPct, setRiskPct] = useState(RISKS.includes(deskRisk) ? deskRisk : 1);
-  const [includeDip, setDip] = useState(true);
-  const [includeLongSwing, setLong] = useState(true);
-  const amount = Math.max(0, Math.floor(Number(capital.replace(/[,\s₹]/g, "")) || 0));
-  const s = useMemo(() => splitMoney(advice, stocks, { capital: amount, riskPct, includeDip, includeLongSwing }), [advice, stocks, amount, riskPct, includeDip, includeLongSwing]);
+  const stored = useWatchlist((s) => s.split);
+  const setSplit = useWatchlist((s) => s.setSplit);
+  const base: SplitSettings = { capital: String(Number(deskCapital) > 0 ? Number(deskCapital) : 500000), riskPct: RISKS.includes(deskRisk) ? deskRisk : 1, includeDip: true, includeLongSwing: true };
+  const settings = stored ?? base;
+  const amount = Math.max(0, Math.floor(Number(settings.capital.replace(/[,\s₹]/g, "")) || 0));
+  const { riskPct, includeDip, includeLongSwing } = settings;
+  const split = useMemo(() => splitMoney(advice, stocks, { capital: amount, riskPct, includeDip, includeLongSwing }), [advice, stocks, amount, riskPct, includeDip, includeLongSwing]);
+  return { settings, amount, split, set: (p: Partial<SplitSettings>) => setSplit(p, base) };
+}
+
+export function MoneySplitCard({ advice, stocks }: { advice: WatchAdvice[]; stocks: Decision[] }) {
+  const { settings: { capital, riskPct, includeDip, includeLongSwing }, amount, split: s, set } = useMoneySplit(advice, stocks);
+  const setCapital = (v: string) => set({ capital: v });
+  const setRiskPct = (v: number) => set({ riskPct: v });
+  const setDip = (v: boolean) => set({ includeDip: v });
+  const setLong = (v: boolean) => set({ includeLongSwing: v });
 
   return (
     <section className="card overflow-hidden" aria-label="Money division">

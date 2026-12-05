@@ -125,3 +125,23 @@ describe("minimum profit to target", () => {
     expect(new DecisionAgent(11).longSwing([low, ok], 5).map((d) => d.symbol)).toEqual(["OK"]);
   });
 });
+
+describe("Top picks: All", () => {
+  const buy = (symbol: string, combined: number) =>
+    dec(symbol, "IT", 10, { verdict: "STRONG BUY", combined, agree: true, entry: 100, stopLoss: 95, target: 125, bottom: undefined });
+  it("picks every stock that passes, best score first, with no sector cap", () => {
+    const rows = [buy("A", 75), buy("B", 88), buy("C", 81), buy("D", 79), buy("E", 92)].map(({ verdict: _v, spark: _s, ...r }) => r);
+    const all = new DecisionAgent(11).decide(rows, {}, 0, {}).picks.map((p) => p.symbol);
+    expect(all.length).toBeGreaterThanOrEqual(3);
+    // Same rows with top 5: the sector cap (2 per sector) applies.
+    expect(new DecisionAgent(11).decide(rows, {}, 5, {}).picks).toHaveLength(2);
+    const scores = new DecisionAgent(11).decide(rows, {}, 0, {}).picks.map((p) => p.combined);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    expect(all.length).toBeGreaterThan(2);
+  });
+  it("long swing list: all setups, no sector cap", () => {
+    const xs = ["A", "B", "C", "D"].map((s, i) => dec(s, "IT", 80 + i));
+    expect(new DecisionAgent().longSwing(xs, 0)).toHaveLength(4);
+    expect(new DecisionAgent().longSwing(xs, 5)).toHaveLength(2);
+  });
+});

@@ -22,6 +22,7 @@ import { istDate, istTime, pct } from "@/lib/format";
 import { PEOPLE } from "@/lib/team";
 import { useBusy, useDecided, useDesk, useStage } from "@/store/desk";
 import { matchesTrade, matchesZone, TradeChips, ZoneAndTopFilter, type TradeFilter, type ZoneFilter } from "@/components/desk/stock-tools";
+import { PICK_SORTS, sortPicks, type PickSort } from "@/lib/stock-view";
 import type { Decision } from "@/lib/types";
 
 export default function OverviewPage() {
@@ -49,6 +50,7 @@ export default function OverviewPage() {
   const [zone, setZone] = useState<ZoneFilter>("ALL");
   const [top, setTop] = useState(0);
   const [trade, setTrade] = useState<TradeFilter>("ALL");
+  const [sortBy, setSortBy] = useState<PickSort>("best");
   // The main picks plus the long swing picks (turning up from a bottom) not already among them.
   const allPicks = useMemo<Decision[]>(() => {
     const main = r?.picks ?? [];
@@ -58,9 +60,16 @@ export default function OverviewPage() {
   const ofTrade = (t: TradeFilter) => (t === "Long swing" ? r?.longSwing ?? [] : t === "ALL" ? allPicks : (r?.picks ?? []).filter((d) => matchesTrade(d, t)));
   const byTrade = useMemo(() => ofTrade(trade), [r, allPicks, trade]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownPicks = useMemo(() => {
-    const xs = byTrade.filter((d) => matchesZone(d, zone));
+    const xs = sortPicks(byTrade.filter((d) => matchesZone(d, zone)), sortBy);
     return top ? xs.slice(0, top) : xs;
-  }, [byTrade, zone, top]);
+  }, [byTrade, zone, top, sortBy]);
+  // The agreement chart: at most 300 dots (the highest scores, plus every pick and watchlist stock), so big runs stay light.
+  const scatterRows = useMemo(() => {
+    if (!r) return [];
+    if (r.all.length <= 300) return r.all;
+    const keep = new Set([...r.picks, ...r.watchlist].map((d) => d.symbol));
+    return [...r.all].sort((a, b) => b.combined - a.combined).filter((d, i) => i < 300 || keep.has(d.symbol));
+  }, [r]);
   const buys = r?.all.filter((d) => d.verdict === "STRONG BUY" || d.verdict === "BUY").length;
   const agree = r?.all.filter((d) => d.agree).length;
 
@@ -122,7 +131,15 @@ export default function OverviewPage() {
               {r && done && allPicks.length > 0 && (
                 <div className="space-y-2 border-t border-[var(--edge)] px-4 py-2.5">
                   <TradeChips value={trade} onChange={setTrade} count={(t) => ofTrade(t).length} />
-                  <ZoneAndTopFilter items={byTrade} zone={zone} onZone={setZone} top={top} onTop={setTop} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ZoneAndTopFilter items={byTrade} zone={zone} onZone={setZone} top={top} onTop={setTop} />
+                    <label className="flex items-center gap-1.5 text-[12px] text-muted-foreground">Sort
+                      <select value={sortBy} onChange={(e) => setSortBy(e.target.value as PickSort)} aria-label="Sort picks"
+                        className="well h-8 rounded-lg border-0 px-2 text-[12.5px] font-semibold text-foreground">
+                        {PICK_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    </label>
+                  </div>
                   {trade === "Long swing" && (
                     <p className="text-[12px] leading-snug text-muted-foreground">
                       Long swing: stocks well below their 52-week high that bounced off a recent low and are turning up. Stop-loss under the low, target part of the way back to the old high, held about 3 weeks to 3 months. A bottom can still fail, so size these smaller.
@@ -141,7 +158,7 @@ export default function OverviewPage() {
             <section className="card p-4">
               <h2 className="text-[15px] font-semibold">Where the Agents Agree</h2>
               <p className="mb-3 text-xs text-muted-foreground">Each point is a stock. Further right means Momentum Agent likes it more; higher means Trend Agent does.</p>
-              {r ? <AgentAgreementScatter rows={r.all} picks={r.picks.map((p) => p.symbol)} watch={r.watchlist.map((w) => w.symbol)} onSelect={openStock} />
+              {r ? <AgentAgreementScatter rows={scatterRows} picks={r.picks.map((p) => p.symbol)} watch={r.watchlist.map((w) => w.symbol)} onSelect={openStock} />
                 : <div className="grid h-56 place-items-center rounded-xl border border-dashed text-[13px] text-muted-foreground">The chart appears after the final decision.</div>}
             </section>
           </div>
