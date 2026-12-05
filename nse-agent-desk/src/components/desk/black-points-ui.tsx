@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertOctagon, CircleCheck, ExternalLink, HelpCircle, ShieldAlert, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { TEAM } from "@/lib/team";
 import type { BPFinding, BPReport, BPStatus, Decision, HoldingPeriod } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -103,6 +104,8 @@ export function FlaggedStocks({ all }: { all: Decision[] }) {
   const flagged = all.filter((d) => d.blackPoints && Object.values(d.blackPoints.status).some((s) => s !== "Eligible"))
     .sort((a, b) => Number(Object.values(b.blackPoints!.status).includes("Excluded")) - Number(Object.values(a.blackPoints!.status).includes("Excluded")));
   const checked = all.filter((d) => d.blackPoints).length;
+  // 25 at a time: each card holds the full evidence, so long lists are heavy on phones.
+  const [shown, setShown] = useState(25);
   return (
     <div className="space-y-3">
       <div className="card flex flex-wrap items-start gap-3 p-3.5">
@@ -113,7 +116,7 @@ export function FlaggedStocks({ all }: { all: Decision[] }) {
         </div>
       </div>
       {!flagged.length && <p className="card p-6 text-center text-[13px] text-muted-foreground">No stocks were excluded or held for review in this run.</p>}
-      {flagged.map((d) => (
+      {flagged.slice(0, shown).map((d) => (
         <article key={d.symbol} className="card space-y-2 p-3.5">
           <header className="flex flex-wrap items-center gap-2">
             <StockSymbolChip symbol={d.symbol} />
@@ -124,6 +127,12 @@ export function FlaggedStocks({ all }: { all: Decision[] }) {
           <BlackPointsSection bp={d.blackPoints!} />
         </article>
       ))}
+      {flagged.length > shown && (
+        <div className="flex items-center justify-center gap-2 text-[12.5px]">
+          <span className="text-muted-foreground tnum">Showing {shown} of {flagged.length}</span>
+          <button type="button" onClick={() => setShown((n) => n + 25)} className="btn-3d h-8 rounded-lg px-3 font-semibold">Show {Math.min(25, flagged.length - shown)} more</button>
+        </div>
+      )}
     </div>
   );
 }
