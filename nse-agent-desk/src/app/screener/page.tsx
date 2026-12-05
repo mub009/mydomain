@@ -2,7 +2,7 @@
 
 import { type ColumnDef, flexRender, getCoreRowModel, getSortedRowModel, type SortingState, useReactTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search, SlidersHorizontal, X, ShieldAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DataBanner, RiskTag, VerdictBadge } from "@/components/desk/primitives";
 import { PageHeader } from "@/components/desk/shell";
 import { StockSparkline } from "@/components/desk/stock-sparkline";
@@ -122,11 +122,18 @@ export default function ScreenerPage() {
   }, [byVerdict, zone, top, trade, profitOnly, minProfit]);
   const filtered = q || sector !== "ALL" || risk !== "ALL" || size !== "ALL" || rsiMin || rsiMax || minScore > 0 || verdict !== "ALL" || zone !== "ALL" || top > 0 || trade !== "ALL" || profitOnly;
   const reset = () => { setQ(""); setSector("ALL"); setRisk("ALL"); setSize("ALL"); setRsiMin(""); setRsiMax(""); setMinScore(0); setVerdict("ALL"); setZone("ALL"); setTop(0); setTrade("ALL"); setProfitOnly(false); };
-  useQuotes(useMemo(() => all.map((d) => d.symbol), [all]));
+  // Big runs (All research: 2,000+ stocks) are shown 100 rows at a time, so phones don't run out of memory.
+  const PAGE = 100;
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => setShown(PAGE), [data]);
 
   const picked = data.filter((d) => sel[d.symbol]);
   const allTicked = data.length > 0 && picked.length === data.length;
   const table = useReactTable({ data, columns, state: { sorting }, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel() });
+  const rows = table.getRowModel().rows;
+  const visible = rows.slice(0, shown);
+  // Live prices only for the rows on screen.
+  useQuotes(useMemo(() => visible.map((r) => r.original.symbol), [visible]));
 
   return (
     <>
@@ -235,7 +242,7 @@ export default function ScreenerPage() {
                   ))}
                 </thead>
                 <tbody>
-                  {table.getRowModel().rows.map((row) => (
+                  {visible.map((row) => (
                     <tr key={row.id} tabIndex={0} onClick={() => openStock(row.original.symbol)} onKeyDown={(e) => e.key === "Enter" && openStock(row.original.symbol)}
                       className={cn("cursor-pointer border-b last:border-0 hover:bg-muted/50", sel[row.original.symbol] && "bg-primary-soft/60")}>
                       <td className="w-10 py-2 pl-4 pr-1" onClick={(e) => e.stopPropagation()}>
@@ -252,6 +259,13 @@ export default function ScreenerPage() {
                 </tbody>
               </table>
               {!data.length && <p className="px-4 py-12 text-center text-sm text-muted-foreground">No stocks match these filters.</p>}
+              {rows.length > shown && (
+                <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[var(--edge)] px-4 py-3 text-[12.5px]">
+                  <span className="text-muted-foreground tnum">Showing {shown.toLocaleString("en-IN")} of {rows.length.toLocaleString("en-IN")}</span>
+                  <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, rows.length - shown)} more</Button>
+                  {rows.length - shown > PAGE && rows.length <= 600 && <Button variant="ghost" size="sm" onClick={() => setShown(rows.length)}>Show all</Button>}
+                </div>
+              )}
             </div>
           </section>
           </>)}

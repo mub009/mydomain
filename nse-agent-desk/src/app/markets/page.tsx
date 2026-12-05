@@ -109,7 +109,8 @@ function Events() {
   const [confirmedOnly, setConfirmedOnly] = useState(false);
   const [india, setIndia] = useState<MarketEvent[] | null>(null);
   const [global, setGlobal] = useState<MarketEvent[] | null>(null);
-  const symbols = result?.all.map((d) => d.symbol).join(",");
+  // Company events for the run's stocks: the 300 highest-scoring (big runs have 2,000+).
+  const symbols = result?.all.length ? [...result.all].sort((a, b) => b.combined - a.combined).slice(0, 300).map((d) => d.symbol).join(",") : undefined;
 
   useEffect(() => {
     setIndia(null);

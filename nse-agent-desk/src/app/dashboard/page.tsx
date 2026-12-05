@@ -63,6 +63,13 @@ export default function OverviewPage() {
     const xs = sortPicks(byTrade.filter((d) => matchesZone(d, zone)), sortBy);
     return top ? xs.slice(0, top) : xs;
   }, [byTrade, zone, top, sortBy]);
+  // The agreement chart: at most 300 dots (the highest scores, plus every pick and watchlist stock), so big runs stay light.
+  const scatterRows = useMemo(() => {
+    if (!r) return [];
+    if (r.all.length <= 300) return r.all;
+    const keep = new Set([...r.picks, ...r.watchlist].map((d) => d.symbol));
+    return [...r.all].sort((a, b) => b.combined - a.combined).filter((d, i) => i < 300 || keep.has(d.symbol));
+  }, [r]);
   const buys = r?.all.filter((d) => d.verdict === "STRONG BUY" || d.verdict === "BUY").length;
   const agree = r?.all.filter((d) => d.agree).length;
 
@@ -151,7 +158,7 @@ export default function OverviewPage() {
             <section className="card p-4">
               <h2 className="text-[15px] font-semibold">Where the Agents Agree</h2>
               <p className="mb-3 text-xs text-muted-foreground">Each point is a stock. Further right means Momentum Agent likes it more; higher means Trend Agent does.</p>
-              {r ? <AgentAgreementScatter rows={r.all} picks={r.picks.map((p) => p.symbol)} watch={r.watchlist.map((w) => w.symbol)} onSelect={openStock} />
+              {r ? <AgentAgreementScatter rows={scatterRows} picks={r.picks.map((p) => p.symbol)} watch={r.watchlist.map((w) => w.symbol)} onSelect={openStock} />
                 : <div className="grid h-56 place-items-center rounded-xl border border-dashed text-[13px] text-muted-foreground">The chart appears after the final decision.</div>}
             </section>
           </div>
