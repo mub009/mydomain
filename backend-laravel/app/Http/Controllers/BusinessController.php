@@ -42,7 +42,9 @@ class BusinessController extends Controller
             'seoTitle' => ['nullable', 'string', 'max:70'],
             'seoDescription' => ['nullable', 'string', 'max:170'],
             'seoKeywords' => ['nullable', 'string', 'max:255'],
-            'categoryId' => [$required, 'uuid'],
+            // A category from the list, or "Other" with the business's own (categoryName).
+            'categoryId' => [$partial ? 'sometimes' : 'required_without:categoryName', 'nullable', 'uuid'],
+            'categoryName' => ['sometimes', 'nullable', 'string', 'min:2', 'max:60'],
             // A label for discovery, not a different feature set — B2B
             // businesses are ordinary listings, just filterable by this.
             'businessType' => ['sometimes', 'nullable', 'in:B2C,B2B'],
@@ -203,7 +205,8 @@ class BusinessController extends Controller
         $data['businessType'] = $data['businessType'] ?? 'B2C';
         $data['slug'] = $this->uniqueSlug($data['slug'] ?? $data['name']);
 
-        if (! Category::find($data['categoryId'])) {
+        $this->resolveCategory($data);
+        if (! Category::find($data['categoryId'] ?? null)) {
             throw ApiException::badRequest('Invalid categoryId');
         }
 
@@ -373,6 +376,10 @@ class BusinessController extends Controller
         $this->assertOwnerOrAdmin($actor, $business);
 
         $data = $request->validate($this->businessRulesForUpdate());
+        $this->resolveCategory($data);
+        if (array_key_exists('categoryId', $data) && ! Category::find($data['categoryId'])) {
+            throw ApiException::badRequest('Pick a category, or choose Other and type yours');
+        }
         $business->update($data);
         // Saving the details (which carry the description) also fills any
         // empty SEO fields; the SEO section's own save doesn't send it.
@@ -381,6 +388,16 @@ class BusinessController extends Controller
         }
 
         return ApiResponse::ok($business);
+    }
+
+    // "Other" in the category list: the name typed becomes the category (Category::named).
+    private function resolveCategory(array &$data): void
+    {
+        $name = trim((string) ($data['categoryName'] ?? ''));
+        unset($data['categoryName']);
+        if ($name !== '') {
+            $data['categoryId'] = Category::named($name)->id;
+        }
     }
 
     private function businessRulesForUpdate(): array

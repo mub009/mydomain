@@ -7,6 +7,7 @@ import { initStateCity } from "../lib/state-city";
 import { icon } from "../lib/icons";
 import { $, $$, esc, openModal, pageData } from "../lib/ui";
 import { boardPreviewModal, copyField, initCloneButtons, initDetectLocation, initUploadFields, reloadWithFlash, showError, showFlash } from "../lib/widgets";
+import { otherCategory, categoryFields } from "../lib/other-category.js";
 
 // Managing one business: each section is server-rendered; these handlers
 // save through the API and reload so the page shows the saved state.
@@ -168,6 +169,7 @@ if (logoForm) {
 
 // --- Details ----------------------------------------------------------------
 const details = $("[data-details-form]");
+otherCategory(details);
 initAiDescription(details);
 if (details) {
   initDetectLocation(details);
@@ -181,7 +183,7 @@ if (details) {
         api.patch(base, {
           name: f.name,
           description: f.description,
-          categoryId: f.categoryId,
+          ...categoryFields(f),
           businessType: f.businessType,
           phone: f.phone,
           whatsappNumber: f.whatsappNumber?.trim() || null,

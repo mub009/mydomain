@@ -74,6 +74,33 @@ class BusinessTest extends TestCase
         $this->assertDatabaseHas('businesses', ['slug' => 'bulk-supplier', 'businessType' => 'B2B']);
     }
 
+    public function test_other_category_typed_by_the_business(): void
+    {
+        [, $token] = $this->actingToken(['role' => 'BUSINESS_OWNER']);
+        $auth = ['Authorization' => "Bearer {$token}"];
+        $restaurants = $this->category();
+        $base = ['phone' => '9998887777', 'addressLine1' => '1 Main St', 'city' => 'Pune', 'state' => 'MH', 'postalCode' => '411001', 'latitude' => 18.5, 'longitude' => 73.8];
+
+        // "Other": a new category with the name typed.
+        $id = $this->postJson('/api/v1/businesses', [...$base, 'name' => 'Furnitech', 'categoryName' => '  furniture   shop '], $auth)
+            ->assertStatus(201)->json('data.id');
+        $furniture = Category::where('name', 'Furniture shop')->first();
+        $this->assertNotNull($furniture);
+        $this->assertSame('furniture-shop', $furniture->slug);
+        $this->assertDatabaseHas('businesses', ['id' => $id, 'categoryId' => $furniture->id]);
+
+        // Typed again (any case): the same category, not a second one.
+        $this->postJson('/api/v1/businesses', [...$base, 'name' => 'Wood World', 'categoryName' => 'FURNITURE SHOP'], $auth)->assertStatus(201);
+        $this->assertSame(1, Category::whereRaw('lower(name) = ?', ['furniture shop'])->count());
+        // A name already in the list is that category.
+        $this->patchJson("/api/v1/businesses/{$id}", ['categoryName' => 'restaurants'], $auth)->assertOk()
+            ->assertJsonPath('data.categoryId', $restaurants->id);
+
+        // Neither picked nor typed.
+        $this->postJson('/api/v1/businesses', [...$base, 'name' => 'No Category'], $auth)->assertStatus(400);
+        $this->patchJson("/api/v1/businesses/{$id}", ['categoryId' => null], $auth)->assertStatus(400);
+    }
+
     public function test_owner_changes_business_type_after_creation(): void
     {
         [, $token] = $this->actingToken(['role' => 'BUSINESS_OWNER']);

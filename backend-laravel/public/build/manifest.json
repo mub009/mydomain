@@ -3,14 +3,6 @@
     "file": "assets/_commonjsHelpers-CqkleIqs.js",
     "name": "_commonjsHelpers"
   },
-  "_ai-describe-7YBg8SJF.js": {
-    "file": "assets/ai-describe-7YBg8SJF.js",
-    "name": "ai-describe",
-    "imports": [
-      "_api-B_riRJ0q.js",
-      "_ui-BdSpcnW7.js"
-    ]
-  },
   "_api-B_riRJ0q.js": {
     "file": "assets/api-B_riRJ0q.js",
     "name": "api"
@@ -46,6 +38,14 @@
   "_location-input-BfE3W3ic.js": {
     "file": "assets/location-input-BfE3W3ic.js",
     "name": "location-input",
+    "imports": [
+      "_api-B_riRJ0q.js",
+      "_ui-BdSpcnW7.js"
+    ]
+  },
+  "_other-category-ByoviB-N.js": {
+    "file": "assets/other-category-ByoviB-N.js",
+    "name": "other-category",
     "imports": [
       "_api-B_riRJ0q.js",
       "_ui-BdSpcnW7.js"
@@ -140,12 +140,12 @@
     ]
   },
   "resources/js/pages/business-create.js": {
-    "file": "assets/business-create-DjXw8M1O.js",
+    "file": "assets/business-create-X_qxB_iY.js",
     "name": "business-create",
     "src": "resources/js/pages/business-create.js",
     "isEntry": true,
     "imports": [
-      "_ai-describe-7YBg8SJF.js",
+      "_other-category-ByoviB-N.js",
       "_api-B_riRJ0q.js",
       "_card-preview-D32f_M1W.js",
       "_searchable-select-DGJiky5z.js",
@@ -278,12 +278,12 @@
     ]
   },
   "resources/js/pages/manage.js": {
-    "file": "assets/manage-DSetTKb2.js",
+    "file": "assets/manage-ClznaERs.js",
     "name": "manage",
     "src": "resources/js/pages/manage.js",
     "isEntry": true,
     "imports": [
-      "_ai-describe-7YBg8SJF.js",
+      "_other-category-ByoviB-N.js",
       "_api-B_riRJ0q.js",
       "_ui-BdSpcnW7.js",
       "_widgets-DLmycc1J.js",

@@ -32,4 +32,25 @@ class Category extends Model
     {
         return $this->hasMany(Business::class, 'categoryId');
     }
+
+    /**
+     * The category a business typed under "Other": an existing one with that
+     * name (any letter case), or a new one. It then shows in the list for
+     * everyone, and an admin can rename or remove it under Categories.
+     */
+    public static function named(string $name): self
+    {
+        $name = trim(preg_replace('/\s+/u', ' ', $name));
+        $existing = self::whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+        if ($existing) {
+            return $existing;
+        }
+        $base = \Illuminate\Support\Str::slug($name) ?: 'category';
+        $slug = $base;
+        for ($i = 2; self::where('slug', $slug)->exists(); $i++) {
+            $slug = "{$base}-{$i}";
+        }
+
+        return self::create(['name' => mb_strtoupper(mb_substr($name, 0, 1)).mb_substr($name, 1), 'slug' => $slug]);
+    }
 }

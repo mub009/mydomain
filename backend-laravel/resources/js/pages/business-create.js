@@ -5,6 +5,7 @@ import { initSearchableSelects } from "../lib/searchable-select";
 import { initStateCity } from "../lib/state-city";
 import { $, $$, currentUser, esc, pageData } from "../lib/ui";
 import { generatePassword, initDetectLocation, initUploadFields, reloadWithFlash, showError } from "../lib/widgets";
+import { otherCategory, categoryFields, OTHER_CATEGORY } from "../lib/other-category.js";
 
 // The "Add a business" page (/dashboard/businesses/new).
 
@@ -118,7 +119,8 @@ function renderCardOptions() {
 async function loadCardTemplates() {
   if (!picker) return;
   const categoryId = form.categoryId.value;
-  if (!categoryId) {
+  // "Other": no designs for a category of its own yet; the default card is used.
+  if (!categoryId || categoryId === OTHER_CATEGORY) {
     picker.hidden = true;
     cardTemplates = [];
     pickedInput.value = "";
@@ -146,6 +148,7 @@ async function loadCardTemplates() {
 }
 
 form?.categoryId.addEventListener("change", loadCardTemplates);
+otherCategory(form);
 // Redrawn with the business's own name once it's typed.
 slugSource?.addEventListener("change", () => cardTemplates.length && loadCardTemplates());
 // …and with its logo, once one is uploaded or pasted.
@@ -173,7 +176,7 @@ form?.addEventListener("submit", async (e) => {
   try {
     const { data: created } = await api.post("/businesses", {
       name: f.name,
-      categoryId: f.categoryId,
+      ...categoryFields(f),
       businessType: f.businessType,
       // Not on the dealer's form (added later from Manage).
       description: f.description?.trim() || undefined,

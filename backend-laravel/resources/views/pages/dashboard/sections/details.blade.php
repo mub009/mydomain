@@ -13,7 +13,13 @@
         @foreach ($categories as $c)
           <option value="{{ $c['id'] }}" @selected(($biz['category']['id'] ?? null) === $c['id'])>{{ $c['name'] }}</option>
         @endforeach
+        <option value="__other__">Other — type your own</option>
       </select>
+      {{-- "Other": the business types its own category (resources/js/lib/other-category.js). --}}
+      <div data-other-category hidden>
+        <input name="categoryName" maxlength="60" minlength="2" class="input mt-2" placeholder="Type your category, e.g. Furniture shop" />
+        <p class="mt-1 text-[11px] text-ink-500">Not in the list? Type what your business is — it's added as a new category.</p>
+      </div>
     </div>
     <div>
       <label class="block text-xs font-semibold text-ink-700 mb-1">Who does this business serve?</label>
