@@ -29,6 +29,10 @@
     #mk-site-root .gallery_slider .swiper-slide img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
     #mk-site-root .gallery_slider .mk-gallery-caption{display:block;padding:8px 10px;font-size:13px;font-weight:600;line-height:1.3;text-align:center;color:#1a1a1a}
     #mk-site-root .gallery_slider .swiper-pagination-bullet{background:#1a1a1a}
+    {{-- A top-slider photo's caption (Helpers::slideCaption), over the bottom of the photo. --}}
+    #mk-site-root .mk-track>.mk-slide{position:relative}
+    #mk-site-root .mk-slide-caption{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:3;max-width:86%;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none}
+    @media (max-width:639px){#mk-site-root .mk-slide-caption{bottom:40px;padding:4px 12px;font-size:12.5px}}
     {{-- Phones show three photos at a time (resources/js/pages/site.js), so
          the frame and caption shrink to suit. --}}
     @media (max-width:639px){

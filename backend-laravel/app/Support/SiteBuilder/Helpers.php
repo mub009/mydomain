@@ -107,8 +107,12 @@ class Helpers
         // The hero slider has its own photos (the Slider section), kept
         // apart from the listing's photo gallery. With none, the templates
         // draw their plain banner.
+        // Each can carry a caption, shown over the bottom of its photo.
         $slides = collect($business->site?->sliderImages ?? [])
-            ->map(fn ($url) => ['url' => self::escapeHtml($url)])->values();
+            ->map(fn ($img) => [
+                'url' => self::escapeHtml(is_array($img) ? ($img['url'] ?? '') : $img),
+                'caption' => self::escapeHtml(is_array($img) ? trim((string) ($img['caption'] ?? '')) : ''),
+            ])->values()->all();
 
         return [
             'name' => $name,
@@ -264,12 +268,18 @@ class Helpers
      * animation, generated to match the number of photos the shop actually
      * has.
      */
+    // A top-slider photo's caption, laid over the bottom of the photo.
+    public static function slideCaption(array $slide): string
+    {
+        return ($slide['caption'] ?? '') !== '' ? "<span class=\"mk-slide-caption\">{$slide['caption']}</span>" : '';
+    }
+
     public static function slideshow(array $ctx, string $emptyClass = 'mk-slide-empty'): array
     {
         $slides = $ctx['slides'];
         $count = count($slides);
         $slidesHtml = $count
-            ? collect($slides)->map(fn ($s) => "<div class=\"mk-slide\"><img src=\"{$s['url']}\" alt=\"{$ctx['name']}\"/></div>")->implode('')
+            ? collect($slides)->map(fn ($s) => "<div class=\"mk-slide\"><img src=\"{$s['url']}\" alt=\"{$ctx['name']}\"/>".self::slideCaption($s).'</div>')->implode('')
             : "<div class=\"mk-slide {$emptyClass}\"><span>{$ctx['name']}</span></div>";
 
         if ($count <= 1) {

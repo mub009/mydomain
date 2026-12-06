@@ -182,13 +182,28 @@ class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('gallery-placeholder.svg', $this->getJson("/api/v1/businesses/{$business->id}/site/templates/classic", $auth)->json('data.html'));
 
         $picked = ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg'];
-        $this->putJson($url, ['images' => $picked], $auth)->assertOk()->assertJsonPath('data.images', $picked);
-        $this->getJson($url, $auth)->assertJsonPath('data.images', $picked);
+        // Plain URLs are photos without a caption; each comes back as {url, caption}.
+        $asPhotos = array_map(fn ($u) => ['url' => $u, 'caption' => ''], $picked);
+        $this->putJson($url, ['images' => $picked], $auth)->assertOk()->assertJsonPath('data.images', $asPhotos);
+        $this->getJson($url, $auth)->assertJsonPath('data.images', $asPhotos);
 
         foreach (['classic', 'showcase', 'standard'] as $id) {
             $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
             $this->assertStringContainsString('b.jpg', $html);
+            $this->assertStringNotContainsString('mk-slide-caption', $html);
         }
+
+        // A slider photo's caption shows over it on every template (escaped).
+        $this->putJson($url, ['images' => [['url' => 'https://cdn.example.com/a.jpg', 'caption' => 'Fresh <daily>'], ['url' => 'https://cdn.example.com/b.jpg', 'caption' => '']]], $auth)->assertOk();
+        $this->getJson($url, $auth)->assertJsonPath('data.images.0', ['url' => 'https://cdn.example.com/a.jpg', 'caption' => 'Fresh <daily>']);
+        foreach (['standard', 'classic', 'showcase', 'modern', 'fresh', 'elegant', 'vibrant'] as $id) {
+            $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
+            $this->assertSame(1, substr_count($html, '<span class="mk-slide-caption">Fresh &lt;daily&gt;</span>'), $id);
+        }
+        // A slider saved before captions existed (plain URLs) still shows.
+        BusinessSite::where('businessId', $business->id)->update(['sliderImages' => json_encode(['https://cdn.example.com/old.jpg', 'https://cdn.example.com/old2.jpg'])]);
+        $this->assertStringContainsString('old2.jpg', $this->getJson("/api/v1/businesses/{$business->id}/site/templates/classic", $auth)->json('data.html'));
+        $this->getJson($url, $auth)->assertJsonPath('data.images.0', ['url' => 'https://cdn.example.com/old.jpg', 'caption' => '']);
 
         // Clearing the list leaves the slider empty.
         $this->putJson($url, ['images' => []], $auth)->assertOk()->assertJsonPath('data.images', []);

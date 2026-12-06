@@ -109,13 +109,13 @@
       @case('Services') @include('pages.dashboard.sections.photos') @break
       @case('Slider') @include('pages.dashboard.sections.image-set', [
           'title' => 'Slider photos',
-          'blurb' => 'These photos slide across the banner at the top of your website, in this order: the first photo you upload shows first, and new ones go to the end. Use the arrows to change the order.',
+          'blurb' => 'These photos slide across the banner at the top of your website, in this order: the first photo you upload shows first, and new ones go to the end. Use the arrows to change the order, and Edit to change a photo or give it a caption.',
           'empty' => 'No slider photos yet. Upload some below — they only appear in the slider.',
           'hint' => 'Wide photos look best.',
       ]) @break
       @case('Our Gallery') @include('pages.dashboard.sections.image-set', [
           'title' => 'Our Gallery',
-          'blurb' => 'These photos make up the gallery section of your website, in this order. Type a caption under a photo and it shows under the photo there. On phones, three photos show at a time.',
+          'blurb' => 'These photos make up the gallery section of your website, in this order. Use Edit on a photo to change it or give it a caption, shown under the photo there. On phones, three photos show at a time.',
           'empty' => 'No gallery photos yet. Upload some below to add an Our Gallery section to your website.',
           'hint' => 'Square or landscape photos look best.',
       ]) @break

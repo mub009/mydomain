@@ -287,7 +287,7 @@ if (imageSet) {
       label.textContent = `Uploading ${i + 1} of ${files.length}…`;
       try {
         const url = await uploadImage(file, `site-${kind}`);
-        images.push(kind === "gallery" ? { url, caption: "" } : url);
+        images.push({ url, caption: "" });
         added += 1;
       } catch (err) {
         showError(errorBox, `${file.name}: ${errorMessage(err)}`);
@@ -307,24 +307,50 @@ if (imageSet) {
       save("Order saved.");
     }),
   );
-  // Replace: a new photo in the same place; a gallery photo keeps its caption.
-  $$("[data-image-replace]").forEach((input) =>
-    input.addEventListener("change", async () => {
-      const file = input.files[0];
-      if (!file) return;
-      const i = Number(input.dataset.imageReplace);
-      const label = input.closest("label");
-      label.classList.add("pointer-events-none", "opacity-60");
-      $("span", label).textContent = "Uploading…";
-      try {
-        const url = await uploadImage(file, `site-${kind}`);
-        images[i] = kind === "gallery" ? { url, caption: images[i]?.caption ?? "" } : url;
-        await save(`Photo ${i + 1} replaced.`);
-      } catch (err) {
-        showError(errorBox, `${file.name}: ${errorMessage(err)}`);
-        label.classList.remove("pointer-events-none", "opacity-60");
-        $("span", label).textContent = "Replace";
-      }
+  // Edit: change a photo and its caption, keeping its place in the list.
+  $$("[data-image-edit]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const i = Number(button.dataset.imageEdit);
+      const current = typeof images[i] === "string" ? { url: images[i], caption: "" } : { ...images[i] };
+      const caption = kind === "gallery" ? "Shown under the photo on your website." : "Shown over the bottom of the photo in your slider.";
+      const modal = openModal(
+        `Edit photo ${i + 1}`,
+        `<form class="space-y-3">
+          <img src="${esc(current.url)}" alt="" class="aspect-video w-full rounded-lg bg-gray-100 object-cover" data-edit-preview />
+          <label class="btn-secondary w-full cursor-pointer py-2 text-sm">${icon("upload", { size: 14 })} <span data-edit-change>Change photo</span>
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" data-edit-file />
+          </label>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-ink-700" for="edit-caption">Caption (optional)</label>
+            <input id="edit-caption" name="caption" maxlength="200" class="input" value="${esc(current.caption ?? "")}" placeholder="e.g. Our dining hall" />
+            <p class="mt-1 text-[11px] text-ink-500">${caption} Leave it empty for none.</p>
+          </div>
+          <button class="btn-primary w-full py-2.5" data-save>Save</button>
+        </form>`,
+      );
+      const form = $("form", modal.body);
+      let file = null;
+      $("[data-edit-file]", form).addEventListener("change", (e) => {
+        file = e.target.files[0] ?? null;
+        if (!file) return;
+        $("[data-edit-preview]", form).src = URL.createObjectURL(file);
+        $("[data-edit-change]", form).textContent = file.name;
+      });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const saveButton = $("[data-save]", form);
+        saveButton.disabled = true;
+        saveButton.textContent = file ? "Uploading…" : "Saving…";
+        try {
+          const url = file ? await uploadImage(file, `site-${kind}`) : current.url;
+          images[i] = { url, caption: form.elements.caption.value.trim() };
+          await save(`Photo ${i + 1} saved.`);
+        } catch (err) {
+          showError(errorBox, errorMessage(err));
+          saveButton.disabled = false;
+          saveButton.textContent = "Save";
+        }
+      });
     }),
   );
   $$("[data-image-remove]").forEach((button) =>
@@ -361,12 +387,6 @@ if (imageSet) {
       fail(err);
     }
   });
-  $$("[data-image-caption]").forEach((input) =>
-    input.addEventListener("change", () => {
-      images[Number(input.dataset.imageCaption)].caption = input.value;
-      save("Caption saved.");
-    }),
-  );
 }
 
 // --- Reviews & QR -----------------------------------------------------------

@@ -189,11 +189,9 @@ class SiteController extends Controller
         $set = self::IMAGE_SETS[$kind];
         $images = BusinessSite::where('businessId', $id)->value($set['column']) ?? [];
 
-        // Each gallery photo can carry a caption, shown under it on the
-        // website; normalize older, caption-less entries saved as a plain URL.
-        if ($kind === 'gallery') {
-            $images = collect($images)->map(fn ($img) => is_array($img) ? ['url' => $img['url'] ?? '', 'caption' => $img['caption'] ?? ''] : ['url' => $img, 'caption' => ''])->all();
-        }
+        // Each photo can carry a caption, shown with it on the website;
+        // normalize older, caption-less entries saved as a plain URL.
+        $images = collect($images)->map(fn ($img) => is_array($img) ? ['url' => $img['url'] ?? '', 'caption' => $img['caption'] ?? ''] : ['url' => $img, 'caption' => ''])->all();
 
         $out = ['images' => $images, 'max' => $set['max'], 'settings' => self::movement(BusinessSite::where('businessId', $id)->first(), $kind === 'slider' ? 'hero' : 'gallery')];
         if ($kind === 'gallery') {
@@ -252,22 +250,15 @@ class SiteController extends Controller
         $this->ownedBusiness($actor, $id);
         $set = self::IMAGE_SETS[$kind];
 
-        if ($kind === 'gallery') {
-            $request->merge(['images' => collect($request->input('images', []))
-                ->map(fn ($img) => is_array($img) ? $img : ['url' => $img, 'caption' => null])->all()]);
-            $data = $request->validate([
-                'images' => ['present', 'array', 'max:'.$set['max']],
-                'images.*.url' => ['required', 'string', 'url:http,https', 'max:2048'],
-                'images.*.caption' => ['nullable', 'string', 'max:200'],
-            ]);
-            $stored = collect($data['images'])->map(fn ($img) => ['url' => $img['url'], 'caption' => trim((string) ($img['caption'] ?? ''))])->values()->all();
-        } else {
-            $data = $request->validate([
-                'images' => ['present', 'array', 'max:'.$set['max']],
-                'images.*' => ['required', 'string', 'url:http,https', 'max:2048'],
-            ]);
-            $stored = array_values($data['images']);
-        }
+        // Each photo is {url, caption}; a plain URL is a photo with no caption.
+        $request->merge(['images' => collect($request->input('images', []))
+            ->map(fn ($img) => is_array($img) ? $img : ['url' => $img, 'caption' => null])->all()]);
+        $data = $request->validate([
+            'images' => ['present', 'array', 'max:'.$set['max']],
+            'images.*.url' => ['required', 'string', 'url:http,https', 'max:2048'],
+            'images.*.caption' => ['nullable', 'string', 'max:200'],
+        ]);
+        $stored = collect($data['images'])->map(fn ($img) => ['url' => $img['url'], 'caption' => trim((string) ($img['caption'] ?? ''))])->values()->all();
 
         $site = BusinessSite::updateOrCreate(['businessId' => $id], [$set['column'] => $stored ?: null]);
 

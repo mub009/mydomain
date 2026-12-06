@@ -277,12 +277,12 @@ class ShowcaseTemplate
         HTML;
 
         $slidesHtml = $count
-            ? collect($slides)->map(fn ($s) => "<div class=\"mk-slide\"><img src=\"{$s['url']}\" alt=\"{$ctx['name']}\"/></div>")->implode('')
+            ? collect($slides)->map(fn ($s) => "<div class=\"mk-slide\"><img src=\"{$s['url']}\" alt=\"{$ctx['name']}\"/>".Helpers::slideCaption($s).'</div>')->implode('')
             : '<div class="mk-slide mk-slide-empty"></div>';
 
         // Set not to move by itself: it stays on the first photo.
         if ($count > 1 && ! ($ctx['heroAuto'] ?? true)) {
-            $first = "<div class=\"mk-slide\"><img src=\"{$slides[0]['url']}\" alt=\"{$ctx['name']}\"/></div>";
+            $first = "<div class=\"mk-slide\"><img src=\"{$slides[0]['url']}\" alt=\"{$ctx['name']}\"/>".Helpers::slideCaption($slides[0]).'</div>';
 
             return ['html' => "<div class=\"mk-slides\">{$first}</div>{$caption}", 'css' => '.mk-slide,.mk-arrows,.mk-dot{animation:none}.mk-slide:first-child{opacity:1}'];
         }

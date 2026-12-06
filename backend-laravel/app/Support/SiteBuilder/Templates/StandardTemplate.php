@@ -341,7 +341,7 @@ class StandardTemplate
             return ['html' => '<div class="owl-item owl-empty"></div>', 'css' => '.owl-item{animation:none}'];
         }
 
-        $items = $slides->map(fn ($s, $i) => "<div class=\"owl-item owl-item-".($i + 1)."\"><img src=\"{$s['url']}\" alt=\"\"></div>")->implode('');
+        $items = $slides->map(fn ($s, $i) => "<div class=\"owl-item owl-item-".($i + 1)."\"><img src=\"{$s['url']}\" alt=\"\">".Helpers::slideCaption($s).'</div>')->implode('');
         if ($count === 1) {
             return ['html' => $items, 'css' => '.owl-item{opacity:1;animation:none}'];
         }
