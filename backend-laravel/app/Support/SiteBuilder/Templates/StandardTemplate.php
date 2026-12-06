@@ -524,12 +524,12 @@ class StandardTemplate
         #social-share li:nth-child(3) .btn-share{transition-delay:.1s}
         #social-share div.social-open-menu .btn-share{background-color:#f44336}
 
-        .floating-wpp{position:fixed;bottom:15px;left:15px;font-size:14px;z-index:60;transition:bottom .2s}
+        .floating-wpp{position:fixed;bottom:15px;right:15px;font-size:14px;z-index:60;transition:bottom .2s}
         .floating-wpp:hover{bottom:17px}
         .floating-wpp .floating-wpp-button{display:block;position:relative;width:72px;height:72px;border-radius:50%;background:#25d366;color:#fff;box-shadow:1px 1px 4px rgba(60,60,60,.4);transition:box-shadow .2s;cursor:pointer;overflow:hidden}
         .floating-wpp:hover .floating-wpp-button{box-shadow:1px 2px 8px rgba(60,60,60,.4)}
         .floating-wpp .floating-wpp-button svg{position:absolute;width:60%;height:60%;top:50%;left:50%;transform:translate3d(-50%,-50%,0)}
-        .floating-wpp .floating-wpp-popup{border-radius:6px;background-color:#e5ddd5;position:absolute;overflow:hidden;padding:0;box-shadow:1px 2px 8px rgba(60,60,60,.25);width:0;height:0;bottom:0;opacity:0;transition:bottom .1s ease-out,opacity .2s ease-out;transform-origin:bottom}
+        .floating-wpp .floating-wpp-popup{border-radius:6px;background-color:#e5ddd5;position:absolute;overflow:hidden;padding:0;box-shadow:1px 2px 8px rgba(60,60,60,.25);width:0;height:0;bottom:0;opacity:0;transition:bottom .1s ease-out,opacity .2s ease-out;transform-origin:bottom;right:0}
         #mkd-wpp:checked ~ .floating-wpp-popup{padding:0 12px 12px 12px;width:260px;height:auto;bottom:82px;opacity:1}
         .floating-wpp .floating-wpp-head{text-align:right;color:#fff;background:#25d366;margin:0 -15px 10px -15px;padding:6px 15px;display:flex;justify-content:space-between;cursor:pointer}
         .floating-wpp .floating-wpp-message{background-color:#fff;padding:8px;border-radius:0 5px 5px 5px;box-shadow:1px 1px 1px rgba(0,0,0,.15)}

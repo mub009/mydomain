@@ -37,6 +37,11 @@
     #mk-site-root .mk-track>.mk-slide{position:relative}
     #mk-site-root .mk-slide-caption{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:3;max-width:86%;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none}
     @media (max-width:639px){#mk-site-root .mk-slide-caption{bottom:40px;padding:4px 12px;font-size:12.5px}}
+    {{-- The Standard template's floating WhatsApp button sits bottom right,
+         also on sites saved while it was on the left; its chat box opens
+         above it, lined up on the right. --}}
+    #mk-site-root .floating-wpp{right:15px !important;left:auto !important}
+    #mk-site-root .floating-wpp .floating-wpp-popup{right:0;left:auto}
     {{-- The About us text's font and size (Helpers::aboutTextCss). --}}
     {!! $site['aboutText']['css'] ?? '' !!}
     {{-- Phones show three photos at a time (resources/js/pages/site.js), so
