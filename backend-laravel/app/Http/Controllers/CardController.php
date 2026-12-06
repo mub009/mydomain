@@ -197,6 +197,17 @@ class CardController extends Controller
             'spotPlace.x' => ['required_with:spotPlace', 'numeric', 'min:0', 'max:100'],
             'spotPlace.y' => ['required_with:spotPlace', 'numeric', 'min:0', 'max:100'],
             // The words in one custom text box (Card details): the business team can change them.
+            // The open card's "Add image": a picture of the business's own, in a new box.
+            'spotAdd' => ['sometimes', 'array'],
+            'spotAdd.url' => ['required_with:spotAdd', 'url', 'max:500'],
+            'spotAdd.width' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:20000'],
+            'spotAdd.height' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:20000'],
+            // An added picture's box size (percent of the card's width), or the picture taken off.
+            'spotSize' => ['sometimes', 'array'],
+            'spotSize.id' => ['required_with:spotSize', 'string', 'max:40'],
+            'spotSize.w' => ['required_with:spotSize', 'numeric', 'min:'.ImageCard::ADDED_MIN_W, 'max:'.ImageCard::ADDED_MAX_W],
+            'spotRemove' => ['sometimes', 'array'],
+            'spotRemove.id' => ['required_with:spotRemove', 'string', 'max:40'],
             'spotText' => ['sometimes', 'array'],
             'spotText.id' => ['required_with:spotText', 'string', 'max:40'],
             'spotText.text' => ['required_with:spotText', 'string', 'max:500'],
@@ -300,6 +311,36 @@ class CardController extends Controller
                     }
                 }
                 unset($h);
+            }
+            $changes['hotspots'] = $hotspots;
+            if ($source['fromTemplate']) {
+                $changes += ImageCard::masterImage($source);
+            }
+        }
+        // A picture of the business's own put on the card, its box resized, or
+        // taken off again (open card): content, not the design — the whole team can.
+        if (isset($data['spotAdd']) && ! array_key_exists('hotspots', $changes)) {
+            if (! CardEngine::isSafeUrl($data['spotAdd']['url'])) {
+                throw ApiException::badRequest('That image address cannot be used');
+            }
+            $source = ImageCard::source($business) ?? throw ApiException::badRequest('Pick a picture design for your card first');
+            $hotspots = ImageCard::withNewImage($source['hotspots'], $data['spotAdd']['url'], $source['imageWidth'], $source['imageHeight'], $data['spotAdd']['width'] ?? null, $data['spotAdd']['height'] ?? null)
+                ?? throw ApiException::badRequest('Your card already has '.ImageCard::MAX_ADDED_IMAGES.' pictures of your own — remove one to add another');
+            $changes['hotspots'] = $hotspots;
+            if ($source['fromTemplate']) {
+                $changes += ImageCard::masterImage($source);
+            }
+        }
+        foreach (['spotSize', 'spotRemove'] as $key) {
+            if (! isset($data[$key]) || array_key_exists('hotspots', $changes)) {
+                continue;
+            }
+            $source = ImageCard::source($business);
+            $hotspots = ! $source ? null : ($key === 'spotSize'
+                ? ImageCard::withSpotSize($source['hotspots'], $data[$key]['id'], (float) $data[$key]['w'])
+                : ImageCard::withoutSpot($source['hotspots'], $data[$key]['id']));
+            if ($hotspots === null) {
+                throw ApiException::badRequest('Your card has no such picture of your own');
             }
             $changes['hotspots'] = $hotspots;
             if ($source['fromTemplate']) {

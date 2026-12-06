@@ -32,6 +32,9 @@
     #mk-owner-bar[data-busy] .row{opacity:.5;pointer-events:none}
     #mk-owner-bar .pk{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:5px 10px 5px 5px;font:600 12px system-ui,sans-serif;color:#111827;cursor:pointer}
     #mk-owner-bar .pk img{width:26px;height:26px;border-radius:999px;object-fit:cover;background:#f3f4f6}
+    #mk-owner-bar .pk.add{border-style:dashed;border-color:#059669;color:#047857;background:#ecfdf5}
+    #mk-owner-bar .pk.add .plus{display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:999px;background:#059669;color:#fff;font-size:18px;line-height:1}
+    #mk-owner-bar .tools button.del{border-color:#fecaca;color:#b91c1c;background:#fff}
     #mk-owner-bar .arr{display:none}
     #mk-owner-bar[data-arranging] .arr{display:block}
     #mk-owner-bar[data-arranging] .main{display:none}
@@ -99,10 +102,14 @@
       @endforeach
     </div>
   @endif
-  {{-- Pictures on the card (logo, free images): move and zoom each one. Filled in by the script. --}}
-  <div data-pictures hidden>
+  {{-- Pictures on the card (logo, free images): move and zoom each one. Filled in by the script.
+       "Add image" puts a new picture of the business's own on the card. --}}
+  <div data-pictures>
     <p class="lbl">Arrange pictures</p>
-    <div class="row" data-picture-list></div>
+    <div class="row" data-picture-list>
+      <button type="button" class="pk add" data-add-image><span class="plus">+</span>Add image</button>
+      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-add-file hidden />
+    </div>
   </div>
   </div>
   <div class="arr">
@@ -137,6 +144,14 @@
       <button type="button" class="big" data-shape-size="-10" aria-label="Smaller shape">−</button>
       <output data-shape-size-value>100%</output>
       <button type="button" class="big" data-shape-size="10" aria-label="Bigger shape">+</button>
+    </div>
+    {{-- A picture the business added: its box's size on the card, and taking it off. --}}
+    <div class="tools sizes" data-box-size-row hidden>
+      <span class="lbl">Picture size</span>
+      <button type="button" class="big" data-box-size="-1" aria-label="Smaller picture">−</button>
+      <output data-box-size-value>36%</output>
+      <button type="button" class="big" data-box-size="1" aria-label="Bigger picture">+</button>
+      <button type="button" class="del" data-remove-image>Remove picture</button>
     </div>
     {{-- Square only: round its 4 corners, from sharp to fully round. --}}
     <div class="tools sizes" data-arrange-corners-row hidden>
@@ -213,11 +228,36 @@
         });
       });
 
+      // --- Add image: a new picture of the business's own, in a new box on the card ---
+      var addButton = bar.querySelector("[data-add-image]");
+      var addFile = bar.querySelector("[data-add-file]");
+      addButton.addEventListener("click", function () { addFile.click(); });
+      addFile.addEventListener("change", function () {
+        var file = addFile.files && addFile.files[0];
+        if (!file) return;
+        var form = new FormData();
+        form.append("owner", @json($ownerToken));
+        form.append("add", "1");
+        form.append("file", file);
+        bar.setAttribute("data-busy", "");
+        status.textContent = "Adding your picture…";
+        fetch(@json('/api/v1/cards/'.$slug.'/owner/picture'), { method: "POST", headers: { Accept: "application/json" }, body: form })
+          .then(function (r) {
+            if (!r.ok) return failed(r);
+            // Opens the new picture to arrange once the page is back.
+            try { sessionStorage.setItem("mk-arrange-new", "1"); } catch (e) {}
+            location.reload();
+          })
+          .catch(function (err) {
+            addFile.value = "";
+            showFailure(err, "Couldn't add that picture — try another");
+          });
+      });
+
       // --- Arrange a picture: drag to move, − / + to zoom (saved as the box's "fit") ---
       var boxes = Array.prototype.slice.call(document.querySelectorAll(".spot.pic[data-arrange]"));
       if (!boxes.length) return;
       var list = bar.querySelector("[data-picture-list]");
-      bar.querySelector("[data-pictures]").hidden = false;
       boxes.forEach(function (box) {
         var chip = document.createElement("button");
         chip.type = "button";
@@ -274,6 +314,12 @@
         shapeDirty = false;
         savedClip = box.style.clipPath;
         showShape(false);
+        added = box.hasAttribute("data-arrange-added");
+        bar.querySelector("[data-box-size-row]").hidden = !added;
+        boxSize = { w: parseFloat(box.style.width) || 0, h: parseFloat(box.style.height) || 0 };
+        savedSize = { width: box.style.width, height: box.style.height };
+        sizeDirty = false;
+        showBoxSize();
         show();
       }
       function stop() {
@@ -294,6 +340,8 @@
       });
       bar.querySelector("[data-arrange-cancel]").addEventListener("click", function () {
         img.setAttribute("style", saved);
+        box.style.width = savedSize.width;
+        box.style.height = savedSize.height;
         box.style.clipPath = savedClip;
         box.style.left = savedPlace.left;
         box.style.top = savedPlace.top;
@@ -400,6 +448,38 @@
           showShape(true);
         });
       });
+      // An added picture's size on the card: its box, bigger or smaller around its middle.
+      var added = false, boxSize = { w: 0, h: 0 }, savedSize = null, sizeDirty = false;
+      var BOX_MIN = {{ \App\Support\Cards\ImageCard::ADDED_MIN_W }}, BOX_MAX = {{ \App\Support\Cards\ImageCard::ADDED_MAX_W }};
+      function showBoxSize() {
+        bar.querySelector("[data-box-size-value]").textContent = Math.round(boxSize.w) + "%";
+      }
+      bar.querySelectorAll("[data-box-size]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (!box || !added || !boxSize.w) return;
+          var ratio = boxSize.h / boxSize.w;
+          var w = Math.min(BOX_MAX, Math.max(BOX_MIN, boxSize.w * (Number(b.dataset.boxSize) > 0 ? 1.12 : 1 / 1.12)));
+          w = Math.min(w, 100 / ratio);
+          var h = w * ratio;
+          var cx = boxPlace.x + boxSize.w / 2, cy = boxPlace.y + boxSize.h / 2;
+          boxPlace.x = Math.min(100 - w, Math.max(0, cx - w / 2));
+          boxPlace.y = Math.min(100 - h, Math.max(0, cy - h / 2));
+          boxSize = { w: w, h: h };
+          box.style.width = w + "%";
+          box.style.height = h + "%";
+          box.style.left = boxPlace.x + "%";
+          box.style.top = boxPlace.y + "%";
+          sizeDirty = true;
+          showBoxSize();
+          if (shape !== "normal") showShape(true);
+        });
+      });
+      bar.querySelector("[data-remove-image]").addEventListener("click", function () {
+        if (!box || !added) return;
+        if (!confirm("Take this picture off your card?")) return;
+        put({ spotRemove: { id: box.dataset.arrange } });
+      });
+
       function send(body) {
         body.owner = @json($ownerToken);
         return fetch(@json('/api/v1/cards/'.$slug.'/owner'), {
@@ -412,16 +492,24 @@
         var r = function (v) { return Math.round(v * 100) / 100; };
         var id = box.dataset.arrange;
         var spotFit = { id: id, fit: { l: r(fit.l), t: r(fit.t), w: r(fit.w), h: r(fit.h) } };
-        if (!shapeDirty && !placeDirty) return put({ spotFit: spotFit });
-        // The picture's position first, then the box's place, then the shape and its size.
+        if (!shapeDirty && !placeDirty && !sizeDirty) return put({ spotFit: spotFit });
+        // The picture's position first, then its size on the card, then the box's place, then the shape and its size.
         bar.setAttribute("data-busy", "");
         status.textContent = "Saving…";
         send({ spotFit: spotFit })
-          .then(function () { return placeDirty ? send({ spotPlace: { id: id, x: r(boxPlace.x), y: r(boxPlace.y) } }) : null; })
+          .then(function () { return sizeDirty ? send({ spotSize: { id: id, w: r(boxSize.w) } }) : null; })
+          .then(function () { return placeDirty || sizeDirty ? send({ spotPlace: { id: id, x: r(boxPlace.x), y: r(boxPlace.y) } }) : null; })
           .then(function () { return shapeDirty ? send({ spotShape: { id: id, shape: shape, size: size, corners: shape === "square" ? corners : 0 } }) : null; })
           .then(function () { location.reload(); })
           .catch(function (err) { showFailure(err, "Couldn't save — try again"); });
       });
+      try {
+        if (sessionStorage.getItem("mk-arrange-new")) {
+          sessionStorage.removeItem("mk-arrange-new");
+          var mine = boxes.filter(function (b) { return b.hasAttribute("data-arrange-added"); });
+          if (mine.length) start(mine[mine.length - 1]);
+        }
+      } catch (e) {}
       document.addEventListener("pointerdown", function (e) {
         if (!box || !box.contains(e.target)) return;
         e.preventDefault();

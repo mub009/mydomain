@@ -139,7 +139,7 @@ class CardPageController extends Controller
         $user = self::manager($business, $request->input('owner'));
         abort_unless($user, 403);
 
-        $payload = array_intersect_key($request->all(), array_flip(['imageColour', 'templateId', 'spotFit', 'spotShape', 'spotPlace', 'colourVariant']));
+        $payload = array_intersect_key($request->all(), array_flip(['imageColour', 'templateId', 'spotFit', 'spotShape', 'spotPlace', 'spotSize', 'spotRemove', 'colourVariant']));
         abort_unless($payload, 422);
         $sub = Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], json_encode($payload));
         $sub->attributes->set('auth', ['sub' => $user->id, 'role' => $user->role]);
@@ -159,7 +159,9 @@ class CardPageController extends Controller
         $user = self::manager($business, $request->input('owner'));
         abort_unless($user, 403);
         $spotId = (string) $request->input('spotId');
-        abort_unless($spotId !== '' && strlen($spotId) <= 40 && $request->hasFile('file'), 422);
+        // "Add image": a new picture of the business's own, in a new box.
+        $adding = $request->boolean('add');
+        abort_unless(($adding || ($spotId !== '' && strlen($spotId) <= 40)) && $request->hasFile('file'), 422);
         $auth = ['sub' => $user->id, 'role' => $user->role];
 
         // The picture's own size, to fit it to the box below.
@@ -169,8 +171,9 @@ class CardPageController extends Controller
         $url = app()->call([app(UploadController::class), 'image'], ['request' => $upload])->getData(true)['data']['url'];
 
         // The picture's size goes with it, so it starts filling its whole box ("full size").
-        $picture = ['id' => $spotId, 'url' => $url] + ($size[0] && $size[1] ? ['width' => (int) $size[0], 'height' => (int) $size[1]] : []);
-        $save = Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], json_encode(['spotImage' => $picture]));
+        $dims = $size[0] && $size[1] ? ['width' => (int) $size[0], 'height' => (int) $size[1]] : [];
+        $body = $adding ? ['spotAdd' => ['url' => $url] + $dims] : ['spotImage' => ['id' => $spotId, 'url' => $url] + $dims];
+        $save = Request::create('/', 'PUT', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], json_encode($body));
         $save->attributes->set('auth', $auth);
 
         return app()->call([app(CardController::class), 'update'], ['request' => $save, 'id' => $business->id]);

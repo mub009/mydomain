@@ -422,6 +422,71 @@ class ImageCardTest extends TestCase
         $this->post('/api/v1/cards/spice-garden/owner/picture', ['owner' => 'bad.'.str_repeat('0', 64), 'spotId' => 'h-custom_image', 'file' => $again], ['Accept' => 'application/json'])->assertStatus(403);
     }
 
+    public function test_the_business_adds_its_own_picture_from_the_open_card(): void
+    {
+        Storage::fake('spaces', ['url' => 'https://cdn.example.test']);
+        $this->save([$this->spot('call')])->assertOk();
+        $this->postJson("/api/v1/businesses/{$this->business->id}/card/publish", [], $this->auth)->assertOk();
+
+        // The bar offers "Add image", even on a card with no pictures yet.
+        $this->post('/login', ['email' => $this->dealerEmail, 'password' => 'Password123!']);
+        $html = $this->get('/card/spice-garden')->assertOk()->getContent();
+        $this->assertStringContainsString('data-add-image', $html);
+        preg_match('~body.owner = "([^"]+)"~', $html, $t);
+
+        $img = imagecreatetruecolor(400, 300);
+        ob_start();
+        imagejpeg($img);
+        $file = UploadedFile::fake()->createWithContent('mine.jpg', ob_get_clean());
+        $this->post('/api/v1/cards/spice-garden/owner/picture', ['owner' => $t[1], 'add' => '1', 'file' => $file], ['Accept' => 'application/json'])->assertOk();
+        $spots = collect(BusinessCard::where('businessId', $this->business->id)->first()->hotspots);
+        $mine = $spots->first(fn ($h) => ImageCard::isAdded($h));
+        $this->assertNotNull($mine);
+        $this->assertSame('custom_image', $mine['action']);
+        $this->assertStringContainsString('/cards/images/', $mine['value']);
+        // In the middle, a bit over a third of the card wide, in the picture's 4:3 proportions (the card is 600×1000).
+        $this->assertEquals([36, 16.2, 32, 41.9], [$mine['w'], $mine['h'], $mine['x'], $mine['y']]);
+        $this->assertSame('h-call', $spots->first()['id']);
+        $this->get('/card/spice-garden')->assertSee('data-arrange="'.$mine['id'].'"', false)->assertSee('data-arrange-added', false);
+
+        // Bigger, around its middle, keeping its proportions; then moved.
+        $this->postJson('/api/v1/cards/spice-garden/owner', ['owner' => $t[1], 'spotSize' => ['id' => $mine['id'], 'w' => 50]])->assertOk();
+        $after = collect(BusinessCard::where('businessId', $this->business->id)->first()->hotspots)->firstWhere('id', $mine['id']);
+        $this->assertEquals([50, 22.5, 25, 38.75], [$after['w'], $after['h'], $after['x'], $after['y']]);
+        $this->postJson('/api/v1/cards/spice-garden/owner', ['owner' => $t[1], 'spotPlace' => ['id' => $mine['id'], 'x' => 10, 'y' => 5]])->assertOk();
+        // Only an added picture can be resized or removed this way.
+        $this->postJson('/api/v1/cards/spice-garden/owner', ['owner' => $t[1], 'spotSize' => ['id' => 'h-call', 'w' => 50]])->assertStatus(400);
+        $this->postJson('/api/v1/cards/spice-garden/owner', ['owner' => $t[1], 'spotRemove' => ['id' => 'h-call']])->assertStatus(400);
+
+        // Taken off again.
+        $this->postJson('/api/v1/cards/spice-garden/owner', ['owner' => $t[1], 'spotRemove' => ['id' => $mine['id']]])->assertOk();
+        $this->assertNull(collect(BusinessCard::where('businessId', $this->business->id)->first()->hotspots)->firstWhere('id', $mine['id']));
+
+        // At most six of its own.
+        $spots = [];
+        for ($i = 0; $i < ImageCard::MAX_ADDED_IMAGES; $i++) {
+            $spots = ImageCard::withNewImage($spots, "https://cdn.example.test/p{$i}.jpg", 600, 1000, 100, 100);
+        }
+        $this->assertCount(6, $spots);
+        $this->assertNull(ImageCard::withNewImage($spots, 'https://cdn.example.test/p.jpg', 600, 1000, 100, 100));
+    }
+
+    public function test_added_pictures_stay_when_the_design_changes(): void
+    {
+        $design = [['id' => 'a', 'action' => 'call', 'x' => 0, 'y' => 0, 'w' => 10, 'h' => 10]];
+        $mine = ImageCard::withNewImage($design, 'https://cdn.example.test/mine.jpg', 600, 1000, 100, 100);
+        $added = end($mine);
+
+        // The design's later changes: its boxes as the admin keeps them, the business's own picture on top.
+        $merged = ImageCard::merged($mine, [...$design, ['id' => 'b', 'action' => 'email', 'x' => 0, 'y' => 20, 'w' => 10, 'h' => 10]]);
+        $this->assertSame(['a', 'b', $added['id']], array_column($merged, 'id'));
+
+        // Switching to another design takes it along.
+        [$new, $filled] = ImageCard::carryOver($mine, [['id' => 'z', 'action' => 'call', 'x' => 0, 'y' => 0, 'w' => 10, 'h' => 10]]);
+        $this->assertSame(['z', $added['id']], array_column($new, 'id'));
+        $this->assertSame(1, $filled);
+    }
+
     public function test_an_uploaded_free_image_starts_filling_its_whole_box(): void
     {
         // A wide picture in a tall box: full height, wider than the box, centred.

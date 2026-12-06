@@ -463,6 +463,13 @@ class ImageCard
             $filled++;
         }
         unset($h);
+        // The pictures the business added itself go along, where they were.
+        foreach ($old as $h) {
+            if (self::isAdded($h) && count($new) < self::MAX_HOTSPOTS) {
+                $new[] = $h;
+                $filled++;
+            }
+        }
 
         return [$new, $filled];
     }
@@ -483,7 +490,7 @@ class ImageCard
         if (self::derived($card, $template)) {
             return true;
         }
-        $layout = fn ($spots) => collect($spots ?? [])->map(fn ($h) => [$h['id'] ?? null, $h['action'] ?? null, (float) ($h['x'] ?? 0), (float) ($h['y'] ?? 0), (float) ($h['w'] ?? 0), (float) ($h['h'] ?? 0)])->sortBy(0)->values()->all();
+        $layout = fn ($spots) => collect($spots ?? [])->reject(fn ($h) => self::isAdded($h))->map(fn ($h) => [$h['id'] ?? null, $h['action'] ?? null, (float) ($h['x'] ?? 0), (float) ($h['y'] ?? 0), (float) ($h['w'] ?? 0), (float) ($h['h'] ?? 0)])->sortBy(0)->values()->all();
 
         return $layout($card->hotspots) == $layout($template->hotspots);
     }
@@ -491,7 +498,102 @@ class ImageCard
     // What a card puts in a design's box of its own — kept over the design's
     // current boxes (merged) — and the mark that says so on each box ("own").
     // "layout": the whole box is a dealer's own (saved from the design editor) — such a copy is never merged.
-    public const OWN_FIELDS = ['value', 'fit', 'shape', 'shapePreset', 'shapeSize', 'shapeCorners', 'radius', 'x', 'y', 'layout'];
+    // "added": a picture the business put on the card itself (open card → Add image), not one of the design's boxes.
+    public const OWN_FIELDS = ['value', 'fit', 'shape', 'shapePreset', 'shapeSize', 'shapeCorners', 'radius', 'x', 'y', 'w', 'h', 'layout', 'added'];
+
+    // How many pictures a business can add to its card from the open card.
+    public const MAX_ADDED_IMAGES = 6;
+
+    // An added picture's box: at least / at most this wide, in percent of the card.
+    public const ADDED_MIN_W = 8;
+
+    public const ADDED_MAX_W = 90;
+
+    /** Whether a box is a picture the business added itself. */
+    public static function isAdded(array $h): bool
+    {
+        return ($h['action'] ?? null) === 'custom_image' && in_array('added', $h['own'] ?? [], true);
+    }
+
+    /**
+     * The card's spots with a new picture of the business's own: a free-image
+     * box in the middle of the card, about a third of its width, in the
+     * picture's proportions. null = the card has no room for more.
+     */
+    public static function withNewImage(array $hotspots, string $url, ?int $cardW, ?int $cardH, ?int $picW, ?int $picH): ?array
+    {
+        $added = collect($hotspots)->filter(fn ($h) => self::isAdded($h));
+        if ($added->count() >= self::MAX_ADDED_IMAGES || count($hotspots) >= self::MAX_HOTSPOTS) {
+            return null;
+        }
+        // Height in percent of the card for a box $w percent wide, in the picture's proportions.
+        $ratio = ($cardW && $cardH ? $cardW / $cardH : 1) * ($picW && $picH ? $picH / $picW : 1);
+        $w = 36.0;
+        $h = $w * $ratio;
+        if ($h > 80) {
+            $w = 80 / $ratio;
+            $h = 80;
+        }
+        $n = $added->count() + 1;
+        // Each new one a little lower and to the right of the last, so none hides another.
+        $shift = ($n - 1) * 4;
+        $hotspots[] = [
+            'id' => 'own-'.strtolower(\Illuminate\Support\Str::random(10)),
+            'action' => 'custom_image',
+            'x' => round(min(100 - $w, max(0, (100 - $w) / 2 + $shift)), 2),
+            'y' => round(min(100 - $h, max(0, (100 - $h) / 2 + $shift)), 2),
+            'w' => round($w, 2),
+            'h' => round($h, 2),
+            'value' => $url,
+            'label' => "Your picture {$n}",
+            'style' => null, 'font' => null, 'fontSize' => null, 'bold' => false, 'italic' => false,
+            'color' => null, 'bg' => null, 'align' => null, 'radius' => null, 'shape' => null,
+            'shapePreset' => null, 'shapeSize' => null, 'shapeCorners' => null, 'fit' => null,
+            'own' => ['added', 'value', 'x', 'y', 'w', 'h'],
+        ];
+
+        return $hotspots;
+    }
+
+    /**
+     * The card's spots with an added picture's box made $w percent of the
+     * card wide, keeping its proportions and its middle where it was, wholly
+     * on the card. null = no such added picture.
+     */
+    public static function withSpotSize(array $hotspots, string $spotId, float $w): ?array
+    {
+        $found = false;
+        foreach ($hotspots as &$h) {
+            if (($h['id'] ?? null) !== $spotId || ! self::isAdded($h)) {
+                continue;
+            }
+            $oldW = max(0.01, (float) $h['w']);
+            $ratio = (float) $h['h'] / $oldW;
+            $w = min(self::ADDED_MAX_W, max(self::ADDED_MIN_W, $w));
+            // Never taller than the card.
+            $w = min($w, 100 / max(0.01, $ratio));
+            $newH = $w * $ratio;
+            $cx = (float) $h['x'] + $oldW / 2;
+            $cy = (float) $h['y'] + (float) $h['h'] / 2;
+            $h['w'] = round($w, 2);
+            $h['h'] = round($newH, 2);
+            $h['x'] = round(min(100 - $w, max(0, $cx - $w / 2)), 2);
+            $h['y'] = round(min(100 - $newH, max(0, $cy - $newH / 2)), 2);
+            $h = self::own($h, ['x', 'y', 'w', 'h']);
+            $found = true;
+        }
+        unset($h);
+
+        return $found ? $hotspots : null;
+    }
+
+    /** The card's spots without one of the pictures the business added; null = no such added picture. */
+    public static function withoutSpot(array $hotspots, string $spotId): ?array
+    {
+        $kept = array_values(array_filter($hotspots, fn ($h) => ! (($h['id'] ?? null) === $spotId && self::isAdded($h))));
+
+        return count($kept) < count($hotspots) ? $kept : null;
+    }
 
     /** A box marked as holding the card's own $fields. */
     private static function own(array $h, array $fields): array
@@ -535,7 +637,11 @@ class ImageCard
         // Marked copies say exactly what's theirs; an unmarked box there is the design's.
         $marked = $mine->contains(fn ($h) => ! empty($h['own']));
 
-        return array_map(function (array $d) use ($mine, $marked) {
+        $designIds = array_filter(array_column($design, 'id'));
+        // The pictures the business added itself stay, over whatever the design does.
+        $added = $mine->filter(fn ($h) => self::isAdded($h) && ! in_array($h['id'], $designIds, true))->values()->all();
+
+        return [...array_map(function (array $d) use ($mine, $marked) {
             $c = $mine->get($d['id'] ?? '');
             if (! $c) {
                 return $d;
@@ -549,7 +655,7 @@ class ImageCard
             }
 
             return $d;
-        }, $design);
+        }, $design), ...$added];
     }
 
     // The ready shapes a free image can be cut to from the open card, and how small one can be (percent of its box).
