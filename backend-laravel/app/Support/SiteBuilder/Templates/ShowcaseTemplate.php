@@ -111,7 +111,7 @@ class ShowcaseTemplate
         <section class="mk-section mk-about" id="about">
           <h2>About us</h2>
           {$categoryLine}
-          <p>{$ctx['description']}</p>
+          <p class="mk-about-text">{$ctx['description']}</p>
         </section>
 
         {$servicesSection}

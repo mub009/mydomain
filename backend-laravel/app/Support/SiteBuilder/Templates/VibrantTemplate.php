@@ -148,7 +148,7 @@ class VibrantTemplate
         <section class="mk-section" id="about">
           <span class="mk-kicker">Hello 👋</span>
           <h2>A little about us</h2>
-          <p class="mk-lead">{$ctx['description']}</p>
+          <p class="mk-lead mk-about-text">{$ctx['description']}</p>
         </section>
 
         {$gallerySection}

@@ -224,7 +224,7 @@ class StandardTemplate
               <div class="col-md-12 text-center">
                 <div class="content">
                   <div class="ab">
-                    <p>{$ctx['description']}</p>
+                    <p class="mk-about-text">{$ctx['description']}</p>
                   </div>
                 </div>
               </div>

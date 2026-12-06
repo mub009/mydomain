@@ -116,7 +116,7 @@ class ClassicTemplate
 
         <section class="mk-section" id="about">
           <h2>About Us</h2><span class="mk-rule"></span>
-          <p class="mk-lead">{$ctx['description']}</p>
+          <p class="mk-lead mk-about-text">{$ctx['description']}</p>
           <div class="mk-facts">
             <div class="mk-fact">{$pin}<div><strong>Visit us</strong><span>{$ctx['address']}</span></div></div>
             {$workingFact}

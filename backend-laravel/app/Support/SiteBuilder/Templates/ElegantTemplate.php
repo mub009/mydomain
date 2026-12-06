@@ -145,7 +145,7 @@ class ElegantTemplate
           <span class="mk-kicker">Our Story</span>
           <h2>{$aboutHeading}</h2>
           <span class="mk-flourish mk-center"></span>
-          <p class="mk-lead">{$ctx['description']}</p>
+          <p class="mk-lead mk-about-text">{$ctx['description']}</p>
           <div class="mk-facts">
             <div class="mk-fact">{$pin}<strong>Address</strong><span>{$ctx['address']}</span></div>
             {$workingFact}

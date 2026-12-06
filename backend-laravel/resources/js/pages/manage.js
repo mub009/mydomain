@@ -473,6 +473,45 @@ if (imageSet) {
   });
 }
 
+// --- About us text style (Contact) --------------------------------------------
+const aboutForm = $("[data-about-style-form]");
+if (aboutForm) {
+  const preview = $("[data-about-preview]", aboutForm);
+  const loaded = new Set();
+  // Shows the chosen font and size in the preview, loading the font once.
+  const showPreview = () => {
+    const font = aboutForm.elements.font.selectedOptions[0];
+    const size = aboutForm.elements.size.selectedOptions[0];
+    const google = font?.dataset.google;
+    if (google && !loaded.has(google)) {
+      loaded.add(google);
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = `https://fonts.googleapis.com/css2?family=${google}&display=swap`;
+      document.head.append(link);
+    }
+    preview.style.fontFamily = font?.dataset.stack ?? "";
+    preview.style.fontSize = size?.dataset.px ?? "";
+  };
+  aboutForm.elements.font.addEventListener("change", showPreview);
+  aboutForm.elements.size.addEventListener("change", showPreview);
+  showPreview();
+  aboutForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await busy($("[data-save]", aboutForm), "Saving…", () =>
+        api.put(`${base}/site/about/style`, {
+          font: aboutForm.elements.font.value || null,
+          size: aboutForm.elements.size.value || null,
+        }),
+      );
+      reloadWithFlash("About us text style saved. Your website shows it now.");
+    } catch (err) {
+      fail(err);
+    }
+  });
+}
+
 // --- Reviews & QR -----------------------------------------------------------
 $("[data-review-links-form]")?.addEventListener("submit", async (e) => {
   e.preventDefault();

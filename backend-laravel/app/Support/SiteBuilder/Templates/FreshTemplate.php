@@ -149,7 +149,7 @@ class FreshTemplate
             <div>
               <span class="mk-kicker">About us</span>
               <h2>Welcome to {$ctx['name']}</h2>
-              <p class="mk-lead">{$ctx['description']}</p>
+              <p class="mk-lead mk-about-text">{$ctx['description']}</p>
               <a class="mk-link" href="{$ctx['directionsUrl']}" target="_blank" rel="noreferrer">{$pin}<span>Get directions</span></a>
             </div>
           </div>

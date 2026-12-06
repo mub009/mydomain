@@ -239,6 +239,41 @@ class SiteController extends Controller
         return ApiResponse::ok(self::movement($site->fresh(), $key));
     }
 
+    // The About us text's font and size: {font, size}, null for the template's own.
+    public function aboutStyle(Request $request, string $id)
+    {
+        $actor = $request->attributes->get('auth');
+        $this->ownedBusiness($actor, $id);
+
+        return ApiResponse::ok(self::aboutPayload(BusinessSite::where('businessId', $id)->first()));
+    }
+
+    public function updateAboutStyle(Request $request, string $id)
+    {
+        $actor = $request->attributes->get('auth');
+        $this->ownedBusiness($actor, $id);
+        $fonts = array_keys(\App\Support\SiteBuilder\Helpers::ABOUT_FONTS);
+        $sizes = array_keys(\App\Support\SiteBuilder\Helpers::ABOUT_SIZES);
+        $data = $request->validate([
+            'font' => ['present', 'nullable', 'string', 'in:'.implode(',', $fonts)],
+            'size' => ['present', 'nullable', 'string', 'in:'.implode(',', $sizes)],
+        ]);
+        $site = BusinessSite::firstOrCreate(['businessId' => $id], ['templateId' => TemplateRegistry::DEFAULT_TEMPLATE_ID]);
+        $styles = (array) ($site->textStyles ?? []);
+        $styles['aboutFont'] = $data['font'] ?: null;
+        $styles['aboutSize'] = $data['size'] ?: null;
+        $site->update(['textStyles' => $styles]);
+
+        return ApiResponse::ok(self::aboutPayload($site->fresh()));
+    }
+
+    private static function aboutPayload(?BusinessSite $site): array
+    {
+        $s = \App\Support\SiteBuilder\Helpers::textStyles($site);
+
+        return ['font' => $s['aboutFont'], 'size' => $s['aboutSize']];
+    }
+
     // The gallery section's name on the website ("Our Gallery" by default).
     public function updateGalleryTitle(Request $request, string $id)
     {
@@ -411,6 +446,8 @@ class SiteController extends Controller
             'storefront' => null,
             'html' => $page['html'],
             'css' => $page['css'],
+            // The About us text's own font and size, if the business chose one.
+            'aboutText' => \App\Support\SiteBuilder\Helpers::aboutTextCss($site),
             'publishedAt' => $site?->updatedAt,
         ]);
     }

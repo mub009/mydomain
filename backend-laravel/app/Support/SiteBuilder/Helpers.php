@@ -183,6 +183,68 @@ class Helpers
     // A phone shows three gallery photos at a time unless told otherwise.
     public const GALLERY_PER_VIEW = 3;
 
+    // Fonts the About us text can use: key => [label, CSS font stack,
+    // Google Fonts family (null for a font every phone already has)].
+    public const ABOUT_FONTS = [
+        'poppins' => ['Poppins', "'Poppins',sans-serif", 'Poppins:wght@400;600'],
+        'roboto' => ['Roboto', "'Roboto',sans-serif", 'Roboto:wght@400;700'],
+        'open-sans' => ['Open Sans', "'Open Sans',sans-serif", 'Open+Sans:wght@400;600'],
+        'lato' => ['Lato', "'Lato',sans-serif", 'Lato:wght@400;700'],
+        'montserrat' => ['Montserrat', "'Montserrat',sans-serif", 'Montserrat:wght@400;600'],
+        'nunito' => ['Nunito', "'Nunito',sans-serif", 'Nunito:wght@400;700'],
+        'raleway' => ['Raleway', "'Raleway',sans-serif", 'Raleway:wght@400;600'],
+        'playfair' => ['Playfair Display', "'Playfair Display',serif", 'Playfair+Display:wght@400;600'],
+        'merriweather' => ['Merriweather', "'Merriweather',serif", 'Merriweather:wght@400;700'],
+        'lora' => ['Lora', "'Lora',serif", 'Lora:wght@400;600'],
+        'georgia' => ['Georgia', 'Georgia,serif', null],
+        'dancing' => ['Dancing Script', "'Dancing Script',cursive", 'Dancing+Script:wght@400;600'],
+        'caveat' => ['Caveat', "'Caveat',cursive", 'Caveat:wght@400;600'],
+        'malayalam' => ['Manjari (Malayalam)', "'Manjari',sans-serif", 'Manjari:wght@400;700'],
+    ];
+
+    // Text sizes for the About us text: key => [label, CSS size].
+    public const ABOUT_SIZES = [
+        'small' => ['Small', '14px'],
+        'medium' => ['Medium', '16px'],
+        'large' => ['Large', '19px'],
+        'xlarge' => ['Extra large', '22px'],
+    ];
+
+    /** The About us text's font and size; null keeps the template's own. */
+    public static function textStyles(?\App\Models\BusinessSite $site): array
+    {
+        $s = (array) ($site?->textStyles ?? []);
+
+        return [
+            'aboutFont' => isset(self::ABOUT_FONTS[$s['aboutFont'] ?? '']) ? $s['aboutFont'] : null,
+            'aboutSize' => isset(self::ABOUT_SIZES[$s['aboutSize'] ?? '']) ? $s['aboutSize'] : null,
+        ];
+    }
+
+    /**
+     * What the published page adds for the About us text: a Google Fonts
+     * link (or null) and a CSS rule for .mk-about-text (or '').
+     */
+    public static function aboutTextCss(?\App\Models\BusinessSite $site): array
+    {
+        $s = self::textStyles($site);
+        $font = $s['aboutFont'] ? self::ABOUT_FONTS[$s['aboutFont']] : null;
+        $rules = [];
+        if ($font) {
+            $rules[] = "font-family:{$font[1]} !important";
+        }
+        if ($s['aboutSize']) {
+            $size = self::ABOUT_SIZES[$s['aboutSize']][1];
+            $rules[] = "font-size:{$size} !important";
+            $rules[] = 'line-height:1.65 !important';
+        }
+
+        return [
+            'fontUrl' => $font && $font[2] ? "https://fonts.googleapis.com/css2?family={$font[2]}&display=swap" : null,
+            'css' => $rules ? '#mk-site-root .mk-about-text{'.implode(';', $rules).'}' : '',
+        ];
+    }
+
     /** The sliders' settings with their defaults filled in. */
     public static function sliderSettings(?\App\Models\BusinessSite $site): array
     {

@@ -75,3 +75,40 @@
   </div>
   <button class="btn-primary px-5 py-2.5" data-save>Save details</button>
 </form>
+
+{{-- The About us text on the website (the description above): its font and
+     size. Wired up in resources/js/pages/manage.js. --}}
+@php
+    $aboutFonts = \App\Support\SiteBuilder\Helpers::ABOUT_FONTS;
+    $aboutSizes = \App\Support\SiteBuilder\Helpers::ABOUT_SIZES;
+    $about = $aboutStyle ?? ['font' => null, 'size' => null];
+@endphp
+<form class="card mt-4 p-5 space-y-3" data-about-style-form>
+  <h3 class="font-bold text-ink-900 flex items-center gap-1.5"><x-icon name="pencil" :size="16" class="text-brand-600" /> About us text style</h3>
+  <p class="-mt-1 text-xs text-ink-500">How the description shows in the About us section of your website.</p>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <label class="text-xs font-semibold text-ink-700">
+      <span class="mb-1 block">Font</span>
+      <select name="font" class="input" data-about-font>
+        <option value="">Website default</option>
+        @foreach ($aboutFonts as $key => [$label, $stack, $google])
+          <option value="{{ $key }}" data-stack="{{ $stack }}" data-google="{{ $google }}" @selected($about['font'] === $key)>{{ $label }}</option>
+        @endforeach
+      </select>
+    </label>
+    <label class="text-xs font-semibold text-ink-700">
+      <span class="mb-1 block">Text size</span>
+      <select name="size" class="input" data-about-size>
+        <option value="">Website default</option>
+        @foreach ($aboutSizes as $key => [$label, $px])
+          <option value="{{ $key }}" data-px="{{ $px }}" @selected($about['size'] === $key)>{{ $label }}</option>
+        @endforeach
+      </select>
+    </label>
+  </div>
+  <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
+    <p class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">Preview</p>
+    <p class="text-ink-700" style="line-height:1.65" data-about-preview>{{ \Illuminate\Support\Str::limit(trim((string) ($biz['description'] ?? '')) ?: 'Tell customers about your business — this is how it will look on your website.', 220) }}</p>
+  </div>
+  <button class="btn-primary px-5 py-2.5" data-save>Save text style</button>
+</form>

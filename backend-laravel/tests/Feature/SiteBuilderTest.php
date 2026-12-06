@@ -354,4 +354,49 @@ class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('social-call', $html);
         $this->assertStringContainsString('tel:919876543210', $html);
     }
+
+    public function test_the_owner_picks_the_about_us_text_font_and_size(): void
+    {
+        $owner = $this->user(['role' => 'BUSINESS_OWNER']);
+        $business = $this->business($owner);
+        $auth = ['Authorization' => "Bearer {$this->token($owner)}"];
+        $url = "/api/v1/businesses/{$business->id}/site/about/style";
+
+        // The template's own font until one is chosen.
+        $this->getJson($url, $auth)->assertOk()->assertJsonPath('data', ['font' => null, 'size' => null]);
+        $site = $this->getJson("/api/v1/sites/{$business->slug}")->assertOk()->json('data');
+        $this->assertSame(['fontUrl' => null, 'css' => ''], $site['aboutText']);
+
+        $this->putJson($url, ['font' => 'playfair', 'size' => 'large'], $auth)->assertOk()->assertJsonPath('data', ['font' => 'playfair', 'size' => 'large']);
+        $site = $this->getJson("/api/v1/sites/{$business->slug}")->json('data');
+        $this->assertStringContainsString('family=Playfair+Display', $site['aboutText']['fontUrl']);
+        $this->assertStringContainsString("font-family:'Playfair Display',serif", $site['aboutText']['css']);
+        $this->assertStringContainsString('font-size:19px', $site['aboutText']['css']);
+        $this->assertStringContainsString('mk-about-text', $site['html']);
+
+        // Every template marks its About us text.
+        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard'] as $id) {
+            $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
+            $this->assertSame(1, substr_count($html, 'mk-about-text'), $id);
+        }
+
+        // The published page loads the font and applies it.
+        $page = $this->get("/site/{$business->slug}")->assertOk()->getContent();
+        $this->assertStringContainsString('fonts.googleapis.com/css2?family=Playfair+Display', $page);
+        $this->assertStringContainsString('#mk-site-root .mk-about-text{', $page);
+
+        // Size only; a font with no download.
+        $this->putJson($url, ['font' => 'georgia', 'size' => null], $auth)->assertOk();
+        $about = $this->getJson("/api/v1/sites/{$business->slug}")->json('data.aboutText');
+        $this->assertNull($about['fontUrl']);
+        $this->assertStringNotContainsString('font-size', $about['css']);
+
+        $this->putJson($url, ['font' => 'comic-sans', 'size' => null], $auth)->assertStatus(400);
+        $this->putJson($url, ['font' => null, 'size' => 'huge'], $auth)->assertStatus(400);
+        $this->putJson($url, ['font' => null, 'size' => null], $auth)->assertOk();
+        $this->assertSame('', $this->getJson("/api/v1/sites/{$business->slug}")->json('data.aboutText.css'));
+
+        $stranger = $this->user(['role' => 'BUSINESS_OWNER']);
+        $this->putJson($url, ['font' => 'lora', 'size' => null], ['Authorization' => "Bearer {$this->token($stranger)}"])->assertStatus(403);
+    }
 }

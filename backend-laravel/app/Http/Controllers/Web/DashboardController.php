@@ -265,6 +265,7 @@ class DashboardController extends Controller
         switch ($section) {
             case 'Contact':
                 $data['categories'] = InternalApi::tryCall([CategoryController::class, 'index'])['data'] ?? [];
+                $data['aboutStyle'] = InternalApi::tryCall([SiteController::class, 'aboutStyle'], [], ['id' => $id], true)['data'] ?? null;
                 break;
             case 'Reviews & QR':
                 $data['links'] = InternalApi::tryCall([ReviewLinkController::class, 'show'], [], ['id' => $id], true)['data'] ?? null;

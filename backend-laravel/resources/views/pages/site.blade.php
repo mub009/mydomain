@@ -10,6 +10,10 @@
   @if ($fontUrl = \App\Support\SiteBuilder\TemplateRegistry::fontUrl($site['templateId'] ?? null))
     <link rel="stylesheet" href="{{ $fontUrl }}" />
   @endif
+  {{-- The About us text's own font, chosen in the dashboard's Contact section. --}}
+  @if ($aboutFontUrl = $site['aboutText']['fontUrl'] ?? null)
+    <link rel="stylesheet" href="{{ $aboutFontUrl }}" />
+  @endif
   {{-- The site owns the whole page. Its CSS was namespaced under the root
        when it was saved, but the root itself must stay a plain block in
        normal flow — no transform, filter or overflow — or the page's own
@@ -33,6 +37,8 @@
     #mk-site-root .mk-track>.mk-slide{position:relative}
     #mk-site-root .mk-slide-caption{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:3;max-width:86%;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none}
     @media (max-width:639px){#mk-site-root .mk-slide-caption{bottom:40px;padding:4px 12px;font-size:12.5px}}
+    {{-- The About us text's font and size (Helpers::aboutTextCss). --}}
+    {!! $site['aboutText']['css'] ?? '' !!}
     {{-- Phones show three photos at a time (resources/js/pages/site.js), so
          the frame and caption shrink to suit. --}}
     @media (max-width:639px){
