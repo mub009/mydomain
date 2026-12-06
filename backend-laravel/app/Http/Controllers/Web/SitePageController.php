@@ -6,7 +6,10 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\StorefrontController;
+use App\Models\Business;
+use App\Support\BusinessAccess;
 use App\Support\InternalApi;
+use App\Support\WebAuth;
 
 // A business's own published website, rendered standalone — no Markkito
 // header, footer or page container — so its full-width hero, map and
@@ -36,6 +39,15 @@ class SitePageController extends Controller
             ]);
         }
 
-        return view('pages.site', ['site' => $site]);
+        // Whoever can manage this business (its owner, an admin) sees a slim
+        // bar on top of the website, back to its dashboard; visitors don't.
+        $user = WebAuth::user();
+        $business = $user ? Business::find($site['business']['id']) : null;
+        $manager = $business && BusinessAccess::canManage(['role' => $user->role, 'sub' => $user->id], $business) ? $user : null;
+
+        $response = response()->view('pages.site', ['site' => $site, 'manager' => $manager]);
+
+        // The owner's copy carries their bar: never keep it in a shared cache.
+        return $user ? $response->header('Cache-Control', 'private, no-store') : $response;
     }
 }

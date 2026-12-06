@@ -507,10 +507,10 @@ class StandardTemplate
         .copyright{border-top:1px solid #fff;text-align:center;color:#fff;position:relative;z-index:2}
         .copyright p{margin:auto;padding:15px 0;font-size:14px;color:#000}
 
-        #social-share{position:fixed;bottom:115px;right:30px;z-index:20}
+        #social-share{position:fixed;bottom:90px;right:20px;z-index:20}
         #social-share ul.social-itens{list-style:none;text-align:center;position:relative;display:block;padding:0;margin:0}
         #social-share ul.social-itens li{position:relative}
-        #social-share .btn-share{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;color:#fff;line-height:1;outline:0;border:0;margin-top:15px;width:50px;height:50px;padding:0;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.24)}
+        #social-share .btn-share{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;color:#fff;line-height:1;outline:0;border:0;margin-top:14px;width:56px;height:56px;padding:0;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.24)}
         #social-share .btn-share:hover{box-shadow:0 3px 6px rgba(0,0,0,.16),0 3px 6px rgba(0,0,0,.23)}
         #social-share .btn-share a{color:#fff;display:flex;align-items:center;justify-content:center;width:100%;height:100%}
         #social-share ul.social-itens li .btn-share{transform:scale(0);opacity:0;transition:all 500ms cubic-bezier(.68,-.55,.265,1.55)}
@@ -524,13 +524,13 @@ class StandardTemplate
         #social-share li:nth-child(3) .btn-share{transition-delay:.1s}
         #social-share div.social-open-menu .btn-share{background-color:#f44336}
 
-        .floating-wpp{position:fixed;bottom:15px;right:15px;font-size:14px;z-index:60;transition:bottom .2s}
-        .floating-wpp:hover{bottom:17px}
-        .floating-wpp .floating-wpp-button{display:block;position:relative;width:72px;height:72px;border-radius:50%;background:#25d366;color:#fff;box-shadow:1px 1px 4px rgba(60,60,60,.4);transition:box-shadow .2s;cursor:pointer;overflow:hidden}
+        .floating-wpp{position:fixed;bottom:20px;right:20px;font-size:14px;z-index:60;transition:bottom .2s}
+        .floating-wpp:hover{bottom:22px}
+        .floating-wpp .floating-wpp-button{display:block;position:relative;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;box-shadow:1px 1px 4px rgba(60,60,60,.4);transition:box-shadow .2s;cursor:pointer;overflow:hidden}
         .floating-wpp:hover .floating-wpp-button{box-shadow:1px 2px 8px rgba(60,60,60,.4)}
         .floating-wpp .floating-wpp-button svg{position:absolute;width:60%;height:60%;top:50%;left:50%;transform:translate3d(-50%,-50%,0)}
         .floating-wpp .floating-wpp-popup{border-radius:6px;background-color:#e5ddd5;position:absolute;overflow:hidden;padding:0;box-shadow:1px 2px 8px rgba(60,60,60,.25);width:0;height:0;bottom:0;opacity:0;transition:bottom .1s ease-out,opacity .2s ease-out;transform-origin:bottom;right:0}
-        #mkd-wpp:checked ~ .floating-wpp-popup{padding:0 12px 12px 12px;width:260px;height:auto;bottom:82px;opacity:1}
+        #mkd-wpp:checked ~ .floating-wpp-popup{padding:0 12px 12px 12px;width:260px;height:auto;bottom:66px;opacity:1}
         .floating-wpp .floating-wpp-head{text-align:right;color:#fff;background:#25d366;margin:0 -15px 10px -15px;padding:6px 15px;display:flex;justify-content:space-between;cursor:pointer}
         .floating-wpp .floating-wpp-message{background-color:#fff;padding:8px;border-radius:0 5px 5px 5px;box-shadow:1px 1px 1px rgba(0,0,0,.15)}
         .floating-wpp .floating-wpp-input-message{background-color:#fff;margin:10px -15px -15px -15px;padding:10px 15px;display:flex;align-items:center;justify-content:space-between;color:#555}
@@ -540,7 +540,7 @@ class StandardTemplate
         @media (max-width:991.98px){.main_nav.navbar-nav a.nav-link{padding:1rem .8rem;border-bottom:1px solid #e1e1e1;font-size:14px}.main_banner{height:400px}}
         @media (max-width:767.98px){.navbar-collapse{background:#f4f4f4}.navbar-brand h1{font-size:18px;white-space:break-spaces}.banner .owl-dots{left:15px;bottom:15px}header .wrapper{display:flex}.contact_wrap .title h2,.popular_sec .title h2{font-size:26px;font-weight:600}.about_section{padding:30px 0}.popular_sec{padding-bottom:30px;padding-top:30px}}
         @media (max-width:575.98px){.main_banner{height:290px}.banner{height:300px;margin-bottom:0}.logo img{max-width:110px}.popular_sec .title{margin-top:0}}
-        @media only screen and (max-width:600px){#social-share{bottom:85px;right:20px}.img-wrapper{height:180px}.image{padding:5px}.w-box{padding:0}}
+        @media only screen and (max-width:600px){.img-wrapper{height:180px}.image{padding:5px}.w-box{padding:0}}
         @media (prefers-reduced-motion:reduce){.owl-item,.owl-dot span{animation:none}.owl-item-1{opacity:1}}
         CSS;
     }

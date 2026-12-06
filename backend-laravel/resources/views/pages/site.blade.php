@@ -35,13 +35,21 @@
     #mk-site-root .gallery_slider .swiper-pagination-bullet{background:#1a1a1a}
     {{-- A top-slider photo's caption (Helpers::slideCaption), over the bottom of the photo. --}}
     #mk-site-root .mk-track>.mk-slide{position:relative}
-    #mk-site-root .mk-slide-caption{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:3;max-width:86%;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none}
+    #mk-site-root .mk-slide-caption{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:3;max-width:86%;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none}
     @media (max-width:639px){#mk-site-root .mk-slide-caption{bottom:40px;padding:4px 12px;font-size:12.5px}}
     {{-- The Standard template's floating WhatsApp button sits bottom right,
          also on sites saved while it was on the left; its chat box opens
          above it, lined up on the right. --}}
-    #mk-site-root .floating-wpp{right:15px !important;left:auto !important}
+    #mk-site-root .floating-wpp{right:20px !important;left:auto !important;bottom:20px !important}
     #mk-site-root .floating-wpp .floating-wpp-popup{right:0;left:auto}
+    #mk-site-root #mkd-wpp:checked ~ .floating-wpp-popup{bottom:66px !important}
+    {{-- The share button and the WhatsApp button: the same size, one above
+         the other on the same line, with a gap between. --}}
+    #mk-site-root .floating-wpp .floating-wpp-button{width:56px !important;height:56px !important}
+    #mk-site-root #social-share{right:20px !important;bottom:90px !important}
+    #mk-site-root #social-share .btn-share{width:56px !important;height:56px !important;margin-top:14px !important}
+    #mk-site-root #social-share .btn-share svg{width:26px !important;height:26px !important}
+    #mk-site-root .floating-wpp .floating-wpp-button svg{width:28px !important;height:28px !important}
     {{-- The About us text's font and size (Helpers::aboutTextCss). --}}
     {!! $site['aboutText']['css'] ?? '' !!}
     {{-- Phones show three photos at a time (resources/js/pages/site.js), so
@@ -63,6 +71,30 @@
 
 @section('content')
   <div class="mk-site-page">
+    {{-- The owner's bar: only for someone logged in who manages this
+         business, never for visitors. It scrolls away with the page so the
+         site's own sticky menu keeps the top. --}}
+    @if ($manager ?? null)
+      @php
+          $manageUrl = \App\Support\SiteUrl::markkito('/dashboard/businesses/'.$site['business']['id']);
+      @endphp
+      <div class="mk-owner-bar bg-ink-900 text-white" data-owner-bar>
+        <div class="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 text-xs sm:gap-3 sm:px-4 sm:text-sm">
+          <a href="{{ $manageUrl }}" class="flex min-w-0 items-center gap-1.5 font-semibold">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-brand-600"><x-icon name="building-2" :size="14" /></span>
+            <span class="truncate"><span class="hidden sm:inline">Your website · </span>{{ $site['business']['name'] }}</span>
+          </a>
+          <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <a href="{{ $manageUrl }}?section=Website" class="flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 font-semibold hover:bg-white/20"><x-icon name="pencil" :size="13" /> <span>Edit<span class="hidden sm:inline"> website</span></span></a>
+            <a href="{{ $manageUrl }}" class="flex items-center gap-1 rounded-md bg-brand-600 px-2.5 py-1.5 font-semibold hover:bg-brand-700"><x-icon name="layout-grid" :size="13" /> <span>Dashboard</span></a>
+            <form method="POST" action="{{ \App\Support\SiteUrl::markkito('/logout') }}" class="contents">
+              @csrf
+              <button class="flex items-center gap-1 rounded-md px-2 py-1.5 font-semibold text-white/80 hover:bg-white/10 hover:text-white" title="Log out"><x-icon name="log-out" :size="13" /><span class="hidden sm:inline">Log out</span></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    @endif
     {{-- Builder markup, sanitized (scripts and handlers stripped) on save. --}}
     <div id="mk-site-root" data-business-id="{{ $site['business']['id'] }}">{!! $site['html'] !!}</div>
 

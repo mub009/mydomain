@@ -399,4 +399,29 @@ class SiteBuilderTest extends TestCase
         $stranger = $this->user(['role' => 'BUSINESS_OWNER']);
         $this->putJson($url, ['font' => 'lora', 'size' => null], ['Authorization' => "Bearer {$this->token($stranger)}"])->assertStatus(403);
     }
+
+    public function test_the_owner_sees_a_bar_on_top_of_their_own_website(): void
+    {
+        $owner = $this->user(['role' => 'BUSINESS_OWNER']);
+        $business = $this->business($owner);
+        $page = "/site/{$business->slug}";
+
+        // Visitors: no bar.
+        $this->get($page)->assertOk()->assertDontSee('data-owner-bar', false);
+
+        // Another business's owner: no bar either.
+        $stranger = $this->user(['role' => 'BUSINESS_OWNER']);
+        $this->withSession(['auth_user_id' => $stranger->id])->get($page)->assertOk()->assertDontSee('data-owner-bar', false);
+
+        // The owner: the bar, with their dashboard, and never shared-cached.
+        $response = $this->withSession(['auth_user_id' => $owner->id])->get($page)->assertOk();
+        $response->assertSee('data-owner-bar', false);
+        $response->assertSee("/dashboard/businesses/{$business->id}?section=Website", false);
+        $response->assertSee('/logout" class="contents"', false);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+
+        // An admin too.
+        $admin = $this->user(['role' => 'ADMIN']);
+        $this->withSession(['auth_user_id' => $admin->id])->get($page)->assertOk()->assertSee('data-owner-bar', false);
+    }
 }
