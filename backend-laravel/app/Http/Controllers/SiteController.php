@@ -195,12 +195,40 @@ class SiteController extends Controller
             $images = collect($images)->map(fn ($img) => is_array($img) ? ['url' => $img['url'] ?? '', 'caption' => $img['caption'] ?? ''] : ['url' => $img, 'caption' => ''])->all();
         }
 
-        $out = ['images' => $images, 'max' => $set['max']];
+        $out = ['images' => $images, 'max' => $set['max'], 'settings' => self::movement(BusinessSite::where('businessId', $id)->first(), $kind === 'slider' ? 'hero' : 'gallery')];
         if ($kind === 'gallery') {
             $out['title'] = BusinessSite::where('businessId', $id)->value('galleryTitle') ?: \App\Support\SiteBuilder\Helpers::GALLERY_TITLE;
         }
 
         return ApiResponse::ok($out);
+    }
+
+    // How one slider moves: {auto, seconds}; the top slider's seconds are
+    // null while it keeps its template's own pace.
+    private static function movement(?BusinessSite $site, string $kind): array
+    {
+        $s = \App\Support\SiteBuilder\Helpers::sliderSettings($site);
+
+        return ['auto' => $s["{$kind}Auto"], 'seconds' => $s["{$kind}Seconds"]];
+    }
+
+    // Whether a slider moves by itself, and how many seconds each photo shows.
+    public function updateSliderSettings(Request $request, string $id, string $kind)
+    {
+        $actor = $request->attributes->get('auth');
+        $this->ownedBusiness($actor, $id);
+        $data = $request->validate([
+            'auto' => ['required', 'boolean'],
+            'seconds' => ['present', 'nullable', 'integer', 'min:2', 'max:15'],
+        ]);
+        $key = $kind === 'slider' ? 'hero' : 'gallery';
+        $site = BusinessSite::firstOrCreate(['businessId' => $id], ['templateId' => TemplateRegistry::DEFAULT_TEMPLATE_ID]);
+        $settings = (array) ($site->sliderSettings ?? []);
+        $settings["{$key}Auto"] = (bool) $data['auto'];
+        $settings["{$key}Seconds"] = $data['seconds'];
+        $site->update(['sliderSettings' => $settings]);
+
+        return ApiResponse::ok(self::movement($site->fresh(), $key));
     }
 
     // The gallery section's name on the website ("Our Gallery" by default).

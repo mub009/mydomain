@@ -109,7 +109,7 @@
       @case('Services') @include('pages.dashboard.sections.photos') @break
       @case('Slider') @include('pages.dashboard.sections.image-set', [
           'title' => 'Slider photos',
-          'blurb' => 'These photos slide across the banner at the top of your website, in this order.',
+          'blurb' => 'These photos slide across the banner at the top of your website, in this order: the first photo you upload shows first, and new ones go to the end. Use the arrows to change the order.',
           'empty' => 'No slider photos yet. Upload some below — they only appear in the slider.',
           'hint' => 'Wide photos look best.',
       ]) @break

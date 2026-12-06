@@ -120,7 +120,7 @@ class StandardTemplate
         // matching the other templates, which hide the same links when empty.
         $navServices = $servicesSection === '' ? '' : '<li class="nav-item"><a class="nav-link" href="#services">Services</a></li>';
 
-        $galleryItems = Helpers::gallerySlider(collect($ctx['gallery']));
+        $galleryItems = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
         $gallerySection = $galleryItems === '' ? '' : <<<HTML
             <div class="popular_sec our_gallery" id="gallery">
                 <div class="container">
@@ -346,8 +346,14 @@ class StandardTemplate
             return ['html' => $items, 'css' => '.owl-item{opacity:1;animation:none}'];
         }
 
+        // Set not to move by itself: it stays on the first photo.
+        if (! ($ctx['heroAuto'] ?? true)) {
+            return ['html' => $items, 'css' => '.owl-item{opacity:0;animation:none}.owl-item-1{opacity:1}'];
+        }
         $dots = $slides->map(fn ($_, $i) => '<span class="owl-dot owl-dot-'.($i + 1).'"><span></span></span>')->implode('');
-        $duration = $count * 3;
+        // Each photo shows for heroSeconds (3 unless the business changed it).
+        $seconds = $ctx['heroSeconds'] ?? 3;
+        $duration = $count * $seconds;
         $visible = number_format(100 / $count, 3, '.', '');
         $fade = number_format(min(8, 100 / $count / 3), 3, '.', '');
         $css = "@keyframes mkd-fade{0%{opacity:0}{$fade}%{opacity:1}{$visible}%{opacity:1}".number_format($visible + $fade, 3, '.', '')."%{opacity:0}100%{opacity:0}}
@@ -358,7 +364,7 @@ class StandardTemplate
 .main_banner:hover .owl-item,.main_banner:hover .owl-dot span{animation-play-state:paused}";
         for ($i = 0; $i < $count; $i++) {
             $n = $i + 1;
-            $delay = $i * 3;
+            $delay = $i * $seconds;
             $css .= "\n.owl-item-{$n},.owl-dot-{$n} span{animation-delay:{$delay}s}";
         }
 

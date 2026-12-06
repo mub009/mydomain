@@ -91,7 +91,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-rQNK71Bx.css",
+    "file": "assets/app-CnOJMj6p.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -278,7 +278,7 @@
     ]
   },
   "resources/js/pages/manage.js": {
-    "file": "assets/manage-D159BA0d.js",
+    "file": "assets/manage-BOzb8r7E.js",
     "name": "manage",
     "src": "resources/js/pages/manage.js",
     "isEntry": true,
@@ -355,7 +355,7 @@
     ]
   },
   "resources/js/pages/site.js": {
-    "file": "assets/site-7j6HBDwu.js",
+    "file": "assets/site-CDHHZzQG.js",
     "name": "site",
     "src": "resources/js/pages/site.js",
     "isEntry": true,

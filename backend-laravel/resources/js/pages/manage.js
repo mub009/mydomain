@@ -307,12 +307,48 @@ if (imageSet) {
       save("Order saved.");
     }),
   );
+  // Replace: a new photo in the same place; a gallery photo keeps its caption.
+  $$("[data-image-replace]").forEach((input) =>
+    input.addEventListener("change", async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const i = Number(input.dataset.imageReplace);
+      const label = input.closest("label");
+      label.classList.add("pointer-events-none", "opacity-60");
+      $("span", label).textContent = "Uploading…";
+      try {
+        const url = await uploadImage(file, `site-${kind}`);
+        images[i] = kind === "gallery" ? { url, caption: images[i]?.caption ?? "" } : url;
+        await save(`Photo ${i + 1} replaced.`);
+      } catch (err) {
+        showError(errorBox, `${file.name}: ${errorMessage(err)}`);
+        label.classList.remove("pointer-events-none", "opacity-60");
+        $("span", label).textContent = "Replace";
+      }
+    }),
+  );
   $$("[data-image-remove]").forEach((button) =>
     button.addEventListener("click", () => {
       images.splice(Number(button.dataset.imageRemove), 1);
       save(`Photo removed from ${where}.`);
     }),
   );
+  // Whether the slider moves by itself, and how long each photo shows.
+  const moveForm = $("[data-slider-settings]");
+  moveForm?.elements.auto.addEventListener("change", () => (moveForm.elements.seconds.disabled = !moveForm.elements.auto.checked));
+  moveForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const seconds = moveForm.elements.seconds.value;
+    try {
+      const { data } = await busy($("[data-save]", moveForm), "Saving…", () =>
+        api.put(`${base}/site/${kind}/settings`, { auto: moveForm.elements.auto.checked, seconds: seconds ? Number(seconds) : null }),
+      );
+      const pace = data.seconds ? `, ${data.seconds} seconds a photo` : "";
+      reloadWithFlash(data.auto ? `Saved: ${where} moves by itself${pace}.` : `Saved: ${where} stays still until a visitor moves it.`);
+    } catch (err) {
+      fail(err);
+    }
+  });
   $("[data-gallery-title-form]")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget;

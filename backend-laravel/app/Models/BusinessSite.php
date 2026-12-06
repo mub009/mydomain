@@ -17,7 +17,7 @@ class BusinessSite extends Model
     protected $table = 'business_sites';
 
     protected $fillable = [
-        'businessId', 'siteType', 'templateId', 'projectData', 'html', 'css', 'sliderImages', 'galleryImages', 'galleryTitle',
+        'businessId', 'siteType', 'templateId', 'projectData', 'html', 'css', 'sliderImages', 'galleryImages', 'galleryTitle', 'sliderSettings',
         'isPublished', 'publishedAt', 'deliveryFeeCents', 'freeDeliveryAboveCents', 'acceptsOnlinePayment',
     ];
 
@@ -27,6 +27,7 @@ class BusinessSite extends Model
             'projectData' => 'array',
             'sliderImages' => 'array',
             'galleryImages' => 'array',
+            'sliderSettings' => 'array',
             'isPublished' => 'boolean',
             'publishedAt' => 'datetime',
             'deliveryFeeCents' => 'integer',

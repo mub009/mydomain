@@ -35,7 +35,7 @@ class ClassicTemplate
         $mail = Icons::MAIL;
         $instagram = Icons::INSTAGRAM;
 
-        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']));
+        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
 
         $servicesHtml = collect($ctx['services'])->map(function ($s) {
             $desc = $s['description'] ? "<p>{$s['description']}</p>" : '';

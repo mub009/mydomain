@@ -39,7 +39,7 @@ class VibrantTemplate
         $instagram = Icons::INSTAGRAM;
         $star = Icons::STAR;
 
-        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']));
+        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
 
         $servicesHtml = collect($ctx['services'])->map(function ($s) use ($ctx) {
             $desc = $s['description'] ? "<p>{$s['description']}</p>" : '';

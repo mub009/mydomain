@@ -8,8 +8,33 @@
     $images = $imageSet['images'] ?? [];
     $max = $imageSet['max'] ?? 8;
     $setData = ['kind' => $kind, 'images' => $images, 'max' => $max];
+    // How this slider moves on the website (auto on, and its pace).
+    $move = $imageSet['settings'] ?? ['auto' => true, 'seconds' => $kind === 'gallery' ? 3 : null];
+    $secondsChoices = [2, 3, 4, 5, 6, 8, 10, 15];
 @endphp
 <div class="space-y-4">
+  <form class="card p-5" data-slider-settings>
+    <p class="font-bold text-ink-900 flex items-center gap-1.5"><x-icon name="play" :size="16" class="text-brand-600" /> {{ $kind === 'gallery' ? 'Gallery movement' : 'Slider movement' }}</p>
+    <p class="mt-0.5 mb-3 text-xs text-ink-500">{{ $kind === 'gallery' ? 'The gallery photos move along by themselves. Visitors can still swipe them.' : 'The photos at the top of your website change by themselves.' }} It pauses while someone points at it.</p>
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="flex items-center gap-2 text-sm font-semibold text-ink-800">
+        <input type="checkbox" name="auto" class="h-4 w-4 rounded border-gray-300 text-brand-600" @checked($move['auto']) />
+        Move automatically
+      </label>
+      <label class="text-xs font-semibold text-ink-700">
+        <span class="mb-1 block">Each photo shows for</span>
+        <select name="seconds" class="input py-2 text-sm" @disabled(! $move['auto'])>
+          @if ($kind !== 'gallery')
+            <option value="" @selected($move['seconds'] === null)>Usual speed</option>
+          @endif
+          @foreach ($secondsChoices as $s)
+            <option value="{{ $s }}" @selected($move['seconds'] === $s)>{{ $s }} seconds</option>
+          @endforeach
+        </select>
+      </label>
+      <button class="btn-primary px-4 py-2" data-save>Save</button>
+    </div>
+  </form>
   @if ($kind === 'gallery')
     {{-- The section's name on the website: "Our Gallery" unless renamed. --}}
     <form class="card p-5" data-gallery-title-form>
@@ -44,9 +69,16 @@
               {{-- Shown under the photo on your website, once set. --}}
               <input type="text" value="{{ $caption }}" maxlength="200" placeholder="Add a caption (optional)" data-image-caption="{{ $i }}" class="w-full border-t border-gray-200 bg-white px-2.5 py-1.5 text-xs text-ink-700 placeholder:text-ink-400 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-brand-500" />
             @endif
-            <button type="button" data-image-remove="{{ $i }}" class="flex w-full items-center justify-center gap-1.5 border-t border-gray-200 bg-white py-2 text-xs font-semibold text-red-600 hover:bg-red-50">
-              <x-icon name="trash-2" :size="13" /> Remove
-            </button>
+            {{-- Replace swaps in a new photo at the same place (and keeps its caption). --}}
+            <div class="grid grid-cols-2 divide-x divide-gray-200 border-t border-gray-200">
+              <label class="flex cursor-pointer items-center justify-center gap-1.5 bg-white py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50" data-image-replace-label="{{ $i }}">
+                <x-icon name="pencil" :size="13" /> <span>Replace</span>
+                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" data-image-replace="{{ $i }}" />
+              </label>
+              <button type="button" data-image-remove="{{ $i }}" class="flex items-center justify-center gap-1.5 bg-white py-2 text-xs font-semibold text-red-600 hover:bg-red-50">
+                <x-icon name="trash-2" :size="13" /> Remove
+              </button>
+            </div>
           </div>
         @endforeach
       </div>

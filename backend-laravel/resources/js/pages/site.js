@@ -1,5 +1,5 @@
 import Swiper from "swiper";
-import { Pagination } from "swiper/modules";
+import { Autoplay, Pagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
 import GLightbox from "glightbox";
@@ -17,9 +17,13 @@ const businessId = root?.dataset.businessId;
 // stripped from it once a business saves anything in the builder.
 root?.querySelectorAll(".gallery_slider").forEach((el) => {
   const slides = el.querySelectorAll(".swiper-slide").length;
-  // Phones: three photos at a time; wider screens: as many as fit.
+  // Phones: three photos at a time; wider screens: as many as fit. It moves
+  // along by itself every data-autoplay ms (set in the Our Gallery section),
+  // pausing while pointed at, and carries on after a swipe.
+  const delay = Number(el.dataset.autoplay) || 0;
   new Swiper(el, {
-    modules: [Pagination],
+    modules: [Autoplay, Pagination],
+    autoplay: delay > 0 ? { delay, pauseOnMouseEnter: true, disableOnInteraction: false } : false,
     slidesPerView: 3,
     spaceBetween: 6,
     breakpoints: { 640: { slidesPerView: "auto", spaceBetween: 10 } },

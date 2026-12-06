@@ -193,6 +193,7 @@ Route::prefix('businesses')->group(function () {
         Route::get('/{id}/site/templates/{templateId}', [SiteController::class, 'previewTemplate']);
         // The website's own photo sets (hero slider, "Our Gallery").
         Route::put('/{id}/site/gallery/title', [SiteController::class, 'updateGalleryTitle']);
+        Route::put('/{id}/site/{kind}/settings', [SiteController::class, 'updateSliderSettings'])->whereIn('kind', ['slider', 'gallery']);
         Route::get('/{id}/site/{kind}', [SiteController::class, 'images'])->whereIn('kind', ['slider', 'gallery']);
         Route::put('/{id}/site/{kind}', [SiteController::class, 'updateImages'])->whereIn('kind', ['slider', 'gallery']);
         Route::patch('/{id}/site/type', [SiteController::class, 'updateType']);

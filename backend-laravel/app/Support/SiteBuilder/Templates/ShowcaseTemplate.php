@@ -56,7 +56,7 @@ class ShowcaseTemplate
         })->implode('');
 
         $navServices = ($tilesHtml || $pricesHtml) ? '<a href="#services">Services</a>' : '';
-        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']));
+        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
         $navGallery = $galleryHtml ? '<a href="#gallery">'.$ctx['galleryNav'].'</a>' : '';
         $gallerySection = $galleryHtml ? <<<HTML
             <section class="mk-section" id="gallery">
@@ -280,6 +280,14 @@ class ShowcaseTemplate
             ? collect($slides)->map(fn ($s) => "<div class=\"mk-slide\"><img src=\"{$s['url']}\" alt=\"{$ctx['name']}\"/></div>")->implode('')
             : '<div class="mk-slide mk-slide-empty"></div>';
 
+        // Set not to move by itself: it stays on the first photo.
+        if ($count > 1 && ! ($ctx['heroAuto'] ?? true)) {
+            $first = "<div class=\"mk-slide\"><img src=\"{$slides[0]['url']}\" alt=\"{$ctx['name']}\"/></div>";
+
+            return ['html' => "<div class=\"mk-slides\">{$first}</div>{$caption}", 'css' => '.mk-slide,.mk-arrows,.mk-dot{animation:none}.mk-slide:first-child{opacity:1}'];
+        }
+        // Each photo shows for heroSeconds (5 unless the business changed it).
+        $seconds = $ctx['heroSeconds'] ?? 5;
         if ($count <= 1) {
             // Spelled out so it also switches off a longer slider's saved animation.
             return ['html' => "<div class=\"mk-slides\">{$slidesHtml}</div>{$caption}", 'css' => '.mk-slide,.mk-arrows,.mk-dot{animation:none}'];
@@ -295,7 +303,7 @@ class ShowcaseTemplate
         for ($i = 1; $i <= $count; $i++) {
             $prev = ($i + $count - 2) % $count + 1;
             $next = $i % $count + 1;
-            $delay = ($i - 1) * 5;
+            $delay = ($i - 1) * $seconds;
             $radios .= "<input type=\"radio\" name=\"mk-hero\" id=\"mk-hero-{$i}\" class=\"mk-hero-radio\" aria-label=\"Show photo {$i}\"/>";
             $arrows .= "<div class=\"mk-arrows\"><label for=\"mk-hero-{$prev}\" aria-label=\"Previous photo\">{$prevIcon}</label><label for=\"mk-hero-{$next}\" aria-label=\"Next photo\">{$nextIcon}</label></div>";
             $dots .= "<label class=\"mk-dot\" for=\"mk-hero-{$i}\" aria-label=\"Show photo {$i}\"></label>";
@@ -305,11 +313,11 @@ class ShowcaseTemplate
                 ."#mk-hero-{$i}:checked~.mk-dots .mk-dot:nth-child({$i}){background:#fff}";
         }
 
-        // Each photo holds for 5s, the first second of which is its fade-in.
-        $duration = $count * 5;
+        // Each photo holds for $seconds, the first second of which is its fade-in.
+        $duration = $count * $seconds;
         $hold = number_format(100 / $count, 3, '.', '');
-        $fadeIn = number_format(20 / $count, 3, '.', '');
-        $fadeOut = number_format(120 / $count, 3, '.', '');
+        $fadeIn = number_format(100 / $count / $seconds, 3, '.', '');
+        $fadeOut = number_format(100 / $count + 100 / $count / $seconds, 3, '.', '');
         $off = number_format(100 / $count + 0.01, 3, '.', '');
 
         $css = ".mk-slide,.mk-arrows,.mk-dot{animation-duration:{$duration}s;animation-iteration-count:infinite}

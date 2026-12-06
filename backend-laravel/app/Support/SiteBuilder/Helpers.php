@@ -152,6 +152,9 @@ class Helpers
             // The gallery section's heading — the business can rename it;
             // the menu link says "Gallery" unless it's been renamed.
             'galleryTitle' => self::escapeHtml(self::galleryTitle($business)),
+            // How the two sliders move (set from the Slider and Our Gallery
+            // sections): heroSeconds null means the template's own pace.
+            ...self::sliderContext($business),
             'galleryNav' => self::escapeHtml(self::galleryTitle($business) === self::GALLERY_TITLE ? 'Gallery' : self::galleryTitle($business)),
             'services' => $business->services->map(fn ($s) => [
                 'name' => self::escapeHtml($s->name),
@@ -169,6 +172,35 @@ class Helpers
     private const GALLERY_PLACEHOLDERS = 4;
 
     public const GALLERY_TITLE = 'Our Gallery';
+
+    // The gallery moves on by itself every 3 seconds unless told otherwise.
+    public const GALLERY_SECONDS = 3;
+
+    /** The sliders' settings with their defaults filled in. */
+    public static function sliderSettings(?\App\Models\BusinessSite $site): array
+    {
+        $s = (array) ($site?->sliderSettings ?? []);
+        $seconds = fn ($v) => is_numeric($v) ? max(2, min(15, (int) $v)) : null;
+
+        return [
+            'heroAuto' => (bool) ($s['heroAuto'] ?? true),
+            'heroSeconds' => $seconds($s['heroSeconds'] ?? null),
+            'galleryAuto' => (bool) ($s['galleryAuto'] ?? true),
+            'gallerySeconds' => $seconds($s['gallerySeconds'] ?? null) ?? self::GALLERY_SECONDS,
+        ];
+    }
+
+    private static function sliderContext(Business $business): array
+    {
+        $s = self::sliderSettings($business->site);
+
+        return [
+            'heroAuto' => $s['heroAuto'],
+            'heroSeconds' => $s['heroSeconds'],
+            // Milliseconds between gallery moves; 0 when it stays still.
+            'galleryAutoplay' => $s['galleryAuto'] ? $s['gallerySeconds'] * 1000 : 0,
+        ];
+    }
 
     public static function galleryTitle(Business $business): string
     {
@@ -209,7 +241,7 @@ class Helpers
      * published page since that JS ships separately from the stored HTML
      * that the sanitizer strips <script> tags from.
      */
-    public static function gallerySlider(\Illuminate\Support\Collection $images): string
+    public static function gallerySlider(\Illuminate\Support\Collection $images, int $autoplayMs = 0): string
     {
         if ($images->isEmpty()) {
             return '';
@@ -220,7 +252,10 @@ class Helpers
             return "<div class=\"swiper-slide\"><a href=\"{$g['url']}\" class=\"glightbox2\" data-gallery=\"gallery2\"><img src=\"{$g['url']}\" alt=\"{$g['alt']}\" loading=\"lazy\"/></a>{$caption}</div>";
         })->implode('');
 
-        return "<div class=\"swiper gallery_slider\"><div class=\"swiper-wrapper\">{$slides}</div><div class=\"swiper-pagination\"></div></div>";
+        // site.js moves it on by itself every data-autoplay milliseconds.
+        $autoplay = $autoplayMs > 0 ? " data-autoplay=\"{$autoplayMs}\"" : '';
+
+        return "<div class=\"swiper gallery_slider\"{$autoplay}><div class=\"swiper-wrapper\">{$slides}</div><div class=\"swiper-pagination\"></div></div>";
     }
 
     /**
@@ -243,6 +278,15 @@ class Helpers
                 'css' => '.mk-track{display:flex;width:100%;height:100%;animation:none;transform:none}.mk-slide{width:100%;height:100%}',
             ];
         }
+        $trackWidth = $count * 100;
+        $stepFmt = number_format(100 / $count, 4, '.', '');
+        // Set not to move by itself: it stays on the first photo.
+        if (! ($ctx['heroAuto'] ?? true)) {
+            return [
+                'html' => $slidesHtml,
+                'css' => ".mk-track{display:flex;width:{$trackWidth}%;height:100%;animation:none;transform:none}.mk-slide{width:{$stepFmt}%;height:100%}",
+            ];
+        }
 
         $step = 100 / $count;
         $stops = collect($slides)->map(function ($_, $i) use ($step) {
@@ -253,9 +297,8 @@ class Helpers
             return "{$from}%,{$to}%{transform:translateX({$shift}%)}";
         })->implode('');
 
-        $stepFmt = number_format($step, 4, '.', '');
-        $trackWidth = $count * 100;
-        $duration = $count * 5;
+        // Each photo shows for heroSeconds (5 unless the business changed it).
+        $duration = $count * ($ctx['heroSeconds'] ?? 5);
 
         return [
             'html' => $slidesHtml,

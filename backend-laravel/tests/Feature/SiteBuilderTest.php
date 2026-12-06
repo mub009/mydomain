@@ -230,6 +230,32 @@ class SiteBuilderTest extends TestCase
         $this->assertNull(BusinessSite::where('businessId', $business->id)->value('galleryTitle'));
         $this->putJson("{$gallery}/title", ['title' => str_repeat('x', 61)], $auth)->assertStatus(400);
 
+        // Both sliders move by themselves until told otherwise, at a pace the business picks.
+        $slider = "/api/v1/businesses/{$business->id}/site/slider";
+        $this->putJson($slider, ['images' => ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg']], $auth)->assertOk();
+        $this->getJson($slider, $auth)->assertJsonPath('data.settings', ['auto' => true, 'seconds' => null]);
+        $this->getJson($gallery, $auth)->assertJsonPath('data.settings', ['auto' => true, 'seconds' => 3]);
+        $preview = fn ($id) => $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data');
+        $this->assertStringContainsString('data-autoplay="3000"', $preview('standard')['html']);
+        $this->assertStringContainsString('animation-duration:6s', $preview('standard')['css']); // 2 photos x 3s
+        $this->assertStringContainsString('mk-slideshow 10s', $preview('classic')['css']);        // 2 photos x 5s
+
+        $this->putJson("{$slider}/settings", ['auto' => true, 'seconds' => 7], $auth)->assertOk()->assertJsonPath('data', ['auto' => true, 'seconds' => 7]);
+        $this->putJson("{$gallery}/settings", ['auto' => true, 'seconds' => 5], $auth)->assertOk();
+        $this->assertStringContainsString('data-autoplay="5000"', $preview('standard')['html']);
+        $this->assertStringContainsString('animation-duration:14s', $preview('standard')['css']);
+        $this->assertStringContainsString('mk-slideshow 14s', $preview('classic')['css']);
+        $this->assertStringContainsString('animation-duration:14s', $preview('showcase')['css']);
+
+        // Switched off: the top slider stays on its first photo, the gallery stays still.
+        $this->putJson("{$slider}/settings", ['auto' => false, 'seconds' => null], $auth)->assertOk();
+        $this->putJson("{$gallery}/settings", ['auto' => false, 'seconds' => 5], $auth)->assertOk();
+        $this->assertStringNotContainsString('data-autoplay', $preview('standard')['html']);
+        $this->assertStringContainsString('.owl-item-1{opacity:1}', $preview('standard')['css']);
+        $this->assertStringNotContainsString('mk-slideshow', $preview('classic')['css']);
+        $this->getJson($slider, $auth)->assertJsonPath('data.settings', ['auto' => false, 'seconds' => null]);
+        $this->putJson("{$slider}/settings", ['auto' => true, 'seconds' => 1], $auth)->assertStatus(400);
+
         $stranger = $this->user(['role' => 'BUSINESS_OWNER']);
         $this->putJson($url, ['images' => $picked], ['Authorization' => "Bearer {$this->token($stranger)}"])->assertStatus(403);
     }
