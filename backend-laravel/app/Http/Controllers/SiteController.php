@@ -207,7 +207,12 @@ class SiteController extends Controller
     {
         $s = \App\Support\SiteBuilder\Helpers::sliderSettings($site);
 
-        return ['auto' => $s["{$kind}Auto"], 'seconds' => $s["{$kind}Seconds"]];
+        $out = ['auto' => $s["{$kind}Auto"], 'seconds' => $s["{$kind}Seconds"]];
+        if ($kind === 'gallery') {
+            $out['perView'] = $s['galleryPerView'];
+        }
+
+        return $out;
     }
 
     // Whether a slider moves by itself, and how many seconds each photo shows.
@@ -218,12 +223,17 @@ class SiteController extends Controller
         $data = $request->validate([
             'auto' => ['required', 'boolean'],
             'seconds' => ['present', 'nullable', 'integer', 'min:2', 'max:15'],
+            // The gallery only: photos a phone shows at a time.
+            'perView' => ['sometimes', 'integer', 'in:1,2,3,4'],
         ]);
         $key = $kind === 'slider' ? 'hero' : 'gallery';
         $site = BusinessSite::firstOrCreate(['businessId' => $id], ['templateId' => TemplateRegistry::DEFAULT_TEMPLATE_ID]);
         $settings = (array) ($site->sliderSettings ?? []);
         $settings["{$key}Auto"] = (bool) $data['auto'];
         $settings["{$key}Seconds"] = $data['seconds'];
+        if ($key === 'gallery' && isset($data['perView'])) {
+            $settings['galleryPerView'] = (int) $data['perView'];
+        }
         $site->update(['sliderSettings' => $settings]);
 
         return ApiResponse::ok(self::movement($site->fresh(), $key));

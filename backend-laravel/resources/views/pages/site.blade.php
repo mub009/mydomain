@@ -40,6 +40,11 @@
       #mk-site-root .gallery_slider .swiper-slide{width:auto;border-width:2px;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
       #mk-site-root .gallery_slider .swiper-slide img{aspect-ratio:1/1}
       #mk-site-root .gallery_slider .mk-gallery-caption{padding:4px 3px;font-size:10.5px;line-height:1.25}
+      {{-- Fewer photos at a time (data-per-view): bigger frame and caption. --}}
+      #mk-site-root .gallery_slider.per-view-1 .swiper-slide img{aspect-ratio:4/3}
+      #mk-site-root .gallery_slider.per-view-1 .mk-gallery-caption{padding:8px 10px;font-size:14px}
+      #mk-site-root .gallery_slider.per-view-2 .mk-gallery-caption{padding:6px 6px;font-size:12.5px}
+      #mk-site-root .gallery_slider.per-view-1 .swiper-slide,#mk-site-root .gallery_slider.per-view-2 .swiper-slide{border-width:3px;border-radius:8px}
     }
     {!! str_ireplace('</style', '<\/style', $site['css']) !!}
   </style>

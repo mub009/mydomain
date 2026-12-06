@@ -40,7 +40,7 @@ class FreshTemplate
         $instagram = Icons::INSTAGRAM;
         $star = Icons::STAR;
 
-        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
+        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay'], $ctx['galleryPerView']);
 
         $servicesHtml = collect($ctx['services'])->values()->map(function ($s, $i) {
             $num = str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT);

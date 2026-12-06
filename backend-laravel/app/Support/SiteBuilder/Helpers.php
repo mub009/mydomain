@@ -180,6 +180,9 @@ class Helpers
     // The gallery moves on by itself every 3 seconds unless told otherwise.
     public const GALLERY_SECONDS = 3;
 
+    // A phone shows three gallery photos at a time unless told otherwise.
+    public const GALLERY_PER_VIEW = 3;
+
     /** The sliders' settings with their defaults filled in. */
     public static function sliderSettings(?\App\Models\BusinessSite $site): array
     {
@@ -191,6 +194,8 @@ class Helpers
             'heroSeconds' => $seconds($s['heroSeconds'] ?? null),
             'galleryAuto' => (bool) ($s['galleryAuto'] ?? true),
             'gallerySeconds' => $seconds($s['gallerySeconds'] ?? null) ?? self::GALLERY_SECONDS,
+            // How many gallery photos a phone shows at a time: 1 to 4.
+            'galleryPerView' => in_array((int) ($s['galleryPerView'] ?? 0), [1, 2, 3, 4], true) ? (int) $s['galleryPerView'] : self::GALLERY_PER_VIEW,
         ];
     }
 
@@ -203,6 +208,7 @@ class Helpers
             'heroSeconds' => $s['heroSeconds'],
             // Milliseconds between gallery moves; 0 when it stays still.
             'galleryAutoplay' => $s['galleryAuto'] ? $s['gallerySeconds'] * 1000 : 0,
+            'galleryPerView' => $s['galleryPerView'],
         ];
     }
 
@@ -245,7 +251,7 @@ class Helpers
      * published page since that JS ships separately from the stored HTML
      * that the sanitizer strips <script> tags from.
      */
-    public static function gallerySlider(\Illuminate\Support\Collection $images, int $autoplayMs = 0): string
+    public static function gallerySlider(\Illuminate\Support\Collection $images, int $autoplayMs = 0, int $perView = self::GALLERY_PER_VIEW): string
     {
         if ($images->isEmpty()) {
             return '';
@@ -259,7 +265,8 @@ class Helpers
         // site.js moves it on by itself every data-autoplay milliseconds.
         $autoplay = $autoplayMs > 0 ? " data-autoplay=\"{$autoplayMs}\"" : '';
 
-        return "<div class=\"swiper gallery_slider\"{$autoplay}><div class=\"swiper-wrapper\">{$slides}</div><div class=\"swiper-pagination\"></div></div>";
+        // data-per-view: how many photos a phone shows at a time.
+        return "<div class=\"swiper gallery_slider per-view-{$perView}\" data-per-view=\"{$perView}\"{$autoplay}><div class=\"swiper-wrapper\">{$slides}</div><div class=\"swiper-pagination\"></div></div>";
     }
 
     /**

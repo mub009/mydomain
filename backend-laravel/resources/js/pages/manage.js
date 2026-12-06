@@ -447,9 +447,13 @@ if (imageSet) {
     const seconds = moveForm.elements.seconds.value;
     try {
       const { data } = await busy($("[data-save]", moveForm), "Saving…", () =>
-        api.put(`${base}/site/${kind}/settings`, { auto: moveForm.elements.auto.checked, seconds: seconds ? Number(seconds) : null }),
+        api.put(`${base}/site/${kind}/settings`, {
+          auto: moveForm.elements.auto.checked,
+          seconds: seconds ? Number(seconds) : null,
+          ...(moveForm.elements.perView ? { perView: Number(moveForm.elements.perView.value) } : {}),
+        }),
       );
-      const pace = data.seconds ? `, ${data.seconds} seconds a photo` : "";
+      const pace = (data.seconds ? `, ${data.seconds} seconds a photo` : "") + (data.perView ? `, ${data.perView} at a time on phones` : "");
       reloadWithFlash(data.auto ? `Saved: ${where} moves by itself${pace}.` : `Saved: ${where} stays still until a visitor moves it.`);
     } catch (err) {
       fail(err);

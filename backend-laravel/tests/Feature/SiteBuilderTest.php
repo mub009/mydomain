@@ -249,7 +249,7 @@ class SiteBuilderTest extends TestCase
         $slider = "/api/v1/businesses/{$business->id}/site/slider";
         $this->putJson($slider, ['images' => ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg']], $auth)->assertOk();
         $this->getJson($slider, $auth)->assertJsonPath('data.settings', ['auto' => true, 'seconds' => null]);
-        $this->getJson($gallery, $auth)->assertJsonPath('data.settings', ['auto' => true, 'seconds' => 3]);
+        $this->getJson($gallery, $auth)->assertJsonPath('data.settings', ['auto' => true, 'seconds' => 3, 'perView' => 3]);
         $preview = fn ($id) => $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data');
         $this->assertStringContainsString('data-autoplay="3000"', $preview('standard')['html']);
         $this->assertStringContainsString('animation-duration:6s', $preview('standard')['css']); // 2 photos x 3s
@@ -257,6 +257,15 @@ class SiteBuilderTest extends TestCase
 
         $this->putJson("{$slider}/settings", ['auto' => true, 'seconds' => 7], $auth)->assertOk()->assertJsonPath('data', ['auto' => true, 'seconds' => 7]);
         $this->putJson("{$gallery}/settings", ['auto' => true, 'seconds' => 5], $auth)->assertOk();
+        $this->assertStringContainsString('data-per-view="3"', $preview('standard')['html']);
+        // Photos at a time on phones: 1 to 4.
+        $this->putJson("{$gallery}/settings", ['auto' => true, 'seconds' => 5, 'perView' => 1], $auth)->assertOk()->assertJsonPath('data.perView', 1);
+        foreach (['standard', 'classic', 'showcase'] as $id) {
+            $this->assertStringContainsString('per-view-1" data-per-view="1"', $preview($id)['html'], $id);
+        }
+        $this->putJson("{$gallery}/settings", ['auto' => true, 'seconds' => 5, 'perView' => 5], $auth)->assertStatus(400);
+        // Saving without it keeps the choice.
+        $this->putJson("{$gallery}/settings", ['auto' => true, 'seconds' => 5], $auth)->assertOk()->assertJsonPath('data.perView', 1);
         $this->assertStringContainsString('data-autoplay="5000"', $preview('standard')['html']);
         $this->assertStringContainsString('animation-duration:14s', $preview('standard')['css']);
         $this->assertStringContainsString('mk-slideshow 14s', $preview('classic')['css']);

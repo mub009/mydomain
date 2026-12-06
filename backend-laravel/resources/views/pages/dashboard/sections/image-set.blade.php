@@ -32,8 +32,21 @@
           @endforeach
         </select>
       </label>
+      @if ($kind === 'gallery')
+        <label class="text-xs font-semibold text-ink-700">
+          <span class="mb-1 block">Photos at a time on phones</span>
+          <select name="perView" class="input py-2 text-sm">
+            @foreach ([1, 2, 3, 4] as $n)
+              <option value="{{ $n }}" @selected(($move['perView'] ?? 3) === $n)>{{ $n }} {{ $n === 1 ? 'photo' : 'photos' }}</option>
+            @endforeach
+          </select>
+        </label>
+      @endif
       <button class="btn-primary px-4 py-2" data-save>Save</button>
     </div>
+    @if ($kind === 'gallery')
+      <p class="mt-2 text-[11px] text-ink-400">On computers and tablets, the gallery shows as many photos as fit across the screen.</p>
+    @endif
   </form>
   @if ($kind === 'gallery')
     {{-- The section's name on the website: "Our Gallery" unless renamed. --}}

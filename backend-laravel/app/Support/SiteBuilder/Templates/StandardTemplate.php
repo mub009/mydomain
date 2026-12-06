@@ -120,7 +120,7 @@ class StandardTemplate
         // matching the other templates, which hide the same links when empty.
         $navServices = $servicesSection === '' ? '' : '<li class="nav-item"><a class="nav-link" href="#services">Services</a></li>';
 
-        $galleryItems = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
+        $galleryItems = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay'], $ctx['galleryPerView']);
         $gallerySection = $galleryItems === '' ? '' : <<<HTML
             <div class="popular_sec our_gallery" id="gallery">
                 <div class="container">

@@ -21,13 +21,15 @@ root?.querySelectorAll(".gallery_slider").forEach((el) => {
   // along by itself every data-autoplay ms (set in the Our Gallery section),
   // pausing while pointed at, and carries on after a swipe.
   const delay = Number(el.dataset.autoplay) || 0;
+  // How many photos a phone shows at a time (1 to 4, set in Our Gallery).
+  const perView = Math.min(4, Math.max(1, Number(el.dataset.perView) || 3));
   new Swiper(el, {
     modules: [Autoplay, Pagination],
     autoplay: delay > 0 ? { delay, pauseOnMouseEnter: true, disableOnInteraction: false } : false,
-    slidesPerView: 3,
-    spaceBetween: 6,
+    slidesPerView: perView,
+    spaceBetween: perView === 1 ? 0 : 6,
     breakpoints: { 640: { slidesPerView: "auto", spaceBetween: 10 } },
-    loop: slides > 3,
+    loop: slides > perView,
     grabCursor: true,
     pagination: { el: el.querySelector(".swiper-pagination"), clickable: true },
   });

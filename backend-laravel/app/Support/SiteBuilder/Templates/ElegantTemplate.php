@@ -38,7 +38,7 @@ class ElegantTemplate
         $mail = Icons::MAIL;
         $instagram = Icons::INSTAGRAM;
 
-        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay']);
+        $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']), $ctx['galleryAutoplay'], $ctx['galleryPerView']);
 
         $servicesHtml = collect($ctx['services'])->map(function ($s) {
             $desc = $s['description'] ? "<p>{$s['description']}</p>" : '';
