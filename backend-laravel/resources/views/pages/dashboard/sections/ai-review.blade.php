@@ -31,9 +31,8 @@
           <button type="button" class="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50" data-copy-url><x-icon name="copy" :size="14" /> <span>Copy</span></button>
         </div>
         <div class="mt-3 flex flex-wrap gap-2">
-          @if ($r['live'])
-            <a href="{{ $r['url'] }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-sm"><x-icon name="external-link" :size="15" /> Open page</a>
-          @endif
+          {{-- Before it's live, the owner still opens it to see it (a preview only they can open). --}}
+          <a href="{{ $r['url'] }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-sm" data-open-page><x-icon name="external-link" :size="15" /> {{ $r['live'] ? 'Open page' : 'Preview page' }}</a>
           <a href="https://wa.me/?text={{ rawurlencode('Thank you for visiting us! Please share your feedback on Google — it takes 30 seconds: '.$r['url']) }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-sm"><x-icon name="message-square" :size="15" /> Send on WhatsApp</a>
           <button type="button" class="btn-secondary px-3 py-2 text-sm" data-download-qr><x-icon name="download" :size="15" /> Download QR</button>
         </div>

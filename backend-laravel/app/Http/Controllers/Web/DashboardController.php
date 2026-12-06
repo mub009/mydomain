@@ -323,8 +323,12 @@ class DashboardController extends Controller
         // once the shop itself is published.
         $site = \App\Models\BusinessSite::where('businessId', $id)->first(['siteType', 'isPublished']);
         $websiteLive = $site?->siteType === 'ECOMMERCE' ? (bool) $site->isPublished : $biz['status'] === 'PUBLISHED';
+        // The AI Google Review and One Review pages, once they're up.
+        $model = \App\Models\Business::find($id);
         $share = array_filter([
             'name' => $biz['name'],
+            'aiReview' => $model && \App\Support\AiReview::live($model) ? \App\Support\AiReview::url($model) : null,
+            'oneReview' => $model && \App\Support\OneReview::live($model) ? \App\Support\OneReview::url($model) : null,
             'website' => $websiteLive && BusinessFeatures::has($biz, BusinessFeatures::WEBSITE) ? \App\Support\SiteUrl::for($biz['slug']) : null,
             'listing' => $biz['status'] === 'PUBLISHED' ? \App\Support\Seo\SeoTracker::listingUrl($biz['slug']) : null,
         ]);
@@ -337,6 +341,9 @@ class DashboardController extends Controller
         return view('pages.dashboard.manage', [
             'biz' => $biz,
             'share' => $share,
+            // The header's AI review button: the page, or its preview before it's live.
+            'aiReviewPage' => $model && BusinessFeatures::has($model, BusinessFeatures::AI_REVIEW)
+                ? ['url' => \App\Support\AiReview::url($model), 'live' => \App\Support\AiReview::live($model)] : null,
             'section' => $section,
             'sections' => $sections,
             'features' => BusinessFeatures::of($biz),

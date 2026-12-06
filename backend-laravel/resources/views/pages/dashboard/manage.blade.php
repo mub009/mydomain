@@ -46,6 +46,12 @@
         @if (! empty($share['website']))
           <a href="{{ $share['website'] }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-sm"><x-icon name="globe" :size="15" /> View page</a>
         @endif
+        @if (! empty($aiReviewPage))
+          <a href="{{ $aiReviewPage['url'] }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-sm" data-open-ai-review><x-icon name="sparkles" :size="15" /> {{ $aiReviewPage['live'] ? 'AI review page' : 'Preview AI review page' }}</a>
+        @endif
+        @if (! empty($share['oneReview']))
+          <a href="{{ $share['oneReview'] }}" target="_blank" rel="noopener" class="btn-secondary px-3 py-2 text-sm" data-open-one-review><x-icon name="qr-code" :size="15" /> One QR page</a>
+        @endif
         <button type="button" data-share-business="{{ json_encode($share) }}" class="btn-secondary px-3 py-2 text-sm"><x-icon name="share-2" :size="15" /> Share</button>
         {{-- Opening the website and the public page is in the Share pop-up (manage.js). --}}
         @if (! in_array($biz['status'], ['PUBLISHED', 'PENDING_APPROVAL'], true))

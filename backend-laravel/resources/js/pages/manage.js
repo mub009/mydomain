@@ -32,6 +32,8 @@ $("[data-share-business]")?.addEventListener("click", (e) => {
   const links = [
     share.website && { label: "Website", url: share.website },
     share.listing && { label: "Markkito listing page", url: share.listing },
+    share.aiReview && { label: "Review us on Google", url: share.aiReview },
+    share.oneReview && { label: "Review & follow us", url: share.oneReview },
   ].filter(Boolean);
   const main = links[0]?.url;
   const message = [`*${share.name}*`, ...links.map((l) => `${l.label}: ${l.url}`)].join("\n");
@@ -39,6 +41,8 @@ $("[data-share-business]")?.addEventListener("click", (e) => {
   const openLinks = [
     share.website && `<a href="${esc(share.website)}" target="_blank" rel="noopener" class="btn-secondary flex-1 justify-center py-2.5 text-sm">${icon("globe", { size: 15 })} View page</a>`,
     share.listing && `<a href="${esc(share.listing)}" target="_blank" rel="noopener" class="btn-secondary flex-1 justify-center py-2.5 text-sm">${icon("external-link", { size: 15 })} View public page</a>`,
+    share.aiReview && `<a href="${esc(share.aiReview)}" target="_blank" rel="noopener" class="btn-secondary flex-1 justify-center py-2.5 text-sm">${icon("sparkles", { size: 15 })} AI review page</a>`,
+    share.oneReview && `<a href="${esc(share.oneReview)}" target="_blank" rel="noopener" class="btn-secondary flex-1 justify-center py-2.5 text-sm">${icon("qr-code", { size: 15 })} One QR page</a>`,
   ].filter(Boolean);
   const body = links.length
     ? `<div class="space-y-3">

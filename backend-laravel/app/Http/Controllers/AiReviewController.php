@@ -84,10 +84,14 @@ class AiReviewController extends Controller
     // The public page: a fresh review each time it's asked.
     public function generate(Request $request, string $slug)
     {
-        $business = $this->live($slug);
+        // The owner's preview (before it's live) writes reviews too; only a live page's are remembered.
+        $business = Business::where('slug', $slug)->first();
+        if (! $business || ! BusinessFeatures::has($business, BusinessFeatures::AI_REVIEW)) {
+            throw ApiException::notFound('This review page is not available');
+        }
         $data = $request->validate(['rating' => ['required', 'integer', 'min:1', 'max:5'], 'language' => ['required', 'string']]);
 
-        return ApiResponse::ok(AiReview::write($business, (int) $data['rating'], $data['language']));
+        return ApiResponse::ok(AiReview::write($business, (int) $data['rating'], $data['language'], AiReview::live($business)));
     }
 
     // Counts a review copied on the public page (the owner's "copied" stat).

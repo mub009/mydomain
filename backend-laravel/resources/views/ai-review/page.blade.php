@@ -116,6 +116,12 @@
   </style>
 </head>
 <body>
+  @if ($previewNote)
+    {{-- The owner's look before the page is live. --}}
+    <div style="position:sticky;top:0;z-index:50;background:#fef3c7;color:#78350f;border-bottom:1px solid #fcd34d;padding:9px 14px;font:600 13px/1.4 system-ui,sans-serif;text-align:center" data-preview-note>
+      Preview — only you can see this page. {{ $previewNote }}
+    </div>
+  @endif
   <div class="page">
     <section class="biz-card" style="animation-delay:.02s">
       <div class="logo">
@@ -316,6 +322,7 @@
       });
       go.addEventListener("click", async () => {
         const ok = await copy(); counted();
+        if (!cfg.googleUrl) return overlay("Preview: add your Google review link to send customers to Google.", false);
         overlay(ok ? "Paste it on the Google page." : "Copy didn't work here — select the text first, then paste it on Google.", true);
         setTimeout(() => { location.href = cfg.googleUrl; }, ok ? 1200 : 2500);
       });

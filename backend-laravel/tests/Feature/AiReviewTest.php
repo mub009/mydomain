@@ -67,7 +67,9 @@ class AiReviewTest extends TestCase
     {
         $this->business->update(['googlePlaceId' => null]);
         $this->get('/review/spice-garden')->assertNotFound();
-        $this->postJson('/api/v1/ai-review/spice-garden/generate', ['rating' => 5, 'language' => 'en'])->assertNotFound();
+        // The owner's preview still writes a review; customers can't open the page.
+        $this->postJson('/api/v1/ai-review/spice-garden/generate', ['rating' => 5, 'language' => 'en'])->assertOk();
+        $this->assertSame(0, \App\Support\AiReview::draftCount($this->business));
 
         $this->business->update(['googleReviewUrl' => 'https://g.page/r/spice/review']);
         $this->get('/review/spice-garden')->assertOk()->assertSee('g.page\/r\/spice\/review', false);
@@ -78,6 +80,19 @@ class AiReviewTest extends TestCase
 
         $this->business->update(['features' => null, 'status' => 'DRAFT']);
         $this->get('/review/spice-garden')->assertNotFound();
+    }
+
+    public function test_the_owner_opens_the_page_before_it_is_live(): void
+    {
+        $this->withoutVite();
+        $this->business->update(['googlePlaceId' => null]);
+        $this->get('/review/spice-garden')->assertNotFound();
+
+        $this->post('/login', ['email' => $this->ownerEmail, 'password' => 'Password123!']);
+        $this->get('/review/spice-garden')->assertOk()->assertSee('data-preview-note', false)->assertSee('Add your Google review link');
+        $this->assertSame(0, (int) $this->business->fresh()->aiReviewViews);
+        $this->get("/dashboard/businesses/{$this->business->id}")->assertSee('Preview AI review page');
+        $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('AI Google Review'))->assertSee('Preview page');
     }
 
     public function test_the_business_chooses_what_reviews_mention_and_the_languages(): void
@@ -173,6 +188,9 @@ class AiReviewTest extends TestCase
         $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('AI Google Review'))->assertOk()
             ->assertSee('Your AI review page')->assertSee('/review/spice-garden')->assertSee('data-ai-settings', false)
             ->assertDontSee('Add your <b>Google review link</b>', false);
+        // The header opens the live review page from every section.
+        $this->get("/dashboard/businesses/{$this->business->id}")
+            ->assertSee('data-open-ai-review', false)->assertSee('AI review page');
     }
 
     public function test_the_business_controls_tone_length_keywords_staff_and_words_to_avoid(): void

@@ -175,6 +175,17 @@ class AiReview
             && ReviewChannels::google($business) !== null;
     }
 
+    /** Why the page isn't up yet (for the owner's preview), or null when it is live. */
+    public static function notLiveReason(Business $business): ?string
+    {
+        return match (true) {
+            self::live($business) => null,
+            ReviewChannels::google($business) === null => 'Add your Google review link in Social Media so customers can post their review.',
+            $business->status !== 'PUBLISHED' => 'Customers can open it once your listing is published.',
+            default => 'It isn’t live yet.',
+        };
+    }
+
     /** How many drafts are remembered for the uniqueness check. */
     public static function draftCount(Business $business): int
     {
