@@ -50,9 +50,9 @@
 
     .biz-card{background:var(--card-bg);border-radius:22px;box-shadow:var(--shadow);padding:0 18px 18px;border:1px solid var(--line);position:relative;margin-top:-56px;margin-bottom:16px;text-align:center}
     .logo{width:88px;height:88px;margin:0 auto;transform:translateY(-38px);margin-bottom:-26px;border-radius:24px;overflow:hidden;background:var(--content-bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:var(--brand-dark);border:4px solid var(--card-bg);box-shadow:0 6px 18px -6px rgba(15,23,42,.3)}
-    {{-- Any logo, any shape, shown whole (as on the One Review page). --}}
-    .logo.has-img{width:fit-content;height:auto;min-width:88px;min-height:88px;max-width:min(260px,82%);padding:8px;background:#fff}
-    .logo.has-img img{display:block;width:auto;height:auto;min-height:72px;max-height:96px;max-width:100%;object-fit:contain}
+    {{-- Any logo, any shape, shown whole: the box is the logo's own height and width (as on the One Review page). --}}
+    .logo.has-img{width:fit-content;height:auto;min-width:0;min-height:0;padding:0;border-radius:16px;background:#fff}
+    .logo.has-img img{display:block;width:auto;height:auto;min-height:64px;max-height:100px;max-width:min(240px,72vw);object-fit:contain}
     .biz-name{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:22px;font-weight:800}
     .tagline{margin:3px 0 0;font-size:13px;color:var(--muted)}
     .tick{position:relative;display:inline-flex;color:var(--brand);flex-shrink:0}
