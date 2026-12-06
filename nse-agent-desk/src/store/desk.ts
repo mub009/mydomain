@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { UNIVERSES, type Universe } from "@/lib/market/universe";
+import { friendlyError } from "@/lib/net-error";
 import { joinRows } from "@/lib/result-size";
 import { type BigUniverse, isBigUniverse } from "@/lib/market/lists";
 import { PEOPLE } from "@/lib/team";
@@ -99,6 +100,46 @@ export const symbolsOf = (s: Pick<Settings, "universe" | "custom">): string[] =>
   : s.universe !== "custom" ? UNIVERSES[s.universe].symbols
     : [...new Set(s.custom.split(/[\s,]+/).map((x) => x.trim().toUpperCase()).filter(Boolean))];
 
+/** Read a Server-Sent Events body and hand each event over (keep-alive comments are skipped). */
+async function readEvents(body: ReadableStream<Uint8Array>, on: (e: StreamEvent) => void) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const raw = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      if (!raw || raw.startsWith(":")) continue;
+      on(JSON.parse(raw.replace(/^data: /, "")) as StreamEvent);
+    }
+  }
+}
+
+/** Resolves when the page is on screen (a hidden page's requests are paused or cut on phones). */
+const whenVisible = () => new Promise<void>((res) => {
+  if (typeof document === "undefined" || document.visibilityState === "visible") return res();
+  const f = () => { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", f); res(); } };
+  document.addEventListener("visibilitychange", f);
+});
+
+/** Ask the browser to keep the screen on (Screen Wake Lock; iPhone Safari 16.4+, Chrome); re-asks when the page comes back. */
+function keepAwake(): { release: () => void } {
+  type Lock = { release: () => Promise<void> };
+  const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Lock> } }) : undefined;
+  if (!nav?.wakeLock) return { release: () => {} };
+  let lock: Lock | null = null, on = true;
+  const get = () => nav.wakeLock!.request("screen").then((l) => { if (on) lock = l; else l.release().catch(() => {}); }).catch(() => {});
+  const again = () => { if (on && document.visibilityState === "visible") get(); };
+  get();
+  document.addEventListener("visibilitychange", again);
+  return { release: () => { on = false; document.removeEventListener("visibilitychange", again); lock?.release().catch(() => {}); } };
+}
+
+
 export const useDesk = create<DeskState>((set, get) => {
   /** Reveal queued messages one at a time, with a typing pause sized to the message. */
   function play() {
@@ -160,6 +201,24 @@ export const useDesk = create<DeskState>((set, get) => {
       const s = get();
       set({ replayOf: null, running: true, progress: "Starting…", error: null, messages: [], shown: 0, typing: null, times: {}, result: null, seen: {}, drawerSymbol: null });
       abort = new AbortController();
+      // Keep the phone's screen on during the run: when it locks, Safari cuts the connection ("Load failed").
+      const wake = keepAwake();
+      // Everything received so far, so a dropped connection can pick up where it left off.
+      const rowsIn: Decision[] = []; // big runs send the result's rows in batches first
+      let runId: string | null = null, received = 0, finished = false;
+      const handle = (e: StreamEvent) => {
+        received++;
+        if (e.type === "run") runId = e.id;
+        else if (e.type === "progress") set({ progress: e.text });
+        else if (e.type === "rows") rowsIn.push(...e.rows);
+        else if (e.type === "result") { finished = true; set({ result: joinRows(e.result, rowsIn, e.rows) }); }
+        else if (e.type === "error") { finished = true; set({ error: e.message }); }
+        else {
+          const idle = get().shown >= get().messages.length;
+          set((st) => ({ messages: [...st.messages, e.message] }));
+          if (idle) play();
+        }
+      };
       try {
         const res = await fetch("/api/analysis", {
           method: "POST", signal: abort.signal, headers: { "content-type": "application/json" },
@@ -170,37 +229,27 @@ export const useDesk = create<DeskState>((set, get) => {
           }),
         });
         if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? `Server error ${res.status}`);
-
-        // Parse the Server-Sent Events stream.
-        const rowsIn: Decision[] = []; // big runs send the result's rows in batches first
-        const reader = res.body.getReader();
-        const dec = new TextDecoder();
-        let buf = "";
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buf += dec.decode(value, { stream: true });
-          let i: number;
-          while ((i = buf.indexOf("\n\n")) >= 0) {
-            const raw = buf.slice(0, i);
-            buf = buf.slice(i + 2);
-            if (!raw || raw.startsWith(":")) continue; // keep-alive comment
-            const line = raw.replace(/^data: /, "");
-            const e = JSON.parse(line) as StreamEvent;
-            if (e.type === "progress") set({ progress: e.text });
-            else if (e.type === "rows") rowsIn.push(...e.rows);
-            else if (e.type === "result") set({ result: joinRows(e.result, rowsIn, e.rows) });
-            else if (e.type === "error") set({ error: e.message });
-            else {
-              const idle = get().shown >= get().messages.length;
-              set((st) => ({ messages: [...st.messages, e.message] }));
-              if (idle) play();
-            }
+        try { await readEvents(res.body, handle); }
+        catch (e) { if ((e as Error).name === "AbortError" || !runId) throw e; }
+        // The connection dropped (or ended early): reconnect and get the rest. The server keeps running.
+        for (let attempt = 0; !finished && runId && attempt < 8; attempt++) {
+          await whenVisible();
+          if (attempt) await new Promise((r) => setTimeout(r, Math.min(8000, 1500 * attempt)));
+          set({ progress: "Connection dropped, reconnecting…" });
+          try {
+            const again = await fetch(`/api/analysis?run=${encodeURIComponent(runId)}&from=${received}`, { signal: abort.signal });
+            if (again.status === 404) throw new Error((await again.json().catch(() => null))?.error ?? "This run isn't available any more. Please run the analysis again.");
+            if (!again.ok || !again.body) continue;
+            await readEvents(again.body, handle);
+          } catch (e) {
+            if ((e as Error).name === "AbortError" || /isn't available/.test((e as Error).message)) throw e;
           }
         }
+        if (!finished) throw new Error("network");
       } catch (e) {
-        if ((e as Error).name !== "AbortError") set({ error: (e as Error).message });
+        if ((e as Error).name !== "AbortError") set({ error: friendlyError((e as Error).message) });
       } finally {
+        wake.release();
         set({ running: false, progress: null });
       }
     },

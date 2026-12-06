@@ -3,6 +3,8 @@ import { resultEvents } from "@/lib/result-size";
 import { MIN_PROFIT_CHOICES, MIN_PROFIT_PCT, TOP_CHOICES } from "@/lib/agents/decision";
 import { RESEARCH_CHOICES, SHORTLIST } from "@/lib/pipeline";
 import { runAnalysis } from "@/lib/pipeline";
+import { addEvent, endRun, getRun, newRun, nextEvent } from "@/lib/run-store";
+import { after } from "next/server";
 import type { RunRequest, StreamEvent } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +47,33 @@ function validate(body: unknown): RunRequest | string {
   return { symbols, top, riskPerTrade, capital, minProfitPct, research, demo: Boolean(b.demo) && process.env.ALLOW_DEMO_DATA === "true", aiNotes: Boolean(b.aiNotes), sectors, ...(universe ? { universe } : {}) };
 }
 
+/**
+ * GET /api/analysis?run=ID&from=N: reconnect to a run after the connection dropped. Sends the events
+ * from number N on, then the rest as they arrive. 404 when this server doesn't have the run.
+ */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const run = getRun(u.searchParams.get("run") ?? "");
+  if (!run) return Response.json({ error: "This run isn't available any more. Please run the analysis again." }, { status: 404 });
+  let i = Math.max(0, Number(u.searchParams.get("from")) || 0);
+  const enc = new TextEncoder();
+  const until = Date.now() + 280_000;
+  let open = true;
+  const stream = new ReadableStream({
+    async start(controller) {
+      while (open && Date.now() < until) {
+        while (i < run.events.length) { try { controller.enqueue(enc.encode(run.events[i++])); } catch { open = false; break; } }
+        if (run.done || !open) break;
+        await nextEvent(run, 15_000);
+        if (i >= run.events.length && !run.done) try { controller.enqueue(enc.encode(": ping\n\n")); } catch { open = false; }
+      }
+      try { controller.close(); } catch { /* closed */ }
+    },
+    cancel() { open = false; },
+  });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" } });
+}
+
 /** Runs one analysis and streams progress, agent messages and the result as Server-Sent Events. */
 export async function POST(req: Request) {
   let body: unknown;
@@ -53,23 +82,34 @@ export async function POST(req: Request) {
   if (typeof opts === "string") return Response.json({ error: opts }, { status: 400 });
 
   const enc = new TextEncoder();
+  const id = crypto.randomUUID();
+  const run = newRun(id);
+  let open = true;
   const stream = new ReadableStream({
-    async start(controller) {
-      // If the browser has gone, keep the run going quietly instead of failing it.
-      const send = (e: StreamEvent) => { try { controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`)); } catch { /* closed */ } };
+    start(controller) {
+      const write = (chunk: string) => { if (!open) return; try { controller.enqueue(enc.encode(chunk)); } catch { open = false; } };
+      // Every event is also kept (lib/run-store.ts), so a dropped browser can reconnect and get the rest.
+      const send = (e: StreamEvent) => { const chunk = `data: ${JSON.stringify(e)}\n\n`; addEvent(run, chunk); write(chunk); };
       // Big results go out as several smaller messages (see lib/result-size.ts).
       const emit = (e: StreamEvent) => { if (e.type === "result") for (const x of resultEvents(e.result)) send(x); else send(e); };
+      send({ type: "run", id });
       // Keep-alive every 15 s, so networks don't drop the connection during long quiet steps.
-      const ping = setInterval(() => { try { controller.enqueue(enc.encode(": ping\n\n")); } catch { /* closed */ } }, 15_000);
-      try {
-        await runAnalysis(opts, emit);
-      } catch (e) {
-        console.error("[nse-agent-desk] run failed:", e);
-        emit({ type: "error", message: (e as Error).message || "Analysis failed" });
-      }
-      clearInterval(ping);
-      try { controller.close(); } catch { /* already closed */ }
+      const ping = setInterval(() => write(": ping\n\n"), 15_000);
+      const work = (async () => {
+        try {
+          await runAnalysis(opts, emit);
+        } catch (e) {
+          console.error("[nse-agent-desk] run failed:", e);
+          emit({ type: "error", message: (e as Error).message || "Analysis failed" });
+        }
+        clearInterval(ping);
+        endRun(run);
+        if (open) try { controller.close(); } catch { /* already closed */ }
+      })();
+      // If the browser goes away (phone locked, app switched), finish the run anyway so it can reconnect.
+      after(work);
     },
+    cancel() { open = false; },
   });
   return new Response(stream, {
     headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" },

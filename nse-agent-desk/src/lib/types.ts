@@ -473,6 +473,8 @@ export interface QuickScanSummary {
 
 export type StreamEvent =
   | { type: "progress"; text: string }
+  /** First event: the run's id, to reconnect with GET /api/analysis?run=…&from=… if the connection drops. */
+  | { type: "run"; id: string }
   | { type: "message"; message: Message }
   /** Big runs: the result's rows arrive first, in batches; `rows` on the result says how many to expect. */
   | { type: "rows"; rows: Decision[] }

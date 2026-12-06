@@ -100,6 +100,7 @@ export function AnalysisToolbar() {
           {s.running ? s.progress ?? "Working…" : playing ? "Agents talking…" : "Run Analysis"}
         </Button>
       </div>
+      {s.running && <p className="w-full text-[12px] font-medium text-[var(--watch-fg)]">Keep this screen open until the agents finish: on phones, locking the screen or switching apps can cut the connection. If it drops, the app reconnects and picks up the run.</p>}
       {s.universe === "custom" && <div className="w-full border-t border-[var(--edge)] pt-3"><StockGroupPicker /></div>}
       {big && (
         <p className="w-full text-xs text-muted-foreground">
