@@ -239,7 +239,7 @@ class SiteController extends Controller
         return ApiResponse::ok(self::movement($site->fresh(), $key));
     }
 
-    // The About us text's font and size: {font, size}, null for the template's own.
+    // The About us text's font and size: {font, size}; Georgia, small by default.
     public function aboutStyle(Request $request, string $id)
     {
         $actor = $request->attributes->get('auth');

@@ -81,7 +81,7 @@
 @php
     $aboutFonts = \App\Support\SiteBuilder\Helpers::ABOUT_FONTS;
     $aboutSizes = \App\Support\SiteBuilder\Helpers::ABOUT_SIZES;
-    $about = $aboutStyle ?? ['font' => null, 'size' => null];
+    $about = $aboutStyle ?? ['font' => \App\Support\SiteBuilder\Helpers::ABOUT_FONT_DEFAULT, 'size' => \App\Support\SiteBuilder\Helpers::ABOUT_SIZE_DEFAULT];
 @endphp
 <form class="card mt-4 p-5 space-y-3" data-about-style-form>
   <h3 class="font-bold text-ink-900 flex items-center gap-1.5"><x-icon name="pencil" :size="16" class="text-brand-600" /> About us text style</h3>
@@ -90,18 +90,16 @@
     <label class="text-xs font-semibold text-ink-700">
       <span class="mb-1 block">Font</span>
       <select name="font" class="input" data-about-font>
-        <option value="">Website default</option>
         @foreach ($aboutFonts as $key => [$label, $stack, $google])
-          <option value="{{ $key }}" data-stack="{{ $stack }}" data-google="{{ $google }}" @selected($about['font'] === $key)>{{ $label }}</option>
+          <option value="{{ $key }}" data-stack="{{ $stack }}" data-google="{{ $google }}" @selected($about['font'] === $key)>{{ $label }}{{ $key === \App\Support\SiteBuilder\Helpers::ABOUT_FONT_DEFAULT ? ' (default)' : '' }}</option>
         @endforeach
       </select>
     </label>
     <label class="text-xs font-semibold text-ink-700">
       <span class="mb-1 block">Text size</span>
       <select name="size" class="input" data-about-size>
-        <option value="">Website default</option>
         @foreach ($aboutSizes as $key => [$label, $px])
-          <option value="{{ $key }}" data-px="{{ $px }}" @selected($about['size'] === $key)>{{ $label }}</option>
+          <option value="{{ $key }}" data-px="{{ $px }}" @selected($about['size'] === $key)>{{ $label }}{{ $key === \App\Support\SiteBuilder\Helpers::ABOUT_SIZE_DEFAULT ? ' (default)' : '' }}</option>
         @endforeach
       </select>
     </label>

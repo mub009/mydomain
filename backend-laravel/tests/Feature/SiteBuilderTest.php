@@ -362,10 +362,12 @@ class SiteBuilderTest extends TestCase
         $auth = ['Authorization' => "Bearer {$this->token($owner)}"];
         $url = "/api/v1/businesses/{$business->id}/site/about/style";
 
-        // The template's own font until one is chosen.
-        $this->getJson($url, $auth)->assertOk()->assertJsonPath('data', ['font' => null, 'size' => null]);
+        // Georgia, small, until one is chosen.
+        $this->getJson($url, $auth)->assertOk()->assertJsonPath('data', ['font' => 'georgia', 'size' => 'small']);
         $site = $this->getJson("/api/v1/sites/{$business->slug}")->assertOk()->json('data');
-        $this->assertSame(['fontUrl' => null, 'css' => ''], $site['aboutText']);
+        $this->assertNull($site['aboutText']['fontUrl']);
+        $this->assertStringContainsString('font-family:Georgia,serif', $site['aboutText']['css']);
+        $this->assertStringContainsString('font-size:14px', $site['aboutText']['css']);
 
         $this->putJson($url, ['font' => 'playfair', 'size' => 'large'], $auth)->assertOk()->assertJsonPath('data', ['font' => 'playfair', 'size' => 'large']);
         $site = $this->getJson("/api/v1/sites/{$business->slug}")->json('data');
@@ -385,16 +387,14 @@ class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('fonts.googleapis.com/css2?family=Playfair+Display', $page);
         $this->assertStringContainsString('#mk-site-root .mk-about-text{', $page);
 
-        // Size only; a font with no download.
-        $this->putJson($url, ['font' => 'georgia', 'size' => null], $auth)->assertOk();
+        // Nothing chosen goes back to the default.
+        $this->putJson($url, ['font' => null, 'size' => null], $auth)->assertOk()->assertJsonPath('data', ['font' => 'georgia', 'size' => 'small']);
         $about = $this->getJson("/api/v1/sites/{$business->slug}")->json('data.aboutText');
         $this->assertNull($about['fontUrl']);
-        $this->assertStringNotContainsString('font-size', $about['css']);
+        $this->assertStringContainsString('font-size:14px', $about['css']);
 
         $this->putJson($url, ['font' => 'comic-sans', 'size' => null], $auth)->assertStatus(400);
         $this->putJson($url, ['font' => null, 'size' => 'huge'], $auth)->assertStatus(400);
-        $this->putJson($url, ['font' => null, 'size' => null], $auth)->assertOk();
-        $this->assertSame('', $this->getJson("/api/v1/sites/{$business->slug}")->json('data.aboutText.css'));
 
         $stranger = $this->user(['role' => 'BUSINESS_OWNER']);
         $this->putJson($url, ['font' => 'lora', 'size' => null], ['Authorization' => "Bearer {$this->token($stranger)}"])->assertStatus(403);

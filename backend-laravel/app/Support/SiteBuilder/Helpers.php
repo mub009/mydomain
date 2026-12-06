@@ -210,14 +210,19 @@ class Helpers
         'xlarge' => ['Extra large', '22px'],
     ];
 
-    /** The About us text's font and size; null keeps the template's own. */
+    // The About us text is Georgia, small, until the business picks another.
+    public const ABOUT_FONT_DEFAULT = 'georgia';
+
+    public const ABOUT_SIZE_DEFAULT = 'small';
+
+    /** The About us text's font and size, the defaults filled in. */
     public static function textStyles(?\App\Models\BusinessSite $site): array
     {
         $s = (array) ($site?->textStyles ?? []);
 
         return [
-            'aboutFont' => isset(self::ABOUT_FONTS[$s['aboutFont'] ?? '']) ? $s['aboutFont'] : null,
-            'aboutSize' => isset(self::ABOUT_SIZES[$s['aboutSize'] ?? '']) ? $s['aboutSize'] : null,
+            'aboutFont' => isset(self::ABOUT_FONTS[$s['aboutFont'] ?? '']) ? $s['aboutFont'] : self::ABOUT_FONT_DEFAULT,
+            'aboutSize' => isset(self::ABOUT_SIZES[$s['aboutSize'] ?? '']) ? $s['aboutSize'] : self::ABOUT_SIZE_DEFAULT,
         ];
     }
 
