@@ -47,11 +47,12 @@ class OneReviewTest extends TestCase
             // Links not set up don't show.
             ->assertDontSee('youtube.com', false)->assertDontSee('tiktok.com', false)
             ->getContent();
-        // In the order of the design: Call, WhatsApp, Instagram, …, Google review, …, Location.
+        // In the order asked for: Instagram, Facebook, Save Us, WhatsApp, Google review, …, Location.
         preg_match_all('~data-link="([A-Z_]+)"~', $html, $m);
         $order = array_values(array_intersect(\App\Support\OneReview::TILE_ORDER, $m[1]));
         $this->assertSame($order, array_values(array_filter($m[1], fn ($k) => in_array($k, \App\Support\OneReview::TILE_ORDER, true))));
-        $this->assertSame(['SAVE', 'WHATSAPP'], array_slice($m[1], 0, 2));
+        $this->assertSame('INSTAGRAM', $m[1][0]);
+        $this->assertLessThan(array_search('WHATSAPP', $m[1]), array_search('SAVE', $m[1]));
         // Save Us gives the business's contact to save on the phone.
         $vcf = $this->get('/one/spice-garden.vcf')->assertOk()->assertHeader('Content-Type', 'text/vcard; charset=UTF-8');
         $this->assertStringContainsString('BEGIN:VCARD', $vcf->getContent());

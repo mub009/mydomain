@@ -84,7 +84,7 @@ class AiWriter
     /**
      * A customer's Google review, drafted for them to edit and post
      * (App\Support\AiReview). Same writers and fallback as
-     * businessDescription(); the built-in writer only writes English.
+     * businessDescription(); the built-in writer writes every offered language (AiReviewPhrases).
      *
      * @param  array{name: string, category: ?string, city: ?string, services: array<int, string>, highlights: ?string, keyword?: ?string, staff?: ?string, avoid?: array<int, string>, emoji?: bool, minWords?: int, maxWords?: int, avoidOpenings?: array<int, string>}  $facts
      * @return array{review: string, source: string}
@@ -114,8 +114,11 @@ class AiWriter
             ]))->map(fn ($value, $label) => "{$label}: {$value}")->implode("\n");
             try {
                 $text = self::write($provider, self::REVIEW_SYSTEM, $brief, ['review'], $timeout)['review'];
-
-                return ['review' => trim(mb_substr($text, 0, 1500), " \"“”\n"), 'source' => $provider];
+                // Malayalam asked for, English (or another script) back: the built-in writer's Malayalam instead.
+                if (AiReviewPhrases::inLanguage($text, (string) ($facts['languageCode'] ?? 'en'))) {
+                    return ['review' => trim(mb_substr($text, 0, 1500), " \"“”\n"), 'source' => $provider];
+                }
+                Log::warning("AI review via {$provider} was not in {$language}; using the built-in writer");
             } catch (RuntimeException|ConnectionException|AnthropicException $e) {
                 Log::warning("AI review via {$provider} failed; using the built-in writer", ['message' => $e->getMessage()]);
                 // Slow or overloaded: give it a short rest so the next customers don't wait too.

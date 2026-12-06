@@ -61,7 +61,7 @@ class OneReview
     ];
 
     // The page's tiles in this order; any other link follows.
-    public const TILE_ORDER = ['SAVE', 'WHATSAPP', 'INSTAGRAM', 'FACEBOOK', 'GOOGLE', 'EMAIL', 'WEBSITE', 'DIRECTIONS'];
+    public const TILE_ORDER = ['INSTAGRAM', 'FACEBOOK', 'SAVE', 'WHATSAPP', 'GOOGLE', 'EMAIL', 'WEBSITE', 'DIRECTIONS'];
 
     // What each tile says on the page.
     public const TILE_LABELS = ['GOOGLE' => 'Review Us on Google', 'X' => 'X'];

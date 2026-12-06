@@ -95,6 +95,33 @@ class AiReviewTest extends TestCase
         $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('AI Google Review'))->assertSee('Preview page');
     }
 
+    public function test_a_malayalam_review_is_in_malayalam_even_without_an_ai_service(): void
+    {
+        config(['services.ai.provider' => 'builtin']);
+        $this->putJson("/api/v1/businesses/{$this->business->id}/ai-review", ['languages' => ['en', 'ml', 'hi', 'ta', 'kn', 'te', 'mr', 'ar']], $this->auth)->assertOk();
+        foreach (['ml', 'hi', 'ta', 'kn', 'te', 'mr', 'ar'] as $code) {
+            foreach ([5, 4, 3, 1] as $rating) {
+                $review = $this->postJson('/api/v1/ai-review/spice-garden/generate', ['rating' => $rating, 'language' => $code])
+                    ->assertOk()->json('data.review');
+                $this->assertTrue(\App\Support\AiReviewPhrases::inLanguage($review, $code), "{$code} {$rating}: {$review}");
+                $this->assertStringContainsString('Spice Garden', $review);
+            }
+        }
+    }
+
+    public function test_an_ai_reply_in_the_wrong_language_is_not_used(): void
+    {
+        config(['services.ai.provider' => 'gemini', 'services.gemini.key' => 'test-key']);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => json_encode(['review' => 'Great food and friendly staff, will come again.'])]]]]],
+        ])]);
+        $this->putJson("/api/v1/businesses/{$this->business->id}/ai-review", ['languages' => ['en', 'ml']], $this->auth)->assertOk();
+
+        $review = $this->postJson('/api/v1/ai-review/spice-garden/generate', ['rating' => 5, 'language' => 'ml'])->assertOk();
+        $this->assertTrue(\App\Support\AiReviewPhrases::inLanguage($review->json('data.review'), 'ml'), $review->json('data.review'));
+        $this->assertSame('builtin', $review->json('data.source'));
+    }
+
     public function test_the_business_chooses_what_reviews_mention_and_the_languages(): void
     {
         $url = "/api/v1/businesses/{$this->business->id}/ai-review";

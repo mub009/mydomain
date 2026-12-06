@@ -170,14 +170,15 @@
         </span>
       </h1>
       @if ($b['tagline'])<p class="tagline">{{ $b['tagline'] }}</p>@endif
-      @php($social = array_filter([$b['social']['facebook'] ?? null, $b['social']['instagram'] ?? null, $b['social']['youtube'] ?? null, $b['whatsappHref'] ?? null]))
+      @php($social = array_filter([$b['social']['instagram'] ?? null, $b['social']['facebook'] ?? null, $b['social']['youtube'] ?? null, $b['whatsappHref'] ?? null]))
       @if ($social)
         <div class="social">
-          @if (!empty($b['social']['facebook']))
-            <a class="facebook" href="{{ $b['social']['facebook'] }}" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 50 50"><path d="M25 3C12.85 3 3 12.85 3 25c0 11.03 8.125 20.137 18.712 21.728V30.831h-5.443v-5.783h5.443V21.2c0-6.371 3.104-9.168 8.399-9.168 2.536 0 3.877.188 4.512.274v5.048h-3.612c-2.248 0-3.033 2.131-3.033 4.533v3.161h6.588l-.894 5.783h-5.694v15.944C38.716 45.318 47 36.137 47 25c0-12.15-9.85-22-22-22"/></svg></a>
-          @endif
+          {{-- Instagram first, then Facebook (as on the One Review page). --}}
           @if (!empty($b['social']['instagram']))
             <a class="instagram" href="{{ $b['social']['instagram'] }}" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M8 3C5.243 3 3 5.243 3 8v8c0 2.757 2.243 5 5 5h8c2.757 0 5-2.243 5-5V8c0-2.757-2.243-5-5-5zm0 2h8c1.654 0 3 1.346 3 3v8c0 1.654-1.346 3-3 3H8c-1.654 0-3-1.346-3-3V8c0-1.654 1.346-3 3-3m9 1a1 1 0 0 1 0 2 1 1 0 0 1 0-2m-5 1c2.757 0 5 2.243 5 5s-2.243 5-5 5-5-2.243-5-5 2.243-5 5-5m0 2c-1.654 0-3 1.346-3 3s1.346 3 3 3 3-1.346 3-3-1.346-3-3-3"/></svg></a>
+          @endif
+          @if (!empty($b['social']['facebook']))
+            <a class="facebook" href="{{ $b['social']['facebook'] }}" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 50 50"><path d="M25 3C12.85 3 3 12.85 3 25c0 11.03 8.125 20.137 18.712 21.728V30.831h-5.443v-5.783h5.443V21.2c0-6.371 3.104-9.168 8.399-9.168 2.536 0 3.877.188 4.512.274v5.048h-3.612c-2.248 0-3.033 2.131-3.033 4.533v3.161h6.588l-.894 5.783h-5.694v15.944C38.716 45.318 47 36.137 47 25c0-12.15-9.85-22-22-22"/></svg></a>
           @endif
           @if (!empty($b['social']['youtube']))
             <a class="youtube" href="{{ $b['social']['youtube'] }}" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.75 15.5v-7L16 12l-6.25 3.5z"/></svg></a>

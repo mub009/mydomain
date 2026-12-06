@@ -237,6 +237,7 @@ class AiReview
                 'maxWords' => $maxWords,
                 // How recent reviews began, so this one starts differently.
                 'avoidOpenings' => array_slice(array_map(fn ($t) => self::opening($t), $recent), 0, 8),
+                'languageCode' => $language,
             ];
             $left = (int) floor(self::TIME_BUDGET - (microtime(true) - $started));
             $draft = AiWriter::googleReview($facts, $rating, self::LANGUAGES[$language][0], self::style($settings['tone']), min(12, $left));
@@ -339,7 +340,8 @@ class AiReview
     private static function tidy(string $text, bool $emoji): string
     {
         if (! $emoji) {
-            $text = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]/u', '', $text);
+            // An emoji and the joiners/variation marks around it; a joiner inside Malayalam (and other) words stays.
+            $text = preg_replace('/\x{200D}?[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}][\x{FE0F}\x{200D}]*/u', '', $text);
         }
 
         return trim(preg_replace('/[ \t]+/u', ' ', $text));
@@ -365,6 +367,10 @@ class AiReview
      */
     public static function builtin(array $facts, int $rating): string
     {
+        // Malayalam, Hindi, Tamil, …: that language's sentences.
+        if (isset(AiReviewPhrases::LANGS[$facts['languageCode'] ?? 'en'])) {
+            return self::builtinIn(AiReviewPhrases::LANGS[$facts['languageCode']], $facts, $rating);
+        }
         $name = $facts['name'];
         $what = mb_strtolower(trim((string) ($facts['category'] ?? ''))) ?: 'place';
         $points = collect(self::list((string) ($facts['highlights'] ?? '')))->merge($facts['services'] ?? [])->filter()->values();
@@ -428,5 +434,41 @@ class AiReview
         }
 
         return trim(preg_replace('/\s+/', ' ', $text));
+    }
+
+    // The built-in writer in another language (AiReviewPhrases), the same way as in English.
+    private static function builtinIn(array $lang, array $facts, int $rating): string
+    {
+        $avoid = $facts['avoid'] ?? [];
+        $pick = function (array $options) use ($avoid) {
+            $allowed = array_values(array_filter($options, fn ($o) => ! self::usesAvoided($o, $avoid)));
+            $from = $allowed ?: $options;
+
+            return $from[array_rand($from)];
+        };
+        $band = $rating >= 5 ? 5 : ($rating === 4 ? 4 : ($rating === 3 ? 3 : 1));
+        $points = collect(self::list((string) ($facts['highlights'] ?? '')))->merge($facts['services'] ?? [])->filter()->values();
+        $fill = fn (string $line) => strtr($line, ['{name}' => $facts['name'], '{staff}' => (string) ($facts['staff'] ?? ''), '{keyword}' => (string) ($facts['keyword'] ?? '')]);
+
+        $parts = [$fill($pick($lang['openings'][$band]))];
+        if ($points->isNotEmpty()) {
+            $parts[] = sprintf($pick($lang['points'][$band]), $points->random());
+        }
+        if (! empty($facts['staff']) && $band >= 4) {
+            $parts[] = $fill($pick($lang['staff']));
+        }
+        $parts[] = $pick($lang['middles'][$band]);
+        if (! empty($facts['keyword']) && $band >= 4) {
+            $parts[] = $fill($pick($lang['keyword']));
+        }
+        if ((int) ($facts['maxWords'] ?? 70) >= 100) {
+            $parts[] = $pick($lang['middles'][$band]);
+        }
+        $parts[] = $pick($lang['closings'][$band]);
+        if ((int) ($facts['maxWords'] ?? 70) <= 35) {
+            $parts = [$parts[0], end($parts)];
+        }
+
+        return trim(preg_replace('/\s+/u', ' ', implode(' ', array_unique($parts))));
     }
 }

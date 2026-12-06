@@ -26,7 +26,7 @@ class OneReviewPageController extends Controller
             'b' => CardEngine::details($business),
             'slug' => $business->slug,
             'rating' => $business->reviewCount > 0 ? ['avg' => round((float) $business->avgRating, 1), 'count' => (int) $business->reviewCount] : null,
-            // Call, WhatsApp, Instagram, Facebook, Google review, Email, Website, Location, then the rest.
+            // Instagram, Facebook, Save Us, WhatsApp, Google review, Email, Website, Location, then the rest.
             'links' => OneReview::tiles($business),
             // ?style= previews another look from the dashboard's style picker.
             'style' => $preview ?? OneReview::style($business),
