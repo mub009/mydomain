@@ -52,7 +52,8 @@ class OneReview
 
     // The business's own ways to reach it, shown with the review and social links.
     public const CONTACTS = [
-        'CALL' => ['label' => 'Call Us'],
+        // Saves the business to the phone's contacts (its .vcf).
+        'SAVE' => ['label' => 'Save Us'],
         'WHATSAPP' => ['label' => 'WhatsApp'],
         'EMAIL' => ['label' => 'Email Us'],
         'WEBSITE' => ['label' => 'Visit Website'],
@@ -60,7 +61,7 @@ class OneReview
     ];
 
     // The page's tiles in this order; any other link follows.
-    public const TILE_ORDER = ['CALL', 'WHATSAPP', 'INSTAGRAM', 'FACEBOOK', 'GOOGLE', 'EMAIL', 'WEBSITE', 'DIRECTIONS'];
+    public const TILE_ORDER = ['SAVE', 'WHATSAPP', 'INSTAGRAM', 'FACEBOOK', 'GOOGLE', 'EMAIL', 'WEBSITE', 'DIRECTIONS'];
 
     // What each tile says on the page.
     public const TILE_LABELS = ['GOOGLE' => 'Review Us on Google', 'X' => 'X'];
@@ -122,7 +123,7 @@ class OneReview
     {
         $d = \App\Support\Cards\CardEngine::details($business);
         $contacts = [
-            'CALL' => $d['phoneHref'],
+            'SAVE' => rtrim((string) config('app.url'), '/')."/one/{$business->slug}.vcf",
             'WHATSAPP' => $d['whatsappHref'],
             'EMAIL' => $d['email'] ? 'mailto:'.$d['email'] : null,
             'WEBSITE' => $d['website'],

@@ -42,8 +42,8 @@ class OneReviewTest extends TestCase
             ->assertSee('Review Us on Google')
             ->assertSee('search.google.com/local/writereview?placeid=ChIJ_test_place', false)
             ->assertSee('https://www.instagram.com/spicegarden/', false)
-            // The business's own contacts too: call and WhatsApp.
-            ->assertSee('href="tel:', false)->assertSee('https://wa.me/', false)
+            // The business's own contacts too: Save Us (its contact file) and WhatsApp.
+            ->assertSee('Save Us')->assertSee('/one/spice-garden.vcf', false)->assertSee('https://wa.me/', false)
             // Links not set up don't show.
             ->assertDontSee('youtube.com', false)->assertDontSee('tiktok.com', false)
             ->getContent();
@@ -51,9 +51,14 @@ class OneReviewTest extends TestCase
         preg_match_all('~data-link="([A-Z_]+)"~', $html, $m);
         $order = array_values(array_intersect(\App\Support\OneReview::TILE_ORDER, $m[1]));
         $this->assertSame($order, array_values(array_filter($m[1], fn ($k) => in_array($k, \App\Support\OneReview::TILE_ORDER, true))));
-        $this->assertSame(['CALL', 'WHATSAPP'], array_slice($m[1], 0, 2));
+        $this->assertSame(['SAVE', 'WHATSAPP'], array_slice($m[1], 0, 2));
+        // Save Us gives the business's contact to save on the phone.
+        $vcf = $this->get('/one/spice-garden.vcf')->assertOk()->assertHeader('Content-Type', 'text/vcard; charset=UTF-8');
+        $this->assertStringContainsString('BEGIN:VCARD', $vcf->getContent());
+        $this->assertStringContainsString('Spice Garden', $vcf->getContent());
+        $this->get('/one/no-such-shop.vcf')->assertNotFound();
         // Taps on a contact count too.
-        $this->postJson('/api/v1/one-review/spice-garden/tap', ['link' => 'CALL'])->assertOk();
+        $this->postJson('/api/v1/one-review/spice-garden/tap', ['link' => 'SAVE'])->assertOk();
         $this->postJson('/api/v1/one-review/spice-garden/tap', ['link' => 'NOPE'])->assertStatus(400);
         $this->assertSame(1, $this->business->fresh()->oneReviewViews);
     }

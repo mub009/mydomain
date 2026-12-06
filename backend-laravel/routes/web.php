@@ -47,6 +47,8 @@ Route::get('/card/{slug}', [CardPageController::class, 'show'])->where('slug', '
 Route::get('/review/{slug}', \App\Http\Controllers\Web\AiReviewPageController::class)->where('slug', '[A-Za-z0-9_-]+');
 
 // A business's One Review page: all its review and social links, from one QR code.
+// Its "Save Us" tile: the business's contact, to save on the phone.
+Route::get('/one/{slug}.vcf', [\App\Http\Controllers\Web\OneReviewPageController::class, 'vcard'])->where('slug', '[A-Za-z0-9_-]+');
 Route::get('/one/{slug}', \App\Http\Controllers\Web\OneReviewPageController::class)->where('slug', '[A-Za-z0-9_-]+');
 
 // Short public path encoded on a printed QR board: /r/q/<code>

@@ -10,7 +10,7 @@
         'INSTAGRAM' => 'radial-gradient(circle at 28% 108%,#ffdc80 0%,#fcaf45 14%,#f77737 26%,#f56040 36%,#fd1d1d 46%,#e1306c 58%,#c13584 70%,#833ab4 84%,#5851db 100%)', 'FACEBOOK_PAGE' => '#1877f2', 'YOUTUBE' => '#ff0000',
         'TIKTOK' => '#010101', 'X' => '#000000', 'LINKEDIN' => '#0a66c2', 'SNAPCHAT' => '#fffc00', 'THREADS' => '#000000',
         'PINTEREST' => '#e60023', 'TELEGRAM' => '#229ed9',
-        'WHATSAPP' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'CALL' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'WEBSITE' => 'linear-gradient(180deg,#3b8cf5,#1565d8)',
+        'WHATSAPP' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'SAVE' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'WEBSITE' => 'linear-gradient(180deg,#3b8cf5,#1565d8)',
         'DIRECTIONS' => 'none', 'EMAIL' => 'none',
     ];
     // Square app icons (rounded corners) rather than circles.
@@ -32,13 +32,14 @@
         'TELEGRAM' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20.7 4.3 2.9 11.2c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.7 5.4c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.4-2.3 4.8 3.6c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.4-1.5zM8.4 13.8l9.4-5.9c.5-.3.9-.1.5.2l-8 7.3-.3 3.3z"/></svg>',
         'WHATSAPP' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.5 21.5l4.9-1.3A9.4 9.4 0 1 0 12 2.5zm0 17.2c-1.5 0-2.9-.4-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A7.8 7.8 0 1 1 12 19.7zm4.3-5.8c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8 1-.3.2-.5.1a6.4 6.4 0 0 1-3.2-2.8c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1s.2-1.1.1-1.1-.2-.2-.4-.3z"/></svg>',
         'CALL' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+        'SAVE' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="9.5" cy="7.5" r="4"/><path d="M2 20.2c0-4 3.4-6.7 7.5-6.7s7.5 2.7 7.5 6.7c0 .5-.4.8-.8.8H2.8c-.4 0-.8-.3-.8-.8z"/><path d="M19 7.5v6M16 10.5h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
         'EMAIL' => '<svg viewBox="3 3 42 42" aria-hidden="true"><path fill="#4caf50" d="M45 16.2l-5 2.75-5 4.75V40h7c1.657 0 3-1.343 3-3V16.2z"/><path fill="#1e88e5" d="M3 16.2l3.614 1.71L13 23.7V40H6c-1.657 0-3-1.343-3-3V16.2z"/><polygon fill="#e53935" points="35,11.2 24,19.45 13,11.2 12,17 13,23.7 24,31.95 35,23.7 36,17"/><path fill="#c62828" d="M3 12.298V16.2l10 7.5V11.2L9.876 8.859C9.132 8.301 8.228 8 7.298 8 4.924 8 3 9.924 3 12.298z"/><path fill="#fbc02d" d="M45 12.298V16.2l-10 7.5V11.2l3.124-2.341C38.868 8.301 39.772 8 40.702 8 43.076 8 45 9.924 45 12.298z"/></svg>',
         'WEBSITE' => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
         'DIRECTIONS' => '<svg viewBox="1.2 1.2 21.6 21.6" aria-hidden="true"><defs><clipPath id="mk-pin"><path d="M12 1.2a7.6 7.6 0 0 0-7.6 7.6c0 5.6 7.6 14 7.6 14s7.6-8.4 7.6-14A7.6 7.6 0 0 0 12 1.2z"/></clipPath></defs><g clip-path="url(#mk-pin)"><rect x="0" y="0" width="12" height="9" fill="#1a73e8"/><rect x="12" y="0" width="12" height="9" fill="#ea4335"/><rect x="0" y="9" width="12" height="6" fill="#fbbc04"/><rect x="12" y="9" width="12" height="6" fill="#34a853"/><rect x="0" y="15" width="24" height="9" fill="#34a853"/></g><circle cx="12" cy="8.8" r="2.9" fill="#fff"/></svg>',
     ];
     $icons['FACEBOOK_PAGE'] = $icons['FACEBOOK'];
     $chevron = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-    $external = fn ($l) => ! in_array($l['key'], ['CALL', 'EMAIL'], true);
+    $external = fn ($l) => ! in_array($l['key'], ['CALL', 'EMAIL', 'SAVE'], true);
 @endphp
 <!doctype html>
 <html lang="en">

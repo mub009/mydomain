@@ -32,4 +32,15 @@ class OneReviewPageController extends Controller
             'style' => $preview ?? OneReview::style($business),
         ])->header('Cache-Control', 'no-store');
     }
+
+    // "Save Us": the business's contact as a .vcf, which the phone offers to save.
+    public function vcard(string $slug)
+    {
+        $business = Business::with(['category', 'hours' => fn ($q) => $q->orderBy('dayOfWeek')])->where('slug', $slug)->first();
+        abort_unless($business && OneReview::live($business), 404);
+
+        return response(CardEngine::vcard(CardEngine::details($business)))
+            ->header('Content-Type', 'text/vcard; charset=UTF-8')
+            ->header('Content-Disposition', 'attachment; filename="'.$business->slug.'.vcf"');
+    }
 }
