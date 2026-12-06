@@ -111,7 +111,7 @@ class TemplateRegistry
                 'address' => collect([$business->addressLine1, $business->addressLine2, $business->city, $business->state, $business->postalCode])
                     ->filter()->implode(', '),
                 'workingTime' => Helpers::summariseHours($business->hours),
-                'instagram' => $business->instagramUsername,
+                'instagram' => \App\Support\ReviewChannels::instagramUsername($business->instagramUsername),
                 'logoUrl' => $business->logoUrl,
                 'photoCount' => $business->photos->count(),
                 'slideCount' => count($ctx['slides']),

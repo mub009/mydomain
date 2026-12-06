@@ -164,6 +164,33 @@ class ReviewQrTest extends TestCase
             ->assertJsonPath('data.preferredReviewChannel', 'INSTAGRAM');
     }
 
+    public function test_instagram_takes_a_username_or_any_profile_link(): void
+    {
+        $owner = $this->user(['role' => 'BUSINESS_OWNER']);
+        $business = $this->business($owner);
+        $auth = ['Authorization' => 'Bearer '.$this->token($owner)];
+        $url = "/api/v1/businesses/{$business->id}/review-links";
+
+        foreach ([
+            'furnitech1', '@furnitech1', 'instagram.com/furnitech1', 'www.instagram.com/furnitech1/',
+            'https://www.instagram.com/furnitech1?knvt=Y20yZjhnNDhoaXhr',
+            'https://instagram.com/furnitech1/?igsh=MWx0ZnB3Z3lnZ3B4',
+            'https://m.instagram.com/furnitech1/reels/',
+        ] as $typed) {
+            $this->patchJson($url, ['instagramUsername' => $typed], $auth)->assertOk()
+                ->assertJsonPath('data.instagramUsername', 'furnitech1')
+                ->assertJsonPath('data.resolved.INSTAGRAM', 'https://www.instagram.com/furnitech1/');
+        }
+
+        // A post link has no username in it.
+        $this->patchJson($url, ['instagramUsername' => 'https://www.instagram.com/p/C8abc/'], $auth)->assertStatus(400);
+        // Clearing it.
+        $this->patchJson($url, ['instagramUsername' => ''], $auth)->assertOk()->assertJsonPath('data.instagramUsername', null);
+        // A full link saved before this still makes the right link.
+        $business->update(['instagramUsername' => 'https://www.instagram.com/furnitech1?knvt=Y20yZjhnNDhoaXhr']);
+        $this->assertSame('https://www.instagram.com/furnitech1/', \App\Support\ReviewChannels::instagram($business->fresh()));
+    }
+
     public function test_scanning_an_assigned_board_redirects_to_its_channel(): void
     {
         $owner = $this->user(['role' => 'BUSINESS_OWNER']);

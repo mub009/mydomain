@@ -134,7 +134,7 @@ class Helpers
                 ? "<img class=\"mk-logo\" src=\"{$logoSrc}\" alt=\"{$name}\"/>"
                 : "<span class=\"mk-logo mk-logo-text\">{$initial}</span>",
             'workingTime' => self::escapeHtml(self::summariseHours($business->hours)),
-            'instagram' => self::escapeHtml($business->instagramUsername ? preg_replace('/^@/', '', $business->instagramUsername) : ''),
+            'instagram' => self::escapeHtml(\App\Support\ReviewChannels::instagramUsername($business->instagramUsername) ?? ''),
             'facebookUrl' => self::escapeHtml($business->facebookPageUrl ?: ''),
             'googleReviewUrl' => self::escapeHtml(\App\Support\ReviewChannels::google($business) ?? ''),
             'mapsQuery' => "{$business->latitude},{$business->longitude}",

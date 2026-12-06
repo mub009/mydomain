@@ -110,6 +110,13 @@ class ReviewLinkController extends Controller
         $social = SocialLinks::merge($business, $data);
         $data = array_diff_key($data, SocialLinks::rules());
 
+        // Instagram: a username, or any link to the profile (copied from the app, with ?… after it) — the username is kept.
+        if (array_key_exists('instagramUsername', $data) && trim((string) $data['instagramUsername']) !== '') {
+            $data['instagramUsername'] = ReviewChannels::instagramUsername($data['instagramUsername'])
+                ?? throw ApiException::badRequest('We couldn’t find an Instagram username in that. Type your username (e.g. furnitech1) or paste your profile link (instagram.com/furnitech1).');
+        } elseif (array_key_exists('instagramUsername', $data)) {
+            $data['instagramUsername'] = null;
+        }
         // A link pasted into the Place ID box: find the place in it.
         if (! empty($data['googlePlaceId']) && str_contains($data['googlePlaceId'], '/')) {
             $data['googlePlaceId'] = GooglePlaceLink::placeId($data['googlePlaceId'])

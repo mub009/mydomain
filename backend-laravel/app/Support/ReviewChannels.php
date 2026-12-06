@@ -35,12 +35,38 @@ class ReviewChannels
 
     public static function instagram(mixed $source): ?string
     {
-        $username = self::get($source, 'instagramUsername');
-        if (! $username) {
+        $username = self::instagramUsername((string) self::get($source, 'instagramUsername'));
+
+        return $username ? "https://www.instagram.com/{$username}/" : null;
+    }
+
+    // Paths on instagram.com that aren't a profile.
+    private const INSTAGRAM_NOT_PROFILES = ['p', 'reel', 'reels', 'tv', 'stories', 'explore', 'accounts', 'direct', 'about', 'legal', 'developer', 'share'];
+
+    /**
+     * The Instagram username in whatever was typed or pasted: "furnitech1",
+     * "@furnitech1", "instagram.com/furnitech1" or a link copied from the app,
+     * like https://www.instagram.com/furnitech1?igsh=… (the part after ? is
+     * dropped). null = no username in it (empty, or a post / reel link).
+     */
+    public static function instagramUsername(?string $raw): ?string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
             return null;
         }
+        if (preg_match('#^(?:https?://)?(?:[a-z]+\.)?(?:instagram\.com|instagr\.am)(?:/|$)(.*)$#i', $raw, $m)) {
+            // The first part of the path, without ?… or #….
+            $first = explode('/', trim(preg_split('/[?#]/', $m[1])[0], '/'))[0] ?? '';
+            if ($first === '' || in_array(strtolower($first), self::INSTAGRAM_NOT_PROFILES, true)) {
+                return null;
+            }
+            $raw = $first;
+        }
+        $username = ltrim(preg_split('/[?#\/\s]/', $raw)[0], '@');
 
-        return 'https://www.instagram.com/'.ltrim($username, '@').'/';
+        // Instagram usernames: letters, numbers, dots and underscores, up to 30.
+        return preg_match('/^[A-Za-z0-9._]{1,30}$/', $username) ? $username : null;
     }
 
     public static function facebook(mixed $source): ?string

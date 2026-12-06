@@ -368,7 +368,7 @@ class CardEngine
         $address = collect([$business->addressLine1, $business->addressLine2, $business->city, $business->state, $business->postalCode])
             ->filter()->implode(', ');
         $category = $business->category?->name;
-        $instagram = $business->instagramUsername ? ltrim(preg_replace('#^https?://(www\.)?instagram\.com/#i', '', $business->instagramUsername), '@/') : null;
+        $instagram = \App\Support\ReviewChannels::instagramUsername($business->instagramUsername);
 
         return [
             'name' => $business->name,

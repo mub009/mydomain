@@ -4,7 +4,7 @@
      shown on One Review, the visiting card and the QR boards. --}}
 @php
     $main = [
-        ['instagramUsername', 'Instagram', 'instagram', 'text-pink-600', '@yourshop'],
+        ['instagramUsername', 'Instagram', 'instagram', 'text-pink-600', 'yourshop or paste your profile link'],
         ['facebookPageUrl', 'Facebook page', 'facebook', 'text-blue-600', 'yourshop or https://facebook.com/yourshop'],
         ['youtubeUrl', 'YouTube channel', 'youtube', 'text-red-600', '@yourshop or a full YouTube link'],
     ];

@@ -43,7 +43,7 @@ class BusinessCard
                 'city' => (string) $business->city,
                 'website' => self::shortUrl($business->website),
                 'page' => self::shortUrl($pageUrl),
-                'instagram' => $business->instagramUsername ? '@'.ltrim($business->instagramUsername, '@') : '',
+                'instagram' => ($ig = \App\Support\ReviewChannels::instagramUsername($business->instagramUsername)) ? '@'.$ig : '',
                 'facebook' => self::shortUrl($business->facebookPageUrl),
                 'tagline' => self::tagline($business->description),
             ],
