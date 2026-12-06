@@ -121,7 +121,7 @@ class SiteAssistantTest extends TestCase
         $this->assertSame(14000, (int) $business->services->firstWhere('name', 'Masala Dosa')->priceCents);
         $site = BusinessSite::where('businessId', $business->id)->first();
         $this->assertSame('modern', $site->templateId);
-        $this->assertStringContainsString('98470 12345', $site->html);
+        $this->assertStringContainsString('9847012345', $site->html);
     }
 
     public function test_a_change_that_fails_validation_applies_nothing(): void
