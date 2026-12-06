@@ -136,6 +136,23 @@ class FeaturePlansTest extends TestCase
         $this->assertTrue(BusinessFeatures::allowsSection(['features' => ['GOLD_RATE']], 'Reviews & QR'));
     }
 
+    public function test_a_one_review_business_without_a_website_skips_the_listing_sections(): void
+    {
+        foreach ([['ONE_REVIEW'], ['ONE_REVIEW', 'AI_REVIEW'], ['ONE_REVIEW', 'GOLD_RATE']] as $features) {
+            foreach (['Services', 'Hours', 'SEO', 'Reviews & QR'] as $section) {
+                $this->assertFalse(BusinessFeatures::allowsSection(['features' => $features], $section), $section);
+            }
+            // What its page needs stays.
+            foreach (['Contact', 'Logo', 'Social Media', 'One Review'] as $section) {
+                $this->assertTrue(BusinessFeatures::allowsSection(['features' => $features], $section), $section);
+            }
+        }
+        // With a website, Services, Hours and SEO come back (Reviews & QR stays off with a website).
+        foreach (['Services', 'Hours', 'SEO'] as $section) {
+            $this->assertTrue(BusinessFeatures::allowsSection(['features' => ['ONE_REVIEW', 'WEBSITE']], $section), $section);
+        }
+    }
+
     public function test_an_expired_feature_switches_off_until_renewed(): void
     {
         $this->setPrices();

@@ -58,6 +58,16 @@ class BusinessFeatures
     // Social Media too: the card's own links (Instagram, Facebook, YouTube, Google review) are set in its Card details.
     public const CARD_ONLY_HIDDEN = ['Hours', 'Services', 'Reviews & QR', 'Social Media', 'SEO'];
 
+    // Manage-page sections a business taken for its One Review QR code (no
+    // website) doesn't see: its page shows only contacts and social links.
+    public const ONE_REVIEW_HIDDEN = ['Hours', 'Services', 'Reviews & QR', 'SEO'];
+
+    /** Has the One Review QR code but no website. */
+    public static function oneReviewWithoutWebsite(Business|array $business): bool
+    {
+        return self::has($business, self::ONE_REVIEW) && ! self::has($business, self::WEBSITE);
+    }
+
     /** Has the digital visiting card but no website. */
     public static function cardOnly(Business|array $business): bool
     {
@@ -133,6 +143,10 @@ class BusinessFeatures
         // Google Review, which draw on those links.
         if (in_array($section, self::CARD_ONLY_HIDDEN, true) && self::cardOnly($business)
             && ! ($section === 'Social Media' && (self::has($business, self::ONE_REVIEW) || self::has($business, self::AI_REVIEW)))) {
+            return false;
+        }
+        // One Review without a website: no listing extras either.
+        if (in_array($section, self::ONE_REVIEW_HIDDEN, true) && self::oneReviewWithoutWebsite($business)) {
             return false;
         }
         foreach (self::SECTIONS as $feature => $sections) {
