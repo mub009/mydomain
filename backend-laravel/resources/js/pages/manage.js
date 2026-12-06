@@ -276,28 +276,52 @@ if (imageSet) {
     }
   };
 
-  $("[data-image-upload]")?.addEventListener("change", async (e) => {
+  // Adding photos: each chosen photo gets its caption box straight away,
+  // then they upload together, in the order they were chosen.
+  $("[data-image-upload]")?.addEventListener("change", (e) => {
     const files = [...e.target.files].slice(0, max - images.length);
+    e.target.value = "";
     if (!files.length) return;
-    const label = $("[data-image-label]");
-    const drop = $("[data-image-drop]");
-    drop.classList.add("pointer-events-none", "opacity-60");
-    let added = 0;
-    for (const [i, file] of files.entries()) {
-      label.textContent = `Uploading ${i + 1} of ${files.length}…`;
-      try {
-        const url = await uploadImage(file, `site-${kind}`);
-        images.push({ url, caption: "" });
-        added += 1;
-      } catch (err) {
-        showError(errorBox, `${file.name}: ${errorMessage(err)}`);
+    const where2 = kind === "gallery" ? "under the photo" : "over the bottom of the photo";
+    const modal = openModal(
+      `Add ${files.length} photo${files.length === 1 ? "" : "s"}`,
+      `<form class="space-y-3">
+        <p class="text-xs text-ink-500">Type a caption for any photo — it shows ${where2} on your website. Leave it empty for none.</p>
+        <div class="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+          ${files
+            .map(
+              (f, i) => `<div class="flex items-center gap-3 rounded-lg border border-gray-200 p-2">
+                <img src="${URL.createObjectURL(f)}" alt="" class="h-16 w-24 shrink-0 rounded-md bg-gray-100 object-cover" />
+                <div class="min-w-0 flex-1">
+                  <p class="mb-1 truncate text-[11px] text-ink-400">${i + 1}. ${esc(f.name)}</p>
+                  <input name="caption-${i}" maxlength="200" class="input py-1.5 text-sm" placeholder="Caption (optional)" />
+                </div>
+              </div>`,
+            )
+            .join("")}
+        </div>
+        <button class="btn-primary w-full py-2.5" data-save>Add ${files.length === 1 ? "photo" : `${files.length} photos`}</button>
+      </form>`,
+    );
+    const form = $("form", modal.body);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const button = $("[data-save]", form);
+      button.disabled = true;
+      let added = 0;
+      for (const [i, file] of files.entries()) {
+        button.textContent = `Uploading ${i + 1} of ${files.length}…`;
+        try {
+          const url = await uploadImage(file, `site-${kind}`);
+          images.push({ url, caption: form.elements[`caption-${i}`].value.trim() });
+          added += 1;
+        } catch (err) {
+          showError(errorBox, `${file.name}: ${errorMessage(err)}`);
+        }
       }
-    }
-    if (added) await save(`${added} photo${added === 1 ? "" : "s"} added to ${where}.`);
-    else {
-      label.textContent = "Upload photos";
-      drop.classList.remove("pointer-events-none", "opacity-60");
-    }
+      modal.close();
+      if (added) await save(`${added} photo${added === 1 ? "" : "s"} added to ${where}.`);
+    });
   });
   $$("[data-image-move]").forEach((button) =>
     button.addEventListener("click", () => {

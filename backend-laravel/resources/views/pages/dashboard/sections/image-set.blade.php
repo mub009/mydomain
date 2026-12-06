@@ -90,7 +90,7 @@
       <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-sm font-semibold text-ink-500 hover:border-brand-400 hover:text-brand-600" data-image-drop>
         <x-icon name="upload" :size="20" />
         <span data-image-label>Upload photos</span>
-        <span class="text-xs font-normal text-ink-400">PNG, JPG, GIF or WebP. {{ $hint }}</span>
+        <span class="text-xs font-normal text-ink-400">PNG, JPG, GIF or WebP. {{ $hint }} You can type a caption for each before they are added.</span>
         <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden" data-image-upload />
       </label>
     </div>
