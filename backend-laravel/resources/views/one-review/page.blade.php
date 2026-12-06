@@ -4,14 +4,17 @@
      like the visiting card and AI review page: no app CSS or JS. $b is
      escaped by Blade. --}}
 @php
-    // Brand colours for each link's icon tile.
+    // Brand colours for each tile's icon, as the apps themselves look. "none": the icon is its own colours (Google, Gmail, Maps).
     $tint = [
-        'GOOGLE' => '#ffffff', 'AI_REVIEW' => '#0f9e68', 'FACEBOOK' => '#1877f2', 'MARKKITO_REVIEW' => '#0f172a',
-        'INSTAGRAM' => 'linear-gradient(45deg,#f9ce34,#ee2a7b 50%,#6228d7)', 'FACEBOOK_PAGE' => '#1877f2', 'YOUTUBE' => '#ff0000',
+        'GOOGLE' => 'none', 'AI_REVIEW' => '#0f9e68', 'FACEBOOK' => '#1877f2', 'MARKKITO_REVIEW' => '#0f172a',
+        'INSTAGRAM' => 'radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)', 'FACEBOOK_PAGE' => '#1877f2', 'YOUTUBE' => '#ff0000',
         'TIKTOK' => '#010101', 'X' => '#000000', 'LINKEDIN' => '#0a66c2', 'SNAPCHAT' => '#fffc00', 'THREADS' => '#000000',
         'PINTEREST' => '#e60023', 'TELEGRAM' => '#229ed9',
-        'WHATSAPP' => '#25d366', 'CALL' => '#0ea5e9', 'WEBSITE' => '#6366f1', 'DIRECTIONS' => '#ea4335',
+        'WHATSAPP' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'CALL' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'WEBSITE' => 'linear-gradient(180deg,#3b8cf5,#1565d8)',
+        'DIRECTIONS' => 'none', 'EMAIL' => 'none',
     ];
+    // Square app icons (rounded corners) rather than circles.
+    $squareIcon = ['INSTAGRAM', 'YOUTUBE', 'LINKEDIN', 'TIKTOK', 'X', 'THREADS', 'SNAPCHAT'];
     $star = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';
     $icons = [
         'GOOGLE' => '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
@@ -28,13 +31,14 @@
         'PINTEREST' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3.5 18.3c-.1-.8-.2-2 0-2.8l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.9 0 1.3.6 1.3 1.4 0 .9-.5 2.1-.8 3.3-.2 1 .5 1.8 1.5 1.8 1.8 0 3.2-1.9 3.2-4.7 0-2.4-1.8-4.1-4.3-4.1-2.9 0-4.6 2.2-4.6 4.4 0 .9.3 1.8.8 2.3l.1.3-.3 1.2c0 .2-.2.2-.4.1-1.3-.6-2.1-2.5-2.1-4 0-3.3 2.4-6.3 6.9-6.3 3.6 0 6.4 2.6 6.4 6 0 3.6-2.3 6.5-5.4 6.5-1.1 0-2.1-.6-2.4-1.2l-.7 2.5c-.2.9-.9 2.1-1.3 2.8A9.5 9.5 0 1 0 12 2.5z"/></svg>',
         'TELEGRAM' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20.7 4.3 2.9 11.2c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.7 5.4c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.4-2.3 4.8 3.6c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.4-1.5zM8.4 13.8l9.4-5.9c.5-.3.9-.1.5.2l-8 7.3-.3 3.3z"/></svg>',
         'WHATSAPP' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.5 21.5l4.9-1.3A9.4 9.4 0 1 0 12 2.5zm0 17.2c-1.5 0-2.9-.4-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A7.8 7.8 0 1 1 12 19.7zm4.3-5.8c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8 1-.3.2-.5.1a6.4 6.4 0 0 1-3.2-2.8c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1s.2-1.1.1-1.1-.2-.2-.4-.3z"/></svg>',
-        'CALL' => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+        'CALL' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+        'EMAIL' => '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4caf50" d="M45 16.2l-5 2.75-5 4.75V40h7c1.657 0 3-1.343 3-3V16.2z"/><path fill="#1e88e5" d="M3 16.2l3.614 1.71L13 23.7V40H6c-1.657 0-3-1.343-3-3V16.2z"/><polygon fill="#e53935" points="35,11.2 24,19.45 13,11.2 12,17 13,23.7 24,31.95 35,23.7 36,17"/><path fill="#c62828" d="M3 12.298V16.2l10 7.5V11.2L9.876 8.859C9.132 8.301 8.228 8 7.298 8 4.924 8 3 9.924 3 12.298z"/><path fill="#fbc02d" d="M45 12.298V16.2l-10 7.5V11.2l3.124-2.341C38.868 8.301 39.772 8 40.702 8 43.076 8 45 9.924 45 12.298z"/></svg>',
         'WEBSITE' => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
-        'DIRECTIONS' => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+        'DIRECTIONS' => '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="mk-pin"><path d="M12 1.2a7.6 7.6 0 0 0-7.6 7.6c0 5.6 7.6 14 7.6 14s7.6-8.4 7.6-14A7.6 7.6 0 0 0 12 1.2z"/></clipPath></defs><g clip-path="url(#mk-pin)"><rect x="0" y="0" width="12" height="9" fill="#1a73e8"/><rect x="12" y="0" width="12" height="9" fill="#ea4335"/><rect x="0" y="9" width="12" height="6" fill="#fbbc04"/><rect x="12" y="9" width="12" height="6" fill="#34a853"/><rect x="0" y="15" width="24" height="9" fill="#34a853"/></g><circle cx="12" cy="8.8" r="2.9" fill="#fff"/></svg>',
     ];
     $icons['FACEBOOK_PAGE'] = $icons['FACEBOOK'];
     $chevron = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-    $external = fn ($l) => ! in_array($l['key'], ['CALL'], true);
+    $external = fn ($l) => ! in_array($l['key'], ['CALL', 'EMAIL'], true);
 @endphp
 <!doctype html>
 <html lang="en">
@@ -51,7 +55,8 @@
     /* Shared layout; each .t-<style> below only changes the variables (and a few touches). */
     :root{--accent:#0f9e68;--ink:#0f172a;--ink2:#334155;--muted:#64748b;--line:#e8edf3;--star:#f5b301;
       --bg:#f1f5f9;--card:#ffffff;--pill:#f8fafc;--hero:linear-gradient(135deg,#0f172a,#134e4a 55%,#0f9e68);
-      --logo-bg:#ecfdf5;--radius:22px;--shadow:0 14px 36px -16px rgba(15,23,42,.28);--font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color-scheme:only light}
+      --logo-bg:#ecfdf5;--radius:22px;--shadow:0 14px 36px -16px rgba(15,23,42,.28);--font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color-scheme:only light;
+      --tile:var(--pill);--tile-edge:var(--line);--tile-shadow:0 6px 14px -10px rgba(15,23,42,.4);--label:var(--ink)}
     *{box-sizing:border-box}
     html,body{margin:0;padding:0}
     body{min-height:100vh;background:var(--bg);background-attachment:fixed;color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;line-height:1.45}
@@ -75,17 +80,35 @@
     section{margin:18px 16px 0}
     h2{margin:0 0 14px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
     .social{padding:18px 14px 16px;text-align:center}
-    .icons{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-    .icon{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px -8px rgba(15,23,42,.45);transition:transform .12s;-webkit-tap-highlight-color:transparent}
-    .icon:active{transform:scale(.92)}
-    .icon svg{width:26px;height:26px}
-    .icon.google{border:1px solid #e8edf3}
-    .icon.google svg{width:28px;height:28px}
+    {{-- Each link a rounded tile: its app icon in full colour, its name under it. --}}
+    .icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    @media (min-width:370px){.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-height:112px;padding:14px 4px 10px;border-radius:18px;
+      background:var(--tile);border:1.5px solid var(--tile-edge);box-shadow:var(--tile-shadow);transition:transform .12s;-webkit-tap-highlight-color:transparent}
+    .tile:active{transform:scale(.95)}
+    .icon{width:46px;height:46px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px -6px rgba(0,0,0,.45)}
+    .icon.sq{border-radius:14px}
+    .icon.bare{box-shadow:none;background:none!important}
+    .icon svg{width:25px;height:25px}
+    .icon.bare svg{width:44px;height:44px}
+    .tile .name{flex:1;display:flex;align-items:center;font-size:12.5px;font-weight:700;line-height:1.15;color:var(--label);text-align:center;overflow-wrap:anywhere}
+    .tile .stars{display:flex;gap:1px;color:#f5a623;margin-top:-3px}
+    .tile .stars svg{width:12px;height:12px}
     .hint{margin:14px 0 0;font-size:12.5px;color:var(--muted)}
     .empty{background:var(--card);border-radius:16px;padding:18px;text-align:center;color:var(--muted);font-size:14px}
     footer{margin-top:28px;text-align:center;font-size:11.5px;color:var(--muted)}
     footer a{font-weight:700;color:var(--ink2)}
     .backdrop{display:none}
+
+    /* 1 Cream & Gold (default): warm cream page, cream tiles with a gold edge, full-colour brand icons. */
+    .t-cream{--bg:radial-gradient(120% 80% at 50% 0%,#fdf8ef,#f3e8d4);--card:#fffaf2;--ink:#2b2418;--ink2:#4a3f2c;--muted:#8a7a5c;--line:#ecdcbc;--pill:#fbf3e4;--accent:#b8860b;--logo-bg:#fbf3e4;
+      --hero:linear-gradient(135deg,#f1dfb8,#d4ac5c 55%,#b8862e);--shadow:0 14px 34px -18px rgba(120,90,30,.45);
+      --tile:linear-gradient(180deg,#fffdf8,#f7eddc);--tile-edge:#d9b45f;--tile-shadow:0 1px 0 #fff inset,0 8px 16px -10px rgba(140,100,30,.55);--label:#1f1a12}
+    html:has(body.t-cream){background:#f3e8d4}
+    .t-cream .hero::after{background:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(90,60,10,.25))}
+    .t-cream .logo{border-color:#f3e3c3}
+    .t-cream .social{background:transparent;box-shadow:none;padding:6px 0 0}
+    .t-cream h2{color:#9a7b3c}
 
     /* 2 Minimal: plain white, no banner, hairlines instead of shadows, square icons. */
     .t-minimal{--bg:#ffffff;--shadow:none;--pill:#ffffff;--line:#e5e7eb;--ink:#111827;--ink2:#374151;--accent:#111827;--logo-bg:#f3f4f6}
@@ -168,11 +191,15 @@
         <h2>Review &amp; follow us</h2>
         <nav class="icons" aria-label="Review and follow {{ $b['name'] }}">
           @foreach ($links as $l)
-            <a class="icon {{ $l['key'] === 'GOOGLE' ? 'google' : '' }}" href="{{ $l['href'] }}" data-link="{{ $l['key'] }}" rel="noopener"
-               style="background:{{ $tint[$l['key']] }}" aria-label="{{ $l['label'] }}" title="{{ $l['label'] }}">{!! $icons[$l['key']] !!}</a>
+            @php $t = $tint[$l['key']] ?? '#64748b'; @endphp
+            <a class="tile" href="{{ $l['href'] }}" data-link="{{ $l['key'] }}" @if ($external($l)) target="_blank" @endif rel="noopener" title="{{ $l['label'] }}">
+              <span class="icon {{ $t === 'none' ? 'bare' : '' }} {{ in_array($l['key'], $squareIcon, true) ? 'sq' : '' }}" @if ($t !== 'none') style="background:{{ $t }}" @endif>{!! $icons[$l['key']] ?? '' !!}</span>
+              <span class="name">{{ $l['label'] }}</span>
+              @if ($l['key'] === 'GOOGLE')<span class="stars" aria-hidden="true">{!! str_repeat($star, 5) !!}</span>@endif
+            </a>
           @endforeach
         </nav>
-        <p class="hint">Tap an icon to review or follow us</p>
+        <p class="hint">Tap to call, chat, review or follow us</p>
       </section>
     @endif
 

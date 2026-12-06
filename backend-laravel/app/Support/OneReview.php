@@ -34,6 +34,8 @@ class OneReview
 
     // The page's looks: key => [name, swatch background, swatch card colour, swatch text colour].
     public const STYLES = [
+        // Cream tiles with a gold edge and full-colour brand icons (the default).
+        'cream' => ['Cream & Gold', 'linear-gradient(160deg,#fbf5ea,#efe2c9)', '#fffaf2', '#2b2418'],
         'classic' => ['Classic', 'linear-gradient(135deg,#0f172a,#134e4a 55%,#0f9e68)', '#ffffff', '#0f172a'],
         'minimal' => ['Minimal', '#ffffff', '#ffffff', '#111827'],
         'midnight' => ['Midnight', 'linear-gradient(135deg,#1e1b4b,#0f172a 60%,#0e7490)', '#111a2e', '#f1f5f9'],
@@ -46,7 +48,22 @@ class OneReview
         'glass' => ['Glass', 'linear-gradient(135deg,#334155,#64748b 50%,#0f9e68)', 'rgba(255,255,255,.35)', '#ffffff'],
     ];
 
-    public const DEFAULT_STYLE = 'classic';
+    public const DEFAULT_STYLE = 'cream';
+
+    // The business's own ways to reach it, shown with the review and social links.
+    public const CONTACTS = [
+        'CALL' => ['label' => 'Call Us'],
+        'WHATSAPP' => ['label' => 'WhatsApp'],
+        'EMAIL' => ['label' => 'Email Us'],
+        'WEBSITE' => ['label' => 'Visit Website'],
+        'DIRECTIONS' => ['label' => 'Our Location'],
+    ];
+
+    // The page's tiles in this order; any other link follows.
+    public const TILE_ORDER = ['CALL', 'WHATSAPP', 'INSTAGRAM', 'FACEBOOK', 'GOOGLE', 'EMAIL', 'WEBSITE', 'DIRECTIONS'];
+
+    // What each tile says on the page.
+    public const TILE_LABELS = ['GOOGLE' => 'Review Us on Google', 'X' => 'X'];
 
     /** The business's style, or the default when unset or unknown. */
     public static function style(Business $business): string
@@ -93,6 +110,31 @@ class OneReview
             'href' => $hrefs[$key] ?? null,
             'taps' => (int) ($taps[$key] ?? 0),
         ])->values()->all();
+    }
+
+    /**
+     * The public page's tiles: the business's contacts and the links it has
+     * set up, in TILE_ORDER, each with the label the page shows.
+     *
+     * @return array<int, array{key: string, label: string, href: string}>
+     */
+    public static function tiles(Business $business): array
+    {
+        $d = \App\Support\Cards\CardEngine::details($business);
+        $contacts = [
+            'CALL' => $d['phoneHref'],
+            'WHATSAPP' => $d['whatsappHref'],
+            'EMAIL' => $d['email'] ? 'mailto:'.$d['email'] : null,
+            'WEBSITE' => $d['website'],
+            'DIRECTIONS' => $d['mapsHref'],
+        ];
+        $tiles = collect($contacts)->filter()->map(fn ($href, $key) => ['key' => $key, 'label' => self::CONTACTS[$key]['label'], 'href' => $href]);
+        foreach (self::active($business) as $l) {
+            $tiles[$l['key']] = ['key' => $l['key'], 'label' => self::TILE_LABELS[$l['key']] ?? $l['label'], 'href' => $l['href']];
+        }
+        $rank = array_flip(self::TILE_ORDER);
+
+        return $tiles->sortBy(fn ($t) => $rank[$t['key']] ?? 100 + array_search($t['key'], array_keys(self::LINKS), true))->values()->all();
     }
 
     /** Only the links the business has set up, for the public page. */

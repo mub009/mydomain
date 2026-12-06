@@ -64,7 +64,7 @@ class OneReviewController extends Controller
             throw ApiException::notFound('Page not found');
         }
         $key = (string) $request->input('link');
-        if (! array_key_exists($key, OneReview::LINKS)) {
+        if (! array_key_exists($key, OneReview::LINKS) && ! array_key_exists($key, OneReview::CONTACTS)) {
             throw ApiException::badRequest('Unknown link');
         }
         OneReview::countTap($business, $key);

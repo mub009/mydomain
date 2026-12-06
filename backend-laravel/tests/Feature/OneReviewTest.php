@@ -37,14 +37,24 @@ class OneReviewTest extends TestCase
 
     public function test_the_public_page_shows_only_the_links_that_are_set_up(): void
     {
-        $this->get('/one/spice-garden')->assertOk()
+        $html = $this->get('/one/spice-garden')->assertOk()
             ->assertSee('Spice Garden')
-            ->assertSee('aria-label="Google"', false)
+            ->assertSee('Review Us on Google')
             ->assertSee('search.google.com/local/writereview?placeid=ChIJ_test_place', false)
             ->assertSee('https://www.instagram.com/spicegarden/', false)
-            // Only review and social media links: no contact links.
-            ->assertDontSee('https://wa.me/', false)->assertDontSee('href="tel:', false)->assertDontSee('google.com/maps/dir', false)
-            ->assertDontSee('youtube.com', false)->assertDontSee('tiktok.com', false);
+            // The business's own contacts too: call and WhatsApp.
+            ->assertSee('href="tel:', false)->assertSee('https://wa.me/', false)
+            // Links not set up don't show.
+            ->assertDontSee('youtube.com', false)->assertDontSee('tiktok.com', false)
+            ->getContent();
+        // In the order of the design: Call, WhatsApp, Instagram, …, Google review, …, Location.
+        preg_match_all('~data-link="([A-Z_]+)"~', $html, $m);
+        $order = array_values(array_intersect(\App\Support\OneReview::TILE_ORDER, $m[1]));
+        $this->assertSame($order, array_values(array_filter($m[1], fn ($k) => in_array($k, \App\Support\OneReview::TILE_ORDER, true))));
+        $this->assertSame(['CALL', 'WHATSAPP'], array_slice($m[1], 0, 2));
+        // Taps on a contact count too.
+        $this->postJson('/api/v1/one-review/spice-garden/tap', ['link' => 'CALL'])->assertOk();
+        $this->postJson('/api/v1/one-review/spice-garden/tap', ['link' => 'NOPE'])->assertStatus(400);
         $this->assertSame(1, $this->business->fresh()->oneReviewViews);
     }
 
@@ -75,13 +85,13 @@ class OneReviewTest extends TestCase
 
     public function test_the_owner_picks_one_of_ten_styles(): void
     {
-        $this->assertCount(10, \App\Support\OneReview::STYLES);
-        $this->get('/one/spice-garden')->assertSee('class="t-classic"', false);
+        $this->assertCount(11, \App\Support\OneReview::STYLES);
+        $this->get('/one/spice-garden')->assertSee('class="t-cream"', false);
 
         $token = $this->postJson('/api/v1/auth/login', ['email' => $this->ownerEmail, 'password' => 'Password123!'])->json('data.accessToken');
         $auth = ['Authorization' => "Bearer {$token}"];
         $this->getJson("/api/v1/businesses/{$this->business->id}/one-review", $auth)->assertOk()
-            ->assertJsonPath('data.style', 'classic')->assertJsonCount(10, 'data.styles');
+            ->assertJsonPath('data.style', 'cream')->assertJsonCount(11, 'data.styles');
         $this->putJson("/api/v1/businesses/{$this->business->id}/one-review", ['style' => 'gold'], $auth)->assertOk()->assertJsonPath('data.style', 'gold');
         $this->putJson("/api/v1/businesses/{$this->business->id}/one-review", ['style' => 'nope'], $auth)->assertStatus(400);
 
