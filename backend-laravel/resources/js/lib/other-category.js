@@ -11,9 +11,14 @@ export function otherCategory(form) {
     const other = select.value === OTHER_CATEGORY;
     box.hidden = !other;
     input.required = other;
-    if (other) input.focus();
+    if (other && !input.value) input.focus();
   };
   select.addEventListener("change", sync);
+  // Searched for a category that isn't there and tapped "Add …": it's typed in already.
+  select.addEventListener("search-add", (e) => {
+    input.value = e.detail;
+    input.setCustomValidity("");
+  });
   sync();
 }
 

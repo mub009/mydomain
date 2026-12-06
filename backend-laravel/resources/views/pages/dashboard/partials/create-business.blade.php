@@ -10,12 +10,12 @@
     <input required name="name" placeholder="Business name" class="input" data-slug-source />
     <p class="mt-1 text-[11px] text-ink-500" data-slug-preview hidden>Page link: <span class="font-mono text-ink-700">/business/<span data-slug-value></span></span></p>
   </div>
-  <select required name="categoryId" class="input" data-search-select data-search-placeholder="Search category…">
+  <select required name="categoryId" class="input" data-search-select data-search-placeholder="Search or type your category…" data-search-add="__other__" data-search-add-label="category">
     <option value="">Select category</option>
     @foreach ($categories as $c)
       <option value="{{ $c['id'] }}">{{ $c['name'] }}</option>
     @endforeach
-    <option value="__other__">Other — type your own</option>
+    <option value="__other__" data-pinned="1">Other — type your own</option>
   </select>
   {{-- "Other": the business types its own category (resources/js/lib/other-category.js). --}}
   <div data-other-category hidden>

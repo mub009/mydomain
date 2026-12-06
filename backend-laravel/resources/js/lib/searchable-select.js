@@ -69,18 +69,29 @@ export function searchableSelect(select, { placeholder = "Search…", includeEmp
       : all;
     const pinned = all.filter((o) => o.dataset.pinned && !shown.includes(o));
     shown = [...shown, ...pinned];
-    active = Math.max(0, shown.findIndex((o) => o.value === select.value));
+    // data-search-add="<value>": what was searched for, if it isn't in the list, can be added
+    // ("Add “Furniture shop” as a new category"); picking it chooses <value> and sends a
+    // "search-add" event with the text (resources/js/lib/other-category.js).
+    const typed = search.value.trim();
+    if (select.dataset.searchAdd && typed && !all.some((o) => o.textContent.trim().toLowerCase() === term)) {
+      const add = { value: select.dataset.searchAdd, add: typed, textContent: `+ Add “${typed}” as a new ${select.dataset.searchAddLabel || "option"}`, dataset: { pinned: "1" } };
+      // Instead of the plain "Other" entry; first when nothing else matches.
+      shown = shown.filter((o) => o.value !== select.dataset.searchAdd);
+      shown = shown.length ? [...shown, add] : [add];
+    }
+    active = Math.max(0, shown.findIndex((o) => o.value === select.value && !o.add));
     list.innerHTML = shown.length
       ? shown
           .map(
             (o, i) =>
               `<li role="option" data-i="${i}" aria-selected="${o.value === select.value}" class="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 ${i === active ? "bg-brand-50 text-brand-700" : "text-ink-700"} ${o.dataset.pinned ? "border-t border-gray-100 font-medium" : ""}">
                 <span class="truncate">${esc(o.textContent)}</span>
-                ${o.value === select.value ? icon("check", { size: 14, className: "shrink-0 text-brand-600" }) : ""}
+                ${o.value === select.value && !o.add ? icon("check", { size: 14, className: "shrink-0 text-brand-600" }) : ""}
               </li>`,
           )
           .join("")
       : `<li class="px-3 py-3 text-ink-400">No matches</li>`;
+    list.querySelectorAll("[data-i]").forEach((li) => shown[Number(li.dataset.i)].add && li.classList.add("text-brand-700", "font-semibold"));
     list.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }
 
@@ -114,6 +125,13 @@ export function searchableSelect(select, { placeholder = "Search…", includeEmp
   function choose(option) {
     close();
     trigger.focus();
+    if (option?.add) {
+      select.value = option.value;
+      refresh();
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      select.dispatchEvent(new CustomEvent("search-add", { detail: option.add }));
+      return;
+    }
     if (!option || option.value === select.value) return;
     select.value = option.value;
     refresh();

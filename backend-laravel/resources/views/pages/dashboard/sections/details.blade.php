@@ -8,12 +8,12 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
     <div>
       <label class="block text-xs font-semibold text-ink-700 mb-1">Category</label>
-      <select required name="categoryId" class="input" data-search-select data-search-placeholder="Search category…">
+      <select required name="categoryId" class="input" data-search-select data-search-placeholder="Search or type your category…" data-search-add="__other__" data-search-add-label="category">
         <option value="">Select category</option>
         @foreach ($categories as $c)
           <option value="{{ $c['id'] }}" @selected(($biz['category']['id'] ?? null) === $c['id'])>{{ $c['name'] }}</option>
         @endforeach
-        <option value="__other__">Other — type your own</option>
+        <option value="__other__" data-pinned="1">Other — type your own</option>
       </select>
       {{-- "Other": the business types its own category (resources/js/lib/other-category.js). --}}
       <div data-other-category hidden>
