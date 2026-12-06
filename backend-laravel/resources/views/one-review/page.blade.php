@@ -69,7 +69,9 @@
     .profile,.social{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
     .profile{position:relative;margin:-56px 16px 0;padding:0 18px 20px;text-align:center}
     .logo{width:88px;height:88px;margin:0 auto;transform:translateY(-38px);margin-bottom:-26px;border-radius:24px;overflow:hidden;background:var(--logo-bg);border:4px solid var(--card);box-shadow:0 6px 18px -6px rgba(15,23,42,.3);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:var(--accent)}
-    .logo img{width:100%;height:100%;object-fit:cover;display:block}
+    {{-- Any logo, any shape, shown whole: a wide one widens the box (up to most of the card), a tall or square one fits inside it. --}}
+    .logo.has-img{width:fit-content;height:auto;min-width:88px;min-height:88px;max-width:min(260px,82%);padding:8px;background:#fff}
+    .logo.has-img img{display:block;width:auto;height:auto;min-height:72px;max-height:96px;max-width:100%;object-fit:contain}
     h1{margin:0;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.01em}
     .tagline{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
     .meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
@@ -176,7 +178,7 @@
     <div class="hero">@if ($b['coverImageUrl'])<img src="{{ $b['coverImageUrl'] }}" alt="" />@endif</div>
 
     <header class="profile">
-      <div class="logo">@if ($b['logoUrl'])<img src="{{ $b['logoUrl'] }}" alt="{{ $b['name'] }} logo" />@else{{ $b['initials'] }}@endif</div>
+      <div class="logo {{ $b['logoUrl'] ? 'has-img' : '' }}">@if ($b['logoUrl'])<img src="{{ $b['logoUrl'] }}" alt="{{ $b['name'] }} logo" />@else{{ $b['initials'] }}@endif</div>
       <h1>{{ $b['name'] }}</h1>
       @if ($b['tagline'])<p class="tagline">{{ $b['tagline'] }}</p>@endif
       <div class="meta">
