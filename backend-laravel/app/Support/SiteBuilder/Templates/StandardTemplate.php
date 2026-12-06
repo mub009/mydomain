@@ -480,10 +480,10 @@ class StandardTemplate
         .img-overlay svg{color:#fff;width:3em;height:3em;font-size:14px}
 
         .socail_feeds{padding:40px 0;text-align:center}
-        .social-icon-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px}
-        .social-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;color:#fff;transition:transform .2s}
+        .social-icon-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px}
+        .social-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;color:#fff;transition:transform .2s}
         .social-icon-btn:hover{transform:translateY(-4px)}
-        .social-icon-btn svg{width:32px;height:32px}
+        .social-icon-btn svg{width:22px;height:22px}
         .social-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
         .social-fb{background:#1877f2}
         .social-google{background:#fff;border:1px solid #e5e5e5}

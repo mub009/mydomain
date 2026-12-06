@@ -52,6 +52,10 @@
     #mk-site-root .floating-wpp .floating-wpp-button svg{width:28px !important;height:28px !important}
     {{-- The call button: the One Review page's green (sites saved with the old red too). --}}
     #mk-site-root .social-call{background:linear-gradient(180deg,#5ff07f,#1fb84a) !important}
+    {{-- The social icons at a normal size (sites saved with the old 64px ones too). --}}
+    #mk-site-root .social-icon-row{gap:14px !important}
+    #mk-site-root .social-icon-btn{width:46px !important;height:46px !important}
+    #mk-site-root .social-icon-btn svg{width:22px !important;height:22px !important}
     {{-- The About us text's font and size (Helpers::aboutTextCss). --}}
     {!! $site['aboutText']['css'] ?? '' !!}
     {{-- Phones show three photos at a time (resources/js/pages/site.js), so
