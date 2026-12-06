@@ -313,6 +313,18 @@ if (imageSet) {
       save(`Photo removed from ${where}.`);
     }),
   );
+  $("[data-gallery-title-form]")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      const { data } = await busy($("[data-save]", form), "Saving…", () =>
+        api.put(`${base}/site/gallery/title`, { title: form.elements.title.value.trim() }),
+      );
+      reloadWithFlash(`Section name saved: “${data.title}”.`);
+    } catch (err) {
+      fail(err);
+    }
+  });
   $$("[data-image-caption]").forEach((input) =>
     input.addEventListener("change", () => {
       images[Number(input.dataset.imageCaption)].caption = input.value;

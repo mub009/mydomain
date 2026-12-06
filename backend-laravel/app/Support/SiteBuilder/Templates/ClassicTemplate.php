@@ -49,14 +49,14 @@ class ClassicTemplate
         })->implode('');
 
         $categoryLine = $ctx['category'] ? '<small>'.$ctx['category'].($ctx['city'] ? " · {$ctx['city']}" : '').'</small>' : '';
-        $navGallery = count($ctx['gallery']) ? '<a href="#gallery">Gallery</a>' : '';
+        $navGallery = count($ctx['gallery']) ? '<a href="#gallery">'.$ctx['galleryNav'].'</a>' : '';
         $navServices = count($ctx['services']) ? '<a href="#services">Services</a>' : '';
         $heroEyebrow = $ctx['category'] ? '<span class="mk-eyebrow">'.$ctx['category'].($ctx['city'] ? " in {$ctx['city']}" : '').'</span>' : '';
         $heroHours = $ctx['workingTime'] ? "<p class=\"mk-hero-hours\">{$clock}<span>Open {$ctx['workingTime']}</span></p>" : '';
         $workingFact = $ctx['workingTime'] ? "<div class=\"mk-fact\">{$clock}<div><strong>Working hours</strong><span>{$ctx['workingTime']}</span></div></div>" : '';
         $gallerySection = $galleryHtml ? <<<HTML
             <section class="mk-section mk-section-alt" id="gallery">
-              <h2>Our Gallery</h2><span class="mk-rule"></span>
+              <h2>{$ctx['galleryTitle']}</h2><span class="mk-rule"></span>
               {$galleryHtml}
             </section>
             HTML : '';

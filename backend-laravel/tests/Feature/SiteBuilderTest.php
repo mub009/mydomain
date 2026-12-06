@@ -214,6 +214,22 @@ class SiteBuilderTest extends TestCase
         $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/standard", $auth)->json('data.html');
         $this->assertStringContainsString('Our dining hall', $html);
 
+        // The section is "Our Gallery" until the business renames it, on every template.
+        $gallery = "/api/v1/businesses/{$business->id}/site/gallery";
+        $this->getJson($gallery, $auth)->assertJsonPath('data.title', 'Our Gallery');
+        $this->assertStringContainsString('<h2>Our Gallery</h2>', $html);
+        $this->putJson("{$gallery}/title", ['title' => '  Our <Work>  '], $auth)->assertOk()->assertJsonPath('data.title', 'Our <Work>');
+        $this->getJson($gallery, $auth)->assertJsonPath('data.title', 'Our <Work>');
+        foreach (['standard', 'classic', 'showcase', 'modern', 'fresh', 'elegant', 'vibrant'] as $id) {
+            $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
+            $this->assertStringContainsString('Our &lt;Work&gt;', $html, $id);
+            $this->assertStringNotContainsString('Our Gallery', $html, $id);
+        }
+        // Empty goes back to the default.
+        $this->putJson("{$gallery}/title", ['title' => ''], $auth)->assertOk()->assertJsonPath('data.title', 'Our Gallery');
+        $this->assertNull(BusinessSite::where('businessId', $business->id)->value('galleryTitle'));
+        $this->putJson("{$gallery}/title", ['title' => str_repeat('x', 61)], $auth)->assertStatus(400);
+
         $stranger = $this->user(['role' => 'BUSINESS_OWNER']);
         $this->putJson($url, ['images' => $picked], ['Authorization' => "Bearer {$this->token($stranger)}"])->assertStatus(403);
     }

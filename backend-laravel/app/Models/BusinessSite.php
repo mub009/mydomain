@@ -17,7 +17,7 @@ class BusinessSite extends Model
     protected $table = 'business_sites';
 
     protected $fillable = [
-        'businessId', 'siteType', 'templateId', 'projectData', 'html', 'css', 'sliderImages', 'galleryImages',
+        'businessId', 'siteType', 'templateId', 'projectData', 'html', 'css', 'sliderImages', 'galleryImages', 'galleryTitle',
         'isPublished', 'publishedAt', 'deliveryFeeCents', 'freeDeliveryAboveCents', 'acceptsOnlinePayment',
     ];
 

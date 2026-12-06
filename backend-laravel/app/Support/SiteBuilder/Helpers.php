@@ -149,6 +149,10 @@ class Helpers
             // The "Our Gallery" section's own photos (the Our Gallery
             // section of the panel), separate from the listing's photos.
             'gallery' => self::gallery($business, $name, $placeholders),
+            // The gallery section's heading — the business can rename it;
+            // the menu link says "Gallery" unless it's been renamed.
+            'galleryTitle' => self::escapeHtml(self::galleryTitle($business)),
+            'galleryNav' => self::escapeHtml(self::galleryTitle($business) === self::GALLERY_TITLE ? 'Gallery' : self::galleryTitle($business)),
             'services' => $business->services->map(fn ($s) => [
                 'name' => self::escapeHtml($s->name),
                 'description' => self::escapeHtml($s->description ?? ''),
@@ -163,6 +167,15 @@ class Helpers
     }
 
     private const GALLERY_PLACEHOLDERS = 4;
+
+    public const GALLERY_TITLE = 'Our Gallery';
+
+    public static function galleryTitle(Business $business): string
+    {
+        $title = trim((string) ($business->site?->galleryTitle ?? ''));
+
+        return $title !== '' ? $title : self::GALLERY_TITLE;
+    }
 
     private static function gallery(Business $business, string $name, bool $placeholders): \Illuminate\Support\Collection
     {

@@ -195,7 +195,25 @@ class SiteController extends Controller
             $images = collect($images)->map(fn ($img) => is_array($img) ? ['url' => $img['url'] ?? '', 'caption' => $img['caption'] ?? ''] : ['url' => $img, 'caption' => ''])->all();
         }
 
-        return ApiResponse::ok(['images' => $images, 'max' => $set['max']]);
+        $out = ['images' => $images, 'max' => $set['max']];
+        if ($kind === 'gallery') {
+            $out['title'] = BusinessSite::where('businessId', $id)->value('galleryTitle') ?: \App\Support\SiteBuilder\Helpers::GALLERY_TITLE;
+        }
+
+        return ApiResponse::ok($out);
+    }
+
+    // The gallery section's name on the website ("Our Gallery" by default).
+    public function updateGalleryTitle(Request $request, string $id)
+    {
+        $actor = $request->attributes->get('auth');
+        $this->ownedBusiness($actor, $id);
+        $data = $request->validate(['title' => ['present', 'nullable', 'string', 'max:60']]);
+        $title = trim((string) $data['title']);
+        $default = \App\Support\SiteBuilder\Helpers::GALLERY_TITLE;
+        BusinessSite::updateOrCreate(['businessId' => $id], ['galleryTitle' => ($title === '' || $title === $default) ? null : $title]);
+
+        return ApiResponse::ok(['title' => $title !== '' ? $title : $default]);
     }
 
     // Replaces one set, in order. The website picks it up the next time it

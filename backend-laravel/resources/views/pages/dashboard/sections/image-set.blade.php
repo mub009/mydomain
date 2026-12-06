@@ -10,6 +10,17 @@
     $setData = ['kind' => $kind, 'images' => $images, 'max' => $max];
 @endphp
 <div class="space-y-4">
+  @if ($kind === 'gallery')
+    {{-- The section's name on the website: "Our Gallery" unless renamed. --}}
+    <form class="card p-5" data-gallery-title-form>
+      <label for="gallery-title" class="font-bold text-ink-900 flex items-center gap-1.5"><x-icon name="pencil" :size="16" class="text-brand-600" /> Section name</label>
+      <p class="mt-0.5 mb-3 text-xs text-ink-500">The heading of this section on your website, e.g. “Our Work” or “Our Shop”. Leave it empty for “Our Gallery”.</p>
+      <div class="flex gap-2">
+        <input id="gallery-title" name="title" type="text" maxlength="60" value="{{ $imageSet['title'] ?? 'Our Gallery' }}" placeholder="Our Gallery" class="input flex-1" />
+        <button class="btn-primary px-4" data-save>Save</button>
+      </div>
+    </form>
+  @endif
   <div class="card p-5">
     <h3 class="font-bold text-ink-900 flex items-center gap-1.5"><x-icon name="image" :size="16" class="text-brand-600" /> {{ $title }}</h3>
     <p class="mt-0.5 mb-3 text-xs text-ink-500">{{ $blurb }} Up to {{ $max }}, kept separate from your Photos. Changes show on your website straight away.</p>
@@ -31,7 +42,7 @@
             </div>
             @if ($kind === 'gallery')
               {{-- Shown under the photo on your website, once set. --}}
-              <input type="text" value="{{ $caption }}" maxlength="200" placeholder="Caption shown on your website (optional)" data-image-caption="{{ $i }}" class="w-full border-t border-gray-200 bg-white px-2.5 py-1.5 text-xs text-ink-700 placeholder:text-ink-400 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-brand-500" />
+              <input type="text" value="{{ $caption }}" maxlength="200" placeholder="Add a caption (optional)" data-image-caption="{{ $i }}" class="w-full border-t border-gray-200 bg-white px-2.5 py-1.5 text-xs text-ink-700 placeholder:text-ink-400 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-brand-500" />
             @endif
             <button type="button" data-image-remove="{{ $i }}" class="flex w-full items-center justify-center gap-1.5 border-t border-gray-200 bg-white py-2 text-xs font-semibold text-red-600 hover:bg-red-50">
               <x-icon name="trash-2" :size="13" /> Remove

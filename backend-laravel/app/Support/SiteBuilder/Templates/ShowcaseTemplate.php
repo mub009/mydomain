@@ -57,10 +57,10 @@ class ShowcaseTemplate
 
         $navServices = ($tilesHtml || $pricesHtml) ? '<a href="#services">Services</a>' : '';
         $galleryHtml = Helpers::gallerySlider(collect($ctx['gallery']));
-        $navGallery = $galleryHtml ? '<a href="#gallery">Gallery</a>' : '';
+        $navGallery = $galleryHtml ? '<a href="#gallery">'.$ctx['galleryNav'].'</a>' : '';
         $gallerySection = $galleryHtml ? <<<HTML
             <section class="mk-section" id="gallery">
-              <div class="mk-title"><h2>Our Gallery</h2></div>
+              <div class="mk-title"><h2>{$ctx['galleryTitle']}</h2></div>
               {$galleryHtml}
             </section>
             HTML : '';

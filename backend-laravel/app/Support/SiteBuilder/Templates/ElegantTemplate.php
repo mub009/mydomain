@@ -62,7 +62,7 @@ class ElegantTemplate
         })->implode('');
 
         $categoryLine = $ctx['category'] ? '<small>'.$ctx['category'].($ctx['city'] ? " · {$ctx['city']}" : '').'</small>' : '';
-        $navGallery = count($ctx['gallery']) ? '<a href="#gallery">Gallery</a>' : '';
+        $navGallery = count($ctx['gallery']) ? '<a href="#gallery">'.$ctx['galleryNav'].'</a>' : '';
         $navServices = count($ctx['services']) ? '<a href="#services">Menu</a>' : '';
         $heroEyebrow = $ctx['category'] ? '<span class="mk-eyebrow">'.$ctx['category'].($ctx['city'] ? " · {$ctx['city']}" : '').'</span>' : '';
         $heroHours = $ctx['workingTime'] ? "<p class=\"mk-hero-hours\">{$clock}<span>{$ctx['workingTime']}</span></p>" : '';
@@ -71,7 +71,7 @@ class ElegantTemplate
         $gallerySection = $galleryHtml ? <<<HTML
             <section class="mk-section mk-section-alt mk-section-wide" id="gallery">
               <span class="mk-kicker">Gallery</span>
-              <h2>Our Gallery</h2>
+              <h2>{$ctx['galleryTitle']}</h2>
               <span class="mk-flourish mk-center"></span>
               {$galleryHtml}
             </section>

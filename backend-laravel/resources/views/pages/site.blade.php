@@ -29,6 +29,14 @@
     #mk-site-root .gallery_slider .swiper-slide img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
     #mk-site-root .gallery_slider .mk-gallery-caption{display:block;padding:8px 10px;font-size:13px;font-weight:600;line-height:1.3;text-align:center;color:#1a1a1a}
     #mk-site-root .gallery_slider .swiper-pagination-bullet{background:#1a1a1a}
+    {{-- Phones show three photos at a time (resources/js/pages/site.js), so
+         the frame and caption shrink to suit. --}}
+    @media (max-width:639px){
+      #mk-site-root .gallery_slider{padding-bottom:28px}
+      #mk-site-root .gallery_slider .swiper-slide{width:auto;border-width:2px;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+      #mk-site-root .gallery_slider .swiper-slide img{aspect-ratio:1/1}
+      #mk-site-root .gallery_slider .mk-gallery-caption{padding:4px 3px;font-size:10.5px;line-height:1.25}
+    }
     {!! str_ireplace('</style', '<\/style', $site['css']) !!}
   </style>
 @endpush

@@ -17,11 +17,13 @@ const businessId = root?.dataset.businessId;
 // stripped from it once a business saves anything in the builder.
 root?.querySelectorAll(".gallery_slider").forEach((el) => {
   const slides = el.querySelectorAll(".swiper-slide").length;
+  // Phones: three photos at a time; wider screens: as many as fit.
   new Swiper(el, {
     modules: [Pagination],
-    slidesPerView: "auto",
-    spaceBetween: 10,
-    loop: slides > 2,
+    slidesPerView: 3,
+    spaceBetween: 6,
+    breakpoints: { 640: { slidesPerView: "auto", spaceBetween: 10 } },
+    loop: slides > 3,
     grabCursor: true,
     pagination: { el: el.querySelector(".swiper-pagination"), clickable: true },
   });

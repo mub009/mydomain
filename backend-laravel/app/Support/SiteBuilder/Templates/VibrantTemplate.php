@@ -61,7 +61,7 @@ class VibrantTemplate
         })->implode('');
 
         $categoryLine = $ctx['category'] ? '<small>'.$ctx['category'].($ctx['city'] ? " · {$ctx['city']}" : '').'</small>' : '';
-        $navGallery = count($ctx['gallery']) ? '<a href="#gallery">Gallery</a>' : '';
+        $navGallery = count($ctx['gallery']) ? '<a href="#gallery">'.$ctx['galleryNav'].'</a>' : '';
         $navServices = count($ctx['services']) ? '<a href="#services">Services</a>' : '';
         $eyebrow = $ctx['category'] ? '<span class="mk-eyebrow">'.$ctx['category'].($ctx['city'] ? " in {$ctx['city']}" : '').'</span>' : '';
         $reviewWord = $ctx['reviewCount'] === 1 ? '' : 's';
@@ -71,7 +71,7 @@ class VibrantTemplate
         $gallerySection = $galleryHtml ? <<<HTML
             <section class="mk-section mk-section-wide" id="gallery">
               <span class="mk-kicker">Gallery</span>
-              <h2>Our Gallery</h2>
+              <h2>{$ctx['galleryTitle']}</h2>
               {$galleryHtml}
             </section>
             HTML : '';

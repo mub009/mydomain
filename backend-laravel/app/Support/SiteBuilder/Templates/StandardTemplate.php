@@ -125,13 +125,13 @@ class StandardTemplate
             <div class="popular_sec our_gallery" id="gallery">
                 <div class="container">
                     <div class="title">
-                        <h2>Our Gallery</h2>
+                        <h2>{$ctx['galleryTitle']}</h2>
                     </div>
                     {$galleryItems}
                 </div>
             </div>
             HTML;
-        $navGallery = $gallerySection === '' ? '' : '<li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>';
+        $navGallery = $gallerySection === '' ? '' : '<li class="nav-item"><a class="nav-link" href="#gallery">'.$ctx['galleryNav'].'</a></li>';
 
         // Icon-only row — no "Follow us on..." text, just the badges,
         // largest first for a thumb to tap: Instagram, Facebook, Google
