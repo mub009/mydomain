@@ -4,7 +4,7 @@
      business's Google page to paste and post it. Self-contained like the
      visiting card: no app CSS or JS. $b is escaped by Blade. --}}
 <!doctype html>
-<html lang="en" style="--brand:{{ $theme['brand'] }};--brand-dark:{{ $theme['brandDark'] }};--brand-light:{{ $theme['brandLight'] }};--bg-light:{{ $theme['bgLight'] }};--bg-dark:{{ $theme['bgDark'] }}">
+<html lang="en" class="t-{{ $themeKey ?? 'cream' }}" style="--brand:{{ $theme['brand'] }};--brand-dark:{{ $theme['brandDark'] }};--brand-light:{{ $theme['brandLight'] }};--bg-light:{{ $theme['bgLight'] }};--bg-dark:{{ $theme['bgDark'] }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -40,19 +40,26 @@
     @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    .page{max-width:460px;margin:0 auto;padding:24px 16px calc(32px + env(safe-area-inset-bottom))}
+    .page{max-width:480px;margin:0 auto;padding:0 0 calc(32px + env(safe-area-inset-bottom))}
+    .page>section,.page>.powered{margin-left:16px;margin-right:16px}
+    {{-- The cover photo (or the theme's colours) on top, as on the One Review page. --}}
+    .hero{position:relative;height:150px;background:linear-gradient(135deg,var(--brand-dark),var(--brand) 60%,var(--brand-light));overflow:hidden}
+    .hero img{width:100%;height:100%;object-fit:cover;display:block}
+    .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,0) 40%,rgba(15,23,42,.35))}
     section{animation:fadeUp .5s ease both}
 
-    .biz-card{background:var(--card-bg);border-radius:22px;box-shadow:var(--shadow);padding:20px 18px 18px;border:1px solid var(--line);position:relative;margin-bottom:16px}
-    .logo{width:72px;height:72px;border-radius:18px;margin-top:-44px;margin-bottom:10px;overflow:hidden;background:var(--content-bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;color:var(--brand-dark);border:3px solid var(--card-bg);box-shadow:0 4px 10px -4px rgba(15,23,42,.3)}
-    .logo img{width:100%;height:100%;object-fit:cover;display:block}
-    .biz-name{display:flex;align-items:center;gap:6px;margin:0;font-size:19px;font-weight:800}
+    .biz-card{background:var(--card-bg);border-radius:22px;box-shadow:var(--shadow);padding:0 18px 18px;border:1px solid var(--line);position:relative;margin-top:-56px;margin-bottom:16px;text-align:center}
+    .logo{width:88px;height:88px;margin:0 auto;transform:translateY(-38px);margin-bottom:-26px;border-radius:24px;overflow:hidden;background:var(--content-bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:var(--brand-dark);border:4px solid var(--card-bg);box-shadow:0 6px 18px -6px rgba(15,23,42,.3)}
+    {{-- Any logo, any shape, shown whole (as on the One Review page). --}}
+    .logo.has-img{width:fit-content;height:auto;min-width:88px;min-height:88px;max-width:min(260px,82%);padding:8px;background:#fff}
+    .logo.has-img img{display:block;width:auto;height:auto;min-height:72px;max-height:96px;max-width:100%;object-fit:contain}
+    .biz-name{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:22px;font-weight:800}
     .tagline{margin:3px 0 0;font-size:13px;color:var(--muted)}
     .tick{position:relative;display:inline-flex;color:var(--brand);flex-shrink:0}
     .tick svg{width:16px;height:16px;display:block}
     .tick .tip{position:absolute;bottom:135%;left:50%;transform:translateX(-50%);width:200px;background:var(--content-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:11px;line-height:1.5;font-weight:400;box-shadow:var(--shadow);opacity:0;visibility:hidden;transition:opacity .2s ease;pointer-events:none;z-index:5}
     .tick:hover .tip,.tick:focus .tip{opacity:1;visibility:visible}
-    .social{display:flex;gap:10px;margin-top:12px}
+    .social{display:flex;justify-content:center;gap:10px;margin-top:12px}
     .social a{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px -2px rgba(15,23,42,.3);transition:transform .15s ease}
     .social a:hover{transform:translateY(-2px)}
     .social svg{width:24px;height:24px;fill:#fff}
@@ -113,6 +120,33 @@
     @keyframes loaderMove{0%{left:-40%}50%{left:60%}100%{left:100%}}
     .redirect-label{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--brand-dark);text-transform:uppercase}
     @media (prefers-color-scheme: dark){.redirect-label{color:var(--brand-light)}}
+
+    /* Cream & Gold: cream page, cream cards with a gold edge, gold headings — the One Review page's look. */
+    html.t-cream,html.t-cream body{color-scheme:only light}
+    html.t-cream{background:#f3e8d4;
+      --ink:#2b2418;--muted:#8a7a5c;--line:#d9b45f;--star:#f5a623;
+      --card-bg:#fffaf2;--content-bg:#fffdf8;--chip-bg:#fbf3e4;
+      --page-grad:radial-gradient(120% 80% at 50% 0%,#fdf8ef,#f3e8d4);
+      --shadow:0 1px 0 #fff inset,0 14px 34px -18px rgba(120,90,30,.45);--overlay-bg:rgba(43,36,24,.5);
+      --copy-bg:#2b2418;--copy-fg:#fffaf2}
+    html.t-cream .hero{background:linear-gradient(135deg,#f1dfb8,#d4ac5c 55%,#b8862e)}
+    html.t-cream .hero::after{background:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(90,60,10,.25))}
+    html.t-cream .biz-card,html.t-cream .picker{border-width:1.5px}
+    html.t-cream .logo{border-color:#f3e3c3}
+    html.t-cream .label{color:#9a7b3c}
+    html.t-cream .review-card{background:linear-gradient(135deg,#d4ac5c,#b8862e);border:1.5px solid #d9b45f}
+    html.t-cream .chips button.on{background:#b8860b;border-color:#b8860b}
+    html.t-cream .regen-btn{background:#fbf3e4;color:#8a6410;border:1.5px solid #d9b45f}
+    html.t-cream .stars button{color:#e5d5b5}
+    html.t-cream .stars button.on{color:var(--star)}
+    html.t-cream .tick{color:#b8860b}
+    @media (prefers-color-scheme: dark){
+      html.t-cream{--ink:#2b2418;--muted:#8a7a5c;--line:#d9b45f;--card-bg:#fffaf2;--content-bg:#fffdf8;--chip-bg:#fbf3e4;
+        --page-grad:radial-gradient(120% 80% at 50% 0%,#fdf8ef,#f3e8d4);--shadow:0 1px 0 #fff inset,0 14px 34px -18px rgba(120,90,30,.45);
+        --overlay-bg:rgba(43,36,24,.5);--copy-bg:#2b2418;--copy-fg:#fffaf2}
+      html.t-cream .regen-btn{background:#fbf3e4;color:#8a6410}
+      html.t-cream .redirect-label{color:#8a6410}
+    }
   </style>
 </head>
 <body>
@@ -123,8 +157,9 @@
     </div>
   @endif
   <div class="page">
+    <div class="hero">@if ($b['coverImageUrl'])<img src="{{ $b['coverImageUrl'] }}" alt="" />@endif</div>
     <section class="biz-card" style="animation-delay:.02s">
-      <div class="logo">
+      <div class="logo {{ $b['logoUrl'] ? 'has-img' : '' }}">
         @if ($b['logoUrl'])<img src="{{ $b['logoUrl'] }}" alt="{{ $b['name'] }} logo" />@else{{ $b['initials'] }}@endif
       </div>
       <h1 class="biz-name">

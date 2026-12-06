@@ -77,6 +77,8 @@ class AiReview
     // label, brand, brand-dark (buttons, the review card), brand-light (accents
     // on a dark background), and the two background-gradient corners (light, dark).
     public const THEMES = [
+        // Cream & Gold, the One Review page's look (the default).
+        'cream' => ['Cream & Gold', '#b8860b', '#8a6410', '#d9b45f', '#f3e8d4', '#2b2418'],
         'green' => ['Green', '#0f9e68', '#0c8a5a', '#34d399', '#c7f5de', '#04281c'],
         'blue' => ['Blue', '#2563eb', '#1d4ed8', '#60a5fa', '#bfdbfe', '#0b1f45'],
         'indigo' => ['Indigo', '#4f46e5', '#4338ca', '#818cf8', '#dcdafb', '#1a1640'],
@@ -90,7 +92,7 @@ class AiReview
 
     public const DEFAULTS = [
         'highlights' => '', 'languages' => ['en'], 'tone' => 'mixed', 'length' => 'medium',
-        'keywords' => '', 'avoid' => '', 'staff' => '', 'emoji' => false, 'theme' => 'green',
+        'keywords' => '', 'avoid' => '', 'staff' => '', 'emoji' => false, 'theme' => 'cream',
         // Hidden by default: the page writes a 5-star review the moment it opens,
         // instead of asking the customer to pick a rating first.
         'askRating' => false,

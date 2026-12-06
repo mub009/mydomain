@@ -124,7 +124,7 @@ class AiReviewTest extends TestCase
     public function test_the_business_picks_the_review_page_colour(): void
     {
         $url = "/api/v1/businesses/{$this->business->id}/ai-review";
-        $this->getJson($url, $this->auth)->assertOk()->assertJsonPath('data.theme', 'green');
+        $this->getJson($url, $this->auth)->assertOk()->assertJsonPath('data.theme', 'cream');
         $this->get('/review/spice-garden')->assertOk()->assertSee('--brand:#0f9e68;', false);
 
         $this->putJson($url, ['theme' => 'blue'], $this->auth)->assertOk()->assertJsonPath('data.theme', 'blue');

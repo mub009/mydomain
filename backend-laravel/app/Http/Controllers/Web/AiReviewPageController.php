@@ -36,6 +36,7 @@ class AiReviewPageController extends Controller
             'googleUrl' => ReviewChannels::google($business),
             'languages' => collect($settings['languages'])->map(fn ($code) => ['code' => $code, 'label' => AiReview::LANGUAGES[$code][1]])->all(),
             'theme' => AiReview::themeColors($settings['theme']),
+            'themeKey' => $settings['theme'],
             'askRating' => $settings['askRating'],
             'previewNote' => $live ? null : AiReview::notLiveReason($business),
         ])->header('Cache-Control', 'no-store');
