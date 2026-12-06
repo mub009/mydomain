@@ -50,6 +50,8 @@
     #mk-site-root #social-share .btn-share{width:56px !important;height:56px !important;margin-top:14px !important}
     #mk-site-root #social-share .btn-share svg{width:26px !important;height:26px !important}
     #mk-site-root .floating-wpp .floating-wpp-button svg{width:28px !important;height:28px !important}
+    {{-- The call button: the One Review page's green (sites saved with the old red too). --}}
+    #mk-site-root .social-call{background:linear-gradient(180deg,#5ff07f,#1fb84a) !important}
     {{-- The About us text's font and size (Helpers::aboutTextCss). --}}
     {!! $site['aboutText']['css'] ?? '' !!}
     {{-- Phones show three photos at a time (resources/js/pages/site.js), so

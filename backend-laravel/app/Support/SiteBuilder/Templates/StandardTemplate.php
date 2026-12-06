@@ -487,7 +487,7 @@ class StandardTemplate
         .social-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
         .social-fb{background:#1877f2}
         .social-google{background:#fff;border:1px solid #e5e5e5}
-        .social-call{background:#ee1c25}
+        .social-call{background:linear-gradient(180deg,#5ff07f,#1fb84a)}
 
         .contact_wrap{padding-bottom:10px;padding-top:30px;background:#fafcff}
         .contact_wrap .title{text-align:center;margin-bottom:0}
