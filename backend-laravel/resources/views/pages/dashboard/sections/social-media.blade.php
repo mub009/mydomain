@@ -51,6 +51,13 @@
       </div>
     </div>
 
+    {{-- WhatsApp: the number customers chat with (One Review, visiting card); the same as in Contact. --}}
+    <div class="rounded-xl border border-green-200 bg-green-50/50 p-4">
+      <label class="mb-1 flex items-center gap-1.5 text-sm font-bold text-ink-900" for="social-whatsapp"><x-icon name="message-square" :size="15" class="text-green-600" /> WhatsApp number</label>
+      <input id="social-whatsapp" type="tel" inputmode="tel" maxlength="20" class="input bg-white" name="whatsappNumber" data-whatsapp value="{{ $biz['whatsappNumber'] ?? '' }}" placeholder="e.g. 98765 43210" />
+      <p class="mt-1 text-[11px] text-ink-500">Customers tap WhatsApp to chat with you on this number. Leave it empty to use your phone number{{ ! empty($biz['phone']) ? ' ('.$biz['phone'].')' : '' }}.</p>
+    </div>
+
     <div class="grid gap-3 sm:grid-cols-2">
       @foreach ($main as [$field, $label, $icon, $tint, $placeholder])
         <div>

@@ -532,11 +532,16 @@ $("[data-review-links-form]")?.addEventListener("submit", async (e) => {
 $("[data-social-links-form]")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.currentTarget;
+  // The WhatsApp number belongs to the listing itself (the same as in Contact); the rest are review links.
+  const { whatsappNumber, ...links } = Object.fromEntries(new FormData(form));
   try {
-    await busy($("[data-save]", form), "Saving…", () =>
-      api.patch(`${base}/review-links`, Object.fromEntries(new FormData(form))),
-    );
-    reloadWithFlash("Google Maps and social media links saved.");
+    await busy($("[data-save]", form), "Saving…", async () => {
+      if (whatsappNumber !== undefined) {
+        await api.patch(base, { whatsappNumber: whatsappNumber.trim() || null });
+      }
+      return api.patch(`${base}/review-links`, links);
+    });
+    reloadWithFlash("WhatsApp number, Google Maps and social media links saved.");
   } catch (err) {
     fail(err);
   }
