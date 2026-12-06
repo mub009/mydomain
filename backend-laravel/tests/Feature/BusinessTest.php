@@ -539,6 +539,31 @@ class BusinessTest extends TestCase
 
         $photos = $this->getJson("/api/v1/businesses/{$business['id']}/manage", $auth)->json('data.photos');
         $this->assertSame(['Esdee paints', 'Asian paints', 'Berger paints'], array_column($photos, 'caption'));
+
+        // The arrows: a new order, first to last.
+        $this->putJson("/api/v1/businesses/{$business['id']}/photos/order", ['ids' => [$third['id'], $first['id'], $second['id']]], $auth)->assertOk();
+        $photos = $this->getJson("/api/v1/businesses/{$business['id']}/manage", $auth)->json('data.photos');
+        $this->assertSame(['Berger paints', 'Esdee paints', 'Asian paints'], array_column($photos, 'caption'));
+
+        // Edit: a new picture and caption, in the same place.
+        $this->patchJson("/api/v1/businesses/{$business['id']}/photos/{$first['id']}", ['url' => 'https://cdn.example.com/esdee-new.jpg', 'caption' => 'Esdee, new range'], $auth)->assertOk();
+        $photos = $this->getJson("/api/v1/businesses/{$business['id']}/manage", $auth)->json('data.photos');
+        $this->assertSame(['https://cdn.example.com/esdee-new.jpg', 'Esdee, new range'], [$photos[1]['url'], $photos[1]['caption']]);
+        $this->patchJson("/api/v1/businesses/{$business['id']}/photos/{$first['id']}", ['url' => 'javascript:alert(1)'], $auth)->assertStatus(400);
+
+        // Another owner's business can't reach these photos through their own listing.
+        [, $otherToken] = $this->actingToken(['role' => 'BUSINESS_OWNER']);
+        $other = ['Authorization' => "Bearer {$otherToken}"];
+        $theirs = $this->postJson('/api/v1/businesses', [
+            'name' => 'Other Shop', 'slug' => 'other-shop', 'categoryId' => $category->id,
+            'phone' => '9998887776', 'addressLine1' => '2 Main St', 'city' => 'Pune', 'state' => 'MH',
+            'postalCode' => '411001', 'latitude' => 18.5, 'longitude' => 73.8,
+        ], $other)->json('data');
+        $this->patchJson("/api/v1/businesses/{$theirs['id']}/photos/{$second['id']}", ['caption' => 'Hijacked'], $other)->assertNotFound();
+        $this->deleteJson("/api/v1/businesses/{$theirs['id']}/photos/{$second['id']}", [], $other);
+        $this->putJson("/api/v1/businesses/{$theirs['id']}/photos/order", ['ids' => [$second['id']]], $other)->assertOk();
+        $photos = $this->getJson("/api/v1/businesses/{$business['id']}/manage", $auth)->json('data.photos');
+        $this->assertSame(['Berger paints', 'Esdee, new range', 'Asian paints'], array_column($photos, 'caption'));
     }
 
     public function test_a_photos_caption_can_be_edited_after_its_uploaded(): void

@@ -224,40 +224,156 @@ if (hoursForm) {
 }
 
 // --- Services (the business's photos, shown under that tab) -----------------
-const photoForm = $("[data-photo-form]");
-if (photoForm) {
-  const add = $("[data-add-photo]", photoForm);
-  photoForm.url.addEventListener("input", () => (add.disabled = !photoForm.url.value.trim()));
-  photoForm.addEventListener("submit", async (e) => {
+// --- Photo boxes shared by Services, Slider and Our Gallery ------------------
+// Adding photos: each chosen photo gets its caption box straight away; they
+// upload together, in the order chosen, then onAdd gets [{url, caption}].
+function addPhotosWithCaptions(files, { purpose, where, onAdd }) {
+  const modal = openModal(
+    `Add ${files.length} photo${files.length === 1 ? "" : "s"}`,
+    `<form class="space-y-3">
+      <p class="text-xs text-ink-500">Type a caption for any photo — it shows ${where} on your website. Leave it empty for none.</p>
+      <div class="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+        ${files
+          .map(
+            (f, i) => `<div class="flex items-center gap-3 rounded-lg border border-gray-200 p-2">
+              <img src="${URL.createObjectURL(f)}" alt="" class="h-16 w-24 shrink-0 rounded-md bg-gray-100 object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="mb-1 truncate text-[11px] text-ink-400">${i + 1}. ${esc(f.name)}</p>
+                <input name="caption-${i}" maxlength="200" class="input py-1.5 text-sm" placeholder="Caption (optional)" />
+              </div>
+            </div>`,
+          )
+          .join("")}
+      </div>
+      <button class="btn-primary w-full py-2.5" data-save>Add ${files.length === 1 ? "photo" : `${files.length} photos`}</button>
+    </form>`,
+  );
+  const form = $("form", modal.body);
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const button = $("[data-save]", form);
+    button.disabled = true;
+    const added = [];
+    for (const [i, file] of files.entries()) {
+      button.textContent = `Uploading ${i + 1} of ${files.length}…`;
+      try {
+        added.push({ url: await uploadImage(file, purpose), caption: form.elements[`caption-${i}`].value.trim() });
+      } catch (err) {
+        showError(errorBox, `${file.name}: ${errorMessage(err)}`);
+      }
+    }
+    modal.close();
+    if (added.length) await onAdd(added);
+  });
+}
+
+// Edit: change a photo and/or its caption; onSave gets {url, caption}.
+function editPhotoModal({ title, url, caption, purpose, where, onSave }) {
+  const modal = openModal(
+    title,
+    `<form class="space-y-3">
+      <img src="${esc(url)}" alt="" class="aspect-video w-full rounded-lg bg-gray-100 object-cover" data-edit-preview />
+      <label class="btn-secondary w-full cursor-pointer py-2 text-sm">${icon("upload", { size: 14 })} <span data-edit-change>Change photo</span>
+        <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" data-edit-file />
+      </label>
+      <div>
+        <label class="mb-1 block text-xs font-semibold text-ink-700" for="edit-caption">Caption (optional)</label>
+        <input id="edit-caption" name="caption" maxlength="200" class="input" value="${esc(caption ?? "")}" placeholder="e.g. Our dining hall" />
+        <p class="mt-1 text-[11px] text-ink-500">Shown ${where} on your website. Leave it empty for none.</p>
+      </div>
+      <button class="btn-primary w-full py-2.5" data-save>Save</button>
+    </form>`,
+  );
+  const form = $("form", modal.body);
+  let file = null;
+  $("[data-edit-file]", form).addEventListener("change", (e) => {
+    file = e.target.files[0] ?? null;
+    if (!file) return;
+    $("[data-edit-preview]", form).src = URL.createObjectURL(file);
+    $("[data-edit-change]", form).textContent = file.name;
+  });
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const saveButton = $("[data-save]", form);
+    saveButton.disabled = true;
+    saveButton.textContent = file ? "Uploading…" : "Saving…";
     try {
-      await api.post(`${base}/photos`, { url: photoForm.url.value, caption: photoForm.caption.value || undefined });
-      reloadWithFlash("Photo added.");
+      await onSave({ url: file ? await uploadImage(file, purpose) : url, caption: form.elements.caption.value.trim() });
     } catch (err) {
-      fail(err);
+      showError(errorBox, errorMessage(err));
+      saveButton.disabled = false;
+      saveButton.textContent = "Save";
     }
   });
 }
-$$("[data-delete-photo]").forEach((button) =>
-  button.addEventListener("click", async () => {
-    try {
-      await api.delete(`${base}/photos/${button.dataset.deletePhoto}`);
-      window.location.reload();
-    } catch (err) {
-      fail(err);
-    }
-  }),
-);
-$$("[data-photo-caption]").forEach((input) =>
-  input.addEventListener("change", async () => {
-    try {
-      await api.patch(`${base}/photos/${input.dataset.photoCaption}`, { caption: input.value || undefined });
-      reloadWithFlash("Caption saved.");
-    } catch (err) {
-      fail(err);
-    }
-  }),
-);
+
+// --- Services -----------------------------------------------------------------
+// The listing's photos, shown in the website's Services section in this order.
+const servicePhotos = pageData("service-photos-data");
+if (servicePhotos) {
+  const ids = servicePhotos.map((p) => p.id);
+  $("[data-service-upload]")?.addEventListener("change", (e) => {
+    const files = [...e.target.files];
+    e.target.value = "";
+    if (!files.length) return;
+    addPhotosWithCaptions(files, {
+      purpose: "business-photos",
+      where: "with the photo",
+      onAdd: async (added) => {
+        let saved = 0;
+        for (const p of added) {
+          try {
+            await api.post(`${base}/photos`, { url: p.url, caption: p.caption || undefined });
+            saved += 1;
+          } catch (err) {
+            fail(err);
+          }
+        }
+        if (saved) reloadWithFlash(`${saved} photo${saved === 1 ? "" : "s"} added to Services.`);
+      },
+    });
+  });
+  $$("[data-service-edit]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const i = Number(button.dataset.serviceEdit);
+      const photo = servicePhotos[i];
+      editPhotoModal({
+        title: `Edit photo ${i + 1}`,
+        url: photo.url,
+        caption: photo.caption,
+        purpose: "business-photos",
+        where: "with the photo",
+        onSave: async ({ url, caption }) => {
+          await api.patch(`${base}/photos/${photo.id}`, { url, caption: caption || null });
+          reloadWithFlash(`Photo ${i + 1} saved.`);
+        },
+      });
+    }),
+  );
+  $$("[data-service-move]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const from = Number(button.dataset.serviceMove);
+      const to = Number(button.dataset.to);
+      [ids[from], ids[to]] = [ids[to], ids[from]];
+      try {
+        await api.put(`${base}/photos/order`, { ids });
+        reloadWithFlash("Order saved.");
+      } catch (err) {
+        fail(err);
+      }
+    }),
+  );
+  $$("[data-service-remove]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      try {
+        await api.delete(`${base}/photos/${button.dataset.serviceRemove}`);
+        reloadWithFlash("Photo removed from Services.");
+      } catch (err) {
+        fail(err);
+      }
+    }),
+  );
+}
 
 // --- Slider / Our Gallery ----------------------------------------------------
 // The website's own photo sets. Every change saves the whole list straight
@@ -276,51 +392,19 @@ if (imageSet) {
     }
   };
 
-  // Adding photos: each chosen photo gets its caption box straight away,
-  // then they upload together, in the order they were chosen.
+  const shownWhere = kind === "gallery" ? "under the photo" : "over the bottom of the photo in your slider";
+  // Adding photos, each with its caption, in the order chosen.
   $("[data-image-upload]")?.addEventListener("change", (e) => {
     const files = [...e.target.files].slice(0, max - images.length);
     e.target.value = "";
     if (!files.length) return;
-    const where2 = kind === "gallery" ? "under the photo" : "over the bottom of the photo";
-    const modal = openModal(
-      `Add ${files.length} photo${files.length === 1 ? "" : "s"}`,
-      `<form class="space-y-3">
-        <p class="text-xs text-ink-500">Type a caption for any photo — it shows ${where2} on your website. Leave it empty for none.</p>
-        <div class="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
-          ${files
-            .map(
-              (f, i) => `<div class="flex items-center gap-3 rounded-lg border border-gray-200 p-2">
-                <img src="${URL.createObjectURL(f)}" alt="" class="h-16 w-24 shrink-0 rounded-md bg-gray-100 object-cover" />
-                <div class="min-w-0 flex-1">
-                  <p class="mb-1 truncate text-[11px] text-ink-400">${i + 1}. ${esc(f.name)}</p>
-                  <input name="caption-${i}" maxlength="200" class="input py-1.5 text-sm" placeholder="Caption (optional)" />
-                </div>
-              </div>`,
-            )
-            .join("")}
-        </div>
-        <button class="btn-primary w-full py-2.5" data-save>Add ${files.length === 1 ? "photo" : `${files.length} photos`}</button>
-      </form>`,
-    );
-    const form = $("form", modal.body);
-    form.addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const button = $("[data-save]", form);
-      button.disabled = true;
-      let added = 0;
-      for (const [i, file] of files.entries()) {
-        button.textContent = `Uploading ${i + 1} of ${files.length}…`;
-        try {
-          const url = await uploadImage(file, `site-${kind}`);
-          images.push({ url, caption: form.elements[`caption-${i}`].value.trim() });
-          added += 1;
-        } catch (err) {
-          showError(errorBox, `${file.name}: ${errorMessage(err)}`);
-        }
-      }
-      modal.close();
-      if (added) await save(`${added} photo${added === 1 ? "" : "s"} added to ${where}.`);
+    addPhotosWithCaptions(files, {
+      purpose: `site-${kind}`,
+      where: shownWhere,
+      onAdd: async (added) => {
+        images.push(...added);
+        await save(`${added.length} photo${added.length === 1 ? "" : "s"} added to ${where}.`);
+      },
     });
   });
   $$("[data-image-move]").forEach((button) =>
@@ -335,45 +419,17 @@ if (imageSet) {
   $$("[data-image-edit]").forEach((button) =>
     button.addEventListener("click", () => {
       const i = Number(button.dataset.imageEdit);
-      const current = typeof images[i] === "string" ? { url: images[i], caption: "" } : { ...images[i] };
-      const caption = kind === "gallery" ? "Shown under the photo on your website." : "Shown over the bottom of the photo in your slider.";
-      const modal = openModal(
-        `Edit photo ${i + 1}`,
-        `<form class="space-y-3">
-          <img src="${esc(current.url)}" alt="" class="aspect-video w-full rounded-lg bg-gray-100 object-cover" data-edit-preview />
-          <label class="btn-secondary w-full cursor-pointer py-2 text-sm">${icon("upload", { size: 14 })} <span data-edit-change>Change photo</span>
-            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" data-edit-file />
-          </label>
-          <div>
-            <label class="mb-1 block text-xs font-semibold text-ink-700" for="edit-caption">Caption (optional)</label>
-            <input id="edit-caption" name="caption" maxlength="200" class="input" value="${esc(current.caption ?? "")}" placeholder="e.g. Our dining hall" />
-            <p class="mt-1 text-[11px] text-ink-500">${caption} Leave it empty for none.</p>
-          </div>
-          <button class="btn-primary w-full py-2.5" data-save>Save</button>
-        </form>`,
-      );
-      const form = $("form", modal.body);
-      let file = null;
-      $("[data-edit-file]", form).addEventListener("change", (e) => {
-        file = e.target.files[0] ?? null;
-        if (!file) return;
-        $("[data-edit-preview]", form).src = URL.createObjectURL(file);
-        $("[data-edit-change]", form).textContent = file.name;
-      });
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const saveButton = $("[data-save]", form);
-        saveButton.disabled = true;
-        saveButton.textContent = file ? "Uploading…" : "Saving…";
-        try {
-          const url = file ? await uploadImage(file, `site-${kind}`) : current.url;
-          images[i] = { url, caption: form.elements.caption.value.trim() };
+      const current = typeof images[i] === "string" ? { url: images[i], caption: "" } : images[i];
+      editPhotoModal({
+        title: `Edit photo ${i + 1}`,
+        url: current.url,
+        caption: current.caption,
+        purpose: `site-${kind}`,
+        where: shownWhere,
+        onSave: async (photo) => {
+          images[i] = photo;
           await save(`Photo ${i + 1} saved.`);
-        } catch (err) {
-          showError(errorBox, errorMessage(err));
-          saveButton.disabled = false;
-          saveButton.textContent = "Save";
-        }
+        },
       });
     }),
   );

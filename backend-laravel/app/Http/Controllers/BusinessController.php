@@ -617,9 +617,26 @@ class BusinessController extends Controller
         $actor = $request->attributes->get('auth');
         $business = $this->findOrFail($id);
         $this->assertOwnerOrAdmin($actor, $business);
-        BusinessPhoto::where('id', $photoId)->delete();
+        // Only this business's own photo.
+        BusinessPhoto::where('id', $photoId)->where('businessId', $id)->delete();
 
         return ApiResponse::noContent();
+    }
+
+    // The Services photos in a new order: ids first to last.
+    public function reorderPhotos(Request $request, string $id)
+    {
+        $actor = $request->attributes->get('auth');
+        $business = $this->findOrFail($id);
+        $this->assertOwnerOrAdmin($actor, $business);
+        $data = $request->validate(['ids' => ['required', 'array', 'max:200'], 'ids.*' => ['required', 'string']]);
+        DB::transaction(function () use ($id, $data) {
+            foreach (array_values($data['ids']) as $i => $photoId) {
+                BusinessPhoto::where('id', $photoId)->where('businessId', $id)->update(['sortOrder' => $i]);
+            }
+        });
+
+        return ApiResponse::ok(BusinessPhoto::where('businessId', $id)->orderBy('sortOrder')->get());
     }
 
     public function updatePhoto(Request $request, string $id, string $photoId)
@@ -628,8 +645,12 @@ class BusinessController extends Controller
         $business = $this->findOrFail($id);
         $this->assertOwnerOrAdmin($actor, $business);
 
-        $data = $request->validate(['caption' => ['nullable', 'string', 'max:200']]);
-        $photo = BusinessPhoto::where('id', $photoId)->first();
+        // Edit: a new picture (url) and/or its caption.
+        $data = $request->validate([
+            'caption' => ['nullable', 'string', 'max:200'],
+            'url' => ['sometimes', 'url:http,https', 'max:2048'],
+        ]);
+        $photo = BusinessPhoto::where('id', $photoId)->where('businessId', $id)->first();
         if (! $photo) {
             throw ApiException::notFound('Photo not found');
         }

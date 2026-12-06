@@ -91,7 +91,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CvQHMQ_R.css",
+    "file": "assets/app-DZbFfMls.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -278,7 +278,7 @@
     ]
   },
   "resources/js/pages/manage.js": {
-    "file": "assets/manage-DKt9o-Zr.js",
+    "file": "assets/manage-B8JLQVK-.js",
     "name": "manage",
     "src": "resources/js/pages/manage.js",
     "isEntry": true,
