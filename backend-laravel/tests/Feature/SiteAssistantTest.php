@@ -112,7 +112,7 @@ class SiteAssistantTest extends TestCase
         $this->postJson($this->url('/apply'), ['actions' => $actions], $this->auth)->assertOk()->assertJsonCount(6, 'data.applied');
 
         $business = $this->business->fresh(['hours', 'services']);
-        $this->assertSame('98470 12345', $business->phone);
+        $this->assertSame('9847012345', $business->phone); // Saved without spaces.
         // Only Sunday changed; the rest of the week kept its hours.
         $this->assertTrue((bool) $business->hours->firstWhere('dayOfWeek', 0)->isClosed);
         $this->assertSame('10:00', substr($business->hours->firstWhere('dayOfWeek', 3)->openTime, 0, 5));
