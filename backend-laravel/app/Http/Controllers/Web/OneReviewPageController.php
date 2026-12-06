@@ -41,6 +41,6 @@ class OneReviewPageController extends Controller
 
         return response(CardEngine::vcard(CardEngine::details($business)))
             ->header('Content-Type', 'text/vcard; charset=UTF-8')
-            ->header('Content-Disposition', 'attachment; filename="'.$business->slug.'.vcf"');
+            ->header('Content-Disposition', 'inline; filename="'.$business->slug.'.vcf"');
     }
 }

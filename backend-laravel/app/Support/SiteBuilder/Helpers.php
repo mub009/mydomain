@@ -135,7 +135,7 @@ class Helpers
                 : "<span class=\"mk-logo mk-logo-text\">{$initial}</span>",
             'workingTime' => self::escapeHtml(self::summariseHours($business->hours)),
             'instagram' => self::escapeHtml(\App\Support\ReviewChannels::instagramUsername($business->instagramUsername) ?? ''),
-            'facebookUrl' => self::escapeHtml($business->facebookPageUrl ?: ''),
+            'facebookUrl' => self::escapeHtml(\App\Support\ProfileLink::url('facebook', $business->facebookPageUrl) ?? ''),
             'googleReviewUrl' => self::escapeHtml(\App\Support\ReviewChannels::google($business) ?? ''),
             'mapsQuery' => "{$business->latitude},{$business->longitude}",
             'directionsUrl' => "https://www.google.com/maps/dir/?api=1&destination={$business->latitude},{$business->longitude}",

@@ -70,7 +70,7 @@ class OneReviewTest extends TestCase
             'facebookPageUrl' => 'spicegardenkochi', 'youtubeUrl' => '@spicegarden',
             'socialTiktok' => '@spice.garden', 'socialX' => 'spicegarden', 'socialLinkedin' => 'https://www.linkedin.com/company/spice-garden',
             'socialSnapchat' => 'spicesnap', 'socialThreads' => '@spicegarden', 'socialPinterest' => 'spicegarden', 'socialTelegram' => 'spicegarden',
-        ], ['Authorization' => "Bearer {$token}"])->assertOk()->assertJsonPath('data.socialTiktok', '@spice.garden');
+        ], ['Authorization' => "Bearer {$token}"])->assertOk()->assertJsonPath('data.socialTiktok', 'spice.garden');
 
         $this->get('/one/spice-garden')->assertOk()
             ->assertSee('https://www.facebook.com/spicegardenkochi/reviews', false)
@@ -86,6 +86,44 @@ class OneReviewTest extends TestCase
         // Clearing a field removes it.
         $this->patchJson("/api/v1/businesses/{$this->business->id}/review-links", ['socialTiktok' => ''], ['Authorization' => "Bearer {$token}"])->assertOk();
         $this->get('/one/spice-garden')->assertDontSee('tiktok.com', false)->assertSee('https://x.com/spicegarden', false);
+    }
+
+    public function test_social_links_copied_from_the_apps_are_tidied(): void
+    {
+        $token = $this->postJson('/api/v1/auth/login', ['email' => $this->ownerEmail, 'password' => 'Password123!'])->json('data.accessToken');
+        $auth = ['Authorization' => "Bearer {$token}"];
+        $this->patchJson("/api/v1/businesses/{$this->business->id}/review-links", [
+            'facebookPageUrl' => 'https://www.facebook.com/furnitech1?mibextid=ZbWKwL',
+            'youtubeUrl' => 'https://youtube.com/@furnitech1?si=abc123',
+            'socialTiktok' => 'https://www.tiktok.com/@furnitech1?_t=8abc&_r=1',
+            'socialX' => 'https://x.com/furnitech1?s=21&t=abc',
+            'socialLinkedin' => 'https://www.linkedin.com/in/john-doe?utm_source=share&utm_medium=android_app',
+            'socialSnapchat' => 'https://www.snapchat.com/add/furnitech1?share_id=abc&locale=en-IN',
+            'socialThreads' => 'https://www.threads.net/@furnitech1?igshid=abc',
+            'socialTelegram' => 't.me/furnitech1',
+        ], $auth)->assertOk()
+            ->assertJsonPath('data.facebookPageUrl', 'furnitech1')
+            ->assertJsonPath('data.youtubeUrl', '@furnitech1')
+            ->assertJsonPath('data.socialTiktok', 'furnitech1')
+            ->assertJsonPath('data.socialX', 'furnitech1')
+            ->assertJsonPath('data.socialLinkedin', 'https://www.linkedin.com/in/john-doe')
+            ->assertJsonPath('data.socialSnapchat', 'furnitech1');
+
+        $this->get('/one/spice-garden')->assertOk()
+            ->assertSee('https://www.facebook.com/furnitech1/reviews', false)
+            ->assertSee('https://www.youtube.com/@furnitech1', false)
+            ->assertSee('https://www.tiktok.com/@furnitech1', false)
+            ->assertSee('https://t.me/furnitech1', false)
+            ->assertDontSee('mibextid', false)->assertDontSee('_t=8abc', false);
+
+        $this->patchJson("/api/v1/businesses/{$this->business->id}/review-links", ['socialX' => 'not a username!'], $auth)->assertStatus(400);
+    }
+
+    public function test_save_us_opens_the_contact_instead_of_downloading(): void
+    {
+        $this->get('/one/spice-garden.vcf')->assertOk()
+            ->assertHeader('Content-Type', 'text/vcard; charset=UTF-8')
+            ->assertHeader('Content-Disposition', 'inline; filename="spice-garden.vcf"');
     }
 
     public function test_the_owner_picks_one_of_ten_styles(): void

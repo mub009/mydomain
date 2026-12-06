@@ -333,32 +333,13 @@ class CardEngine
      */
     public static function facebookUrl(?string $raw): ?string
     {
-        return self::socialUrl($raw, '(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.com|fb\.me)', 'https://www.facebook.com/', '');
+        return self::safeUrl(\App\Support\ProfileLink::url('facebook', $raw));
     }
 
     /** A YouTube channel the same way: a link, with or without https://, or "@channel" / "channel". */
     public static function youtubeUrl(?string $raw): ?string
     {
-        return self::socialUrl($raw, '(?:www\.|m\.)?(?:youtube\.com|youtu\.be)', 'https://www.youtube.com/', '@');
-    }
-
-    private static function socialUrl(?string $raw, string $hosts, string $home, string $namePrefix): ?string
-    {
-        $raw = trim((string) $raw);
-        if ($raw === '') {
-            return null;
-        }
-        if (preg_match('#^https?://#i', $raw)) {
-            return self::safeUrl($raw);
-        }
-        // A link typed without https://
-        if (preg_match('#^'.$hosts.'(/.*)?$#i', $raw)) {
-            return self::safeUrl('https://'.$raw);
-        }
-        // Just the page or channel name.
-        $name = ltrim($raw, '@/');
-
-        return preg_match('/^[A-Za-z0-9._-]{1,100}$/', $name) ? $home.$namePrefix.$name : null;
+        return self::safeUrl(\App\Support\ProfileLink::url('youtube', $raw));
     }
 
     /** Everything a card prints, read from the business. */

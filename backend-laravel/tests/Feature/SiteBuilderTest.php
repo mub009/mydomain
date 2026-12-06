@@ -338,7 +338,7 @@ class SiteBuilderTest extends TestCase
         $html = $url();
         $this->assertStringContainsString('socail_feeds', $html);
         $this->assertStringContainsString('social-fb', $html);
-        $this->assertStringContainsString('https://facebook.com/alicesdiner', $html);
+        $this->assertStringContainsString('https://www.facebook.com/alicesdiner', $html);
         $this->assertStringNotContainsString('Follow Us On', $html);
         $this->assertStringNotContainsString('social-ig', $html);
         $this->assertStringNotContainsString('social-google', $html);

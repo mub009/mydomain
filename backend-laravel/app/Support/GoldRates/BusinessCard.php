@@ -44,7 +44,7 @@ class BusinessCard
                 'website' => self::shortUrl($business->website),
                 'page' => self::shortUrl($pageUrl),
                 'instagram' => ($ig = \App\Support\ReviewChannels::instagramUsername($business->instagramUsername)) ? '@'.$ig : '',
-                'facebook' => self::shortUrl($business->facebookPageUrl),
+                'facebook' => self::shortUrl(\App\Support\ProfileLink::url('facebook', $business->facebookPageUrl)),
                 'tagline' => self::tagline($business->description),
             ],
         ];

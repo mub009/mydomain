@@ -71,28 +71,19 @@ class ReviewChannels
 
     public static function facebook(mixed $source): ?string
     {
-        $raw = trim((string) self::get($source, 'facebookPageUrl'));
-        if ($raw === '') {
+        $base = ProfileLink::url('facebook', self::get($source, 'facebookPageUrl'));
+        if (! $base) {
             return null;
         }
-        $base = preg_match('#^https?://#i', $raw)
-            ? rtrim($raw, '/')
-            : 'https://www.facebook.com/'.ltrim($raw, '/');
+        // The reviews tab of a page; a link with ?… (profile.php?id=…) opens as it is.
+        $base = rtrim($base, '/');
 
-        return str_contains($base, '/reviews') ? $base : "{$base}/reviews";
+        return str_contains($base, '/reviews') || str_contains($base, '?') ? $base : "{$base}/reviews";
     }
 
     public static function youtube(mixed $source): ?string
     {
-        $raw = trim((string) self::get($source, 'youtubeUrl'));
-        if ($raw === '') {
-            return null;
-        }
-        if (preg_match('#^https?://#i', $raw)) {
-            return $raw;
-        }
-
-        return 'https://www.youtube.com/'.(str_starts_with($raw, '@') ? $raw : "@{$raw}");
+        return ProfileLink::url('youtube', self::get($source, 'youtubeUrl'));
     }
 
     // Turn-by-turn navigation to the shop. Built from the coordinates

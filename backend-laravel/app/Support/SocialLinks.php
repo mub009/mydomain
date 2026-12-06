@@ -48,7 +48,9 @@ class SocialLinks
                 if ($value === '') {
                     unset($raw[$key]);
                 } else {
-                    $raw[$key] = $value;
+                    // A username, or a link from the app tidied (tracking dropped).
+                    $raw[$key] = ProfileLink::clean($key, $value)
+                        ?? throw \App\Exceptions\ApiException::badRequest("We couldn’t read your {$n[0]} profile in that. Type your username or paste your profile link.");
                 }
             }
         }
@@ -59,19 +61,11 @@ class SocialLinks
     /** The profile URL for a network, or null when not set (or not a web link). */
     public static function url(Business $business, string $network): ?string
     {
-        $value = trim((string) (self::raw($business)[$network] ?? ''));
-        if ($value === '' || ! isset(self::NETWORKS[$network])) {
+        if (! isset(self::NETWORKS[$network])) {
             return null;
         }
-        if (preg_match('#^https?://#i', $value)) {
-            return $value;
-        }
-        if (preg_match('#^[\w.-]+\.[a-z]{2,}/#i', $value)) {
-            return "https://{$value}";
-        }
-        $handle = preg_replace('/[^\w.-]/u', '', ltrim($value, '@'));
 
-        return $handle === '' ? null : sprintf(self::NETWORKS[$network][3], $handle);
+        return ProfileLink::url($network, self::raw($business)[$network] ?? null);
     }
 
     private static function raw(Business $business): array

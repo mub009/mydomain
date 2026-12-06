@@ -981,7 +981,7 @@ class ImageCardTest extends TestCase
         foreach ([
             ['spicegarden', 'mychannel', 'https://www.facebook.com/spicegarden', 'https://www.youtube.com/@mychannel'],
             ['www.facebook.com/spicegarden', '@mychannel', 'https://www.facebook.com/spicegarden', 'https://www.youtube.com/@mychannel'],
-            ['https://www.facebook.com/profile.php?id=1000123', 'youtube.com/@mychannel', 'https://www.facebook.com/profile.php?id=1000123', 'https://youtube.com/@mychannel'],
+            ['https://www.facebook.com/profile.php?id=1000123', 'youtube.com/@mychannel', 'https://www.facebook.com/profile.php?id=1000123', 'https://www.youtube.com/@mychannel'],
         ] as [$fb, $yt, $fbHref, $ytHref]) {
             $this->business->update(['facebookPageUrl' => $fb, 'youtubeUrl' => $yt]);
             $html = $this->get('/card/spice-garden')->getContent();
@@ -991,7 +991,7 @@ class ImageCardTest extends TestCase
 
         // A box's own address can be typed the same way; nonsense is still refused.
         $this->save([$this->spot('facebook', ['value' => 'fb.com/otherpage'])])->assertOk();
-        $this->assertStringContainsString('href="https://fb.com/otherpage"', $this->get('/card/spice-garden')->getContent());
+        $this->assertStringContainsString('href="https://www.facebook.com/otherpage"', $this->get('/card/spice-garden')->getContent());
         $this->save([$this->spot('facebook', ['value' => 'javascript:alert(1)'])])->assertStatus(400);
     }
 

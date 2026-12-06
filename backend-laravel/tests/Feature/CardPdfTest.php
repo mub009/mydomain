@@ -80,7 +80,7 @@ class CardPdfTest extends TestCase
             'mailto:hi@spice.test',
             'https://spice.test',
             'https://instagram.com/spicegarden',
-            'https://facebook.com/spicegarden',
+            'https://www.facebook.com/spicegarden',
             'https://markkito.test/card/spice-garden',
             'https://markkito.test/card/spice-garden.vcf',
         ] as $expected) {

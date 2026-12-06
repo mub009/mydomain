@@ -117,6 +117,14 @@ class ReviewLinkController extends Controller
         } elseif (array_key_exists('instagramUsername', $data)) {
             $data['instagramUsername'] = null;
         }
+        // Facebook and YouTube the same way: a username, or the link from the app without its tracking.
+        foreach (['facebookPageUrl' => ['facebook', 'Facebook page'], 'youtubeUrl' => ['youtube', 'YouTube channel']] as $field => [$network, $label]) {
+            if (array_key_exists($field, $data)) {
+                $data[$field] = trim((string) $data[$field]) === '' ? null
+                    : (\App\Support\ProfileLink::clean($network, $data[$field])
+                        ?? throw ApiException::badRequest("We couldn’t read your {$label} in that. Type its name or paste its link."));
+            }
+        }
         // A link pasted into the Place ID box: find the place in it.
         if (! empty($data['googlePlaceId']) && str_contains($data['googlePlaceId'], '/')) {
             $data['googlePlaceId'] = GooglePlaceLink::placeId($data['googlePlaceId'])
