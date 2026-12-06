@@ -81,8 +81,10 @@
     h2{margin:0 0 14px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
     .social{padding:18px 14px 16px;text-align:center}
     {{-- Each link a rounded tile: its app icon in full colour, its name under it. --}}
-    .icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    @media (min-width:370px){.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    {{-- 4 to a row (3 on very small phones); a last row that isn't full sits in the middle. --}}
+    .icons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+    .icons .tile{flex:0 0 calc((100% - 20px) / 3);min-width:0}
+    @media (min-width:370px){.icons .tile{flex-basis:calc((100% - 30px) / 4)}}
     .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-height:112px;padding:14px 4px 10px;border-radius:18px;
       background:var(--tile);border:1.5px solid var(--tile-edge);box-shadow:var(--tile-shadow);transition:transform .12s;-webkit-tap-highlight-color:transparent}
     .tile:active{transform:scale(.95)}
