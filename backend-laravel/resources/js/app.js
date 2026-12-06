@@ -1,5 +1,9 @@
 import { api, errorMessage } from "./lib/api";
 import { $, esc, setLocation } from "./lib/ui";
+import { installPhoneInputs } from "./lib/phone-input";
+
+// Phone boxes lose the spaces in a typed or pasted number.
+installPhoneInputs();
 
 // Runs on every page that uses the main layout.
 

@@ -1,5 +1,9 @@
 import { api, errorMessage } from "../lib/api";
 import { $, esc, pageData } from "../lib/ui";
+import { installPhoneInputs } from "../lib/phone-input";
+
+// Phone boxes lose the spaces in a typed or pasted number.
+installPhoneInputs();
 
 // A working shop: catalogue, cart and checkout. The header, hero and footer
 // are server-rendered; this draws the catalogue / checkout / confirmation

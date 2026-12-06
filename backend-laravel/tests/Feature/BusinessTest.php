@@ -101,6 +101,19 @@ class BusinessTest extends TestCase
         $this->patchJson("/api/v1/businesses/{$id}", ['categoryId' => null], $auth)->assertStatus(400);
     }
 
+    public function test_phone_numbers_are_saved_without_spaces(): void
+    {
+        [, $token] = $this->actingToken(['role' => 'BUSINESS_OWNER']);
+        $auth = ['Authorization' => "Bearer {$token}"];
+        $id = $this->postJson('/api/v1/businesses', [
+            'name' => 'Spaced Shop', 'categoryId' => $this->category()->id, 'phone' => '+91 98765 43210', 'whatsappNumber' => "98765\u{00A0}43210",
+            'addressLine1' => '1 Main St', 'city' => 'Pune', 'state' => 'MH', 'postalCode' => '411001', 'latitude' => 18.5, 'longitude' => 73.8,
+        ], $auth)->assertStatus(201)->assertJsonPath('data.phone', '+919876543210')->assertJsonPath('data.whatsappNumber', '9876543210')->json('data.id');
+
+        $this->patchJson("/api/v1/businesses/{$id}", ['phone' => ' 044 2345 6789 ', 'whatsappNumber' => '+91 90000 11111'], $auth)->assertOk()
+            ->assertJsonPath('data.phone', '04423456789')->assertJsonPath('data.whatsappNumber', '+919000011111');
+    }
+
     public function test_owner_changes_business_type_after_creation(): void
     {
         [, $token] = $this->actingToken(['role' => 'BUSINESS_OWNER']);

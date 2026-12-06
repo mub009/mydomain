@@ -51,6 +51,10 @@
       "_ui-BdSpcnW7.js"
     ]
   },
+  "_phone-input-Bf6YgnLL.js": {
+    "file": "assets/phone-input-Bf6YgnLL.js",
+    "name": "phone-input"
+  },
   "_qr-boards-5-ugIjpZ.js": {
     "file": "assets/qr-boards-5-ugIjpZ.js",
     "name": "qr-boards",
@@ -101,13 +105,14 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CnHRb1zN.js",
+    "file": "assets/app-CJT-_OMI.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_ui-BdSpcnW7.js"
+      "_ui-BdSpcnW7.js",
+      "_phone-input-Bf6YgnLL.js"
     ]
   },
   "resources/js/pages/admin.js": {
@@ -368,13 +373,14 @@
     ]
   },
   "resources/js/pages/storefront.js": {
-    "file": "assets/storefront-BCZLCbgk.js",
+    "file": "assets/storefront-CBVlyzLz.js",
     "name": "storefront",
     "src": "resources/js/pages/storefront.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_ui-BdSpcnW7.js"
+      "_ui-BdSpcnW7.js",
+      "_phone-input-Bf6YgnLL.js"
     ]
   }
 }

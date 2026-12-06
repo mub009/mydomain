@@ -185,6 +185,7 @@ class BusinessController extends Controller
             $rules['phone'] = ['nullable', 'string', 'min:7', 'max:20'];
             $rules['addressLine1'] = ['nullable', 'string', 'max:200'];
         }
+        self::stripPhoneSpaces($request);
         $data = $request->validate([...$rules, ...BusinessFeatures::rules()]);
         $owner = $data['owner'] ?? null;
         unset($data['owner']);
@@ -375,6 +376,7 @@ class BusinessController extends Controller
         $business = $this->findOrFail($id);
         $this->assertOwnerOrAdmin($actor, $business);
 
+        self::stripPhoneSpaces($request);
         $data = $request->validate($this->businessRulesForUpdate());
         $this->resolveCategory($data);
         if (array_key_exists('categoryId', $data) && ! Category::find($data['categoryId'])) {
@@ -388,6 +390,16 @@ class BusinessController extends Controller
         }
 
         return ApiResponse::ok($business);
+    }
+
+    // Phone numbers are kept without spaces ("+91 98765 43210" → "+919876543210"), however they were typed or pasted.
+    public static function stripPhoneSpaces(Request $request): void
+    {
+        $clean = fn ($v) => is_string($v) ? preg_replace('/[\s\x{00A0}\x{2000}-\x{200B}\x{202F}\x{205F}\x{3000}\x{FEFF}]+/u', '', $v) : $v;
+        $request->merge(collect(['phone', 'whatsappNumber'])->filter(fn ($k) => $request->has($k))->mapWithKeys(fn ($k) => [$k => $clean($request->input($k))])->all());
+        if (is_array($owner = $request->input('owner')) && isset($owner['phone'])) {
+            $request->merge(['owner' => [...$owner, 'phone' => $clean($owner['phone'])]]);
+        }
     }
 
     // "Other" in the category list: the name typed becomes the category (Category::named).
