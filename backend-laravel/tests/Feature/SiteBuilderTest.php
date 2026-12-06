@@ -400,6 +400,14 @@ class SiteBuilderTest extends TestCase
         $this->putJson($url, ['font' => 'lora', 'size' => null], ['Authorization' => "Bearer {$this->token($stranger)}"])->assertStatus(403);
     }
 
+    public function test_the_website_address_leaves_out_the_city(): void
+    {
+        $business = $this->business($this->user(['role' => 'BUSINESS_OWNER']));
+        $ctx = \App\Support\SiteBuilder\Helpers::buildContext($business->fresh());
+        $this->assertSame('1 Main St, MH, 411001', $ctx['address']);
+        $this->get("/site/{$business->slug}")->assertOk()->assertSee('1 Main St, MH, 411001')->assertDontSee('1 Main St, Pune');
+    }
+
     public function test_the_owner_sees_a_bar_on_top_of_their_own_website(): void
     {
         $owner = $this->user(['role' => 'BUSINESS_OWNER']);

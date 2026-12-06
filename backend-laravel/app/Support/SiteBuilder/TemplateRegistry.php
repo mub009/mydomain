@@ -108,7 +108,7 @@ class TemplateRegistry
                 'description' => $business->description ?? '',
                 'phone' => $business->phone,
                 'email' => $business->email,
-                'address' => collect([$business->addressLine1, $business->addressLine2, $business->city, $business->state, $business->postalCode])
+                'address' => collect([$business->addressLine1, $business->addressLine2, $business->state, $business->postalCode])
                     ->filter()->implode(', '),
                 'workingTime' => Helpers::summariseHours($business->hours),
                 'instagram' => \App\Support\ReviewChannels::instagramUsername($business->instagramUsername),

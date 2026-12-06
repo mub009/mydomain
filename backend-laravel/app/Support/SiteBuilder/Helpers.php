@@ -122,7 +122,8 @@ class Helpers
                 $business->description ?: "{$business->name} — ".($business->category?->name ?? 'local business')." in {$business->city}."
             ),
             'address' => self::escapeHtml(
-                collect([$business->addressLine1, $business->addressLine2, $business->city, $business->state, $business->postalCode])
+                // The website's address leaves out the city: street, area, state and PIN only.
+                collect([$business->addressLine1, $business->addressLine2, $business->state, $business->postalCode])
                     ->filter()->implode(', ')
             ),
             'phone' => self::escapeHtml($business->phone),
