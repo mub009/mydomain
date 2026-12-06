@@ -7,7 +7,7 @@
     // Brand colours for each tile's icon, as the apps themselves look. "none": the icon is its own colours (Google, Gmail, Maps).
     $tint = [
         'GOOGLE' => 'none', 'AI_REVIEW' => '#0f9e68', 'FACEBOOK' => '#1877f2', 'MARKKITO_REVIEW' => '#0f172a',
-        'INSTAGRAM' => 'radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)', 'FACEBOOK_PAGE' => '#1877f2', 'YOUTUBE' => '#ff0000',
+        'INSTAGRAM' => 'radial-gradient(circle at 28% 108%,#ffdc80 0%,#fcaf45 14%,#f77737 26%,#f56040 36%,#fd1d1d 46%,#e1306c 58%,#c13584 70%,#833ab4 84%,#5851db 100%)', 'FACEBOOK_PAGE' => '#1877f2', 'YOUTUBE' => '#ff0000',
         'TIKTOK' => '#010101', 'X' => '#000000', 'LINKEDIN' => '#0a66c2', 'SNAPCHAT' => '#fffc00', 'THREADS' => '#000000',
         'PINTEREST' => '#e60023', 'TELEGRAM' => '#229ed9',
         'WHATSAPP' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'CALL' => 'linear-gradient(180deg,#5ff07f,#1fb84a)', 'WEBSITE' => 'linear-gradient(180deg,#3b8cf5,#1565d8)',
@@ -21,7 +21,7 @@
         'AI_REVIEW' => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
         'FACEBOOK' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21z"/></svg>',
         'MARKKITO_REVIEW' => '<svg viewBox="0 0 24 24" fill="#f5b301" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>',
-        'INSTAGRAM' => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="#fff" stroke="none"/></svg>',
+        'INSTAGRAM' => '<svg class="ig" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" aria-hidden="true"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.6" cy="6.4" r="1.25" fill="#fff" stroke="none"/></svg>',
         'YOUTUBE' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M10 8.5v7l6-3.5z"/></svg>',
         'TIKTOK' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25f4ee" transform="translate(-.8 -.6)" d="M16.5 3c.3 2.1 1.6 3.6 3.5 3.9v3a7.3 7.3 0 0 1-3.5-1.1v6.4A5.8 5.8 0 1 1 10.7 9.4v3.1a2.8 2.8 0 1 0 2.8 2.8V3z"/><path fill="#fe2c55" transform="translate(.8 .6)" d="M16.5 3c.3 2.1 1.6 3.6 3.5 3.9v3a7.3 7.3 0 0 1-3.5-1.1v6.4A5.8 5.8 0 1 1 10.7 9.4v3.1a2.8 2.8 0 1 0 2.8 2.8V3z"/><path fill="#fff" d="M16.5 3c.3 2.1 1.6 3.6 3.5 3.9v3a7.3 7.3 0 0 1-3.5-1.1v6.4A5.8 5.8 0 1 1 10.7 9.4v3.1a2.8 2.8 0 1 0 2.8 2.8V3z"/></svg>',
         'X' => '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
@@ -88,7 +88,9 @@
     .tile:active{transform:scale(.95)}
     {{-- Every icon the same size: a 52px circle (or rounded square), or a brand mark filling the same box. --}}
     .icon{width:52px;height:52px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px -6px rgba(0,0,0,.45)}
-    .icon.sq{border-radius:14px}
+    .icon.sq{border-radius:15px}
+    {{-- Instagram's camera fills most of its square, as in the app's icon. --}}
+    .icon svg.ig{width:36px;height:36px}
     .icon.bare{box-shadow:none;background:none!important}
     .icon svg{width:29px;height:29px}
     .icon.bare svg{width:52px;height:52px}
