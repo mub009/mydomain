@@ -40,18 +40,8 @@ class ReviewLinkController extends Controller
             'preferredReviewChannel' => $business->preferredReviewChannel,
             // Whether "Find my business on Google" can be offered (GooglePlaces).
             'placesSearch' => GooglePlaces::configured(),
-            'resolved' => [
-                'GOOGLE' => ReviewChannels::google($business),
-                'INSTAGRAM' => ReviewChannels::instagram($business),
-                'FACEBOOK' => ReviewChannels::facebook($business),
-                'YOUTUBE' => ReviewChannels::youtube($business),
-                'WEBSITE' => ReviewChannels::website($business),
-                'DIRECTIONS' => ReviewChannels::directions($business),
-                'MARKKITO' => ReviewChannels::markkito($business),
-                'MARKKITO_REVIEW' => ReviewChannels::markkitoReview($business),
-                'AI_REVIEW' => ReviewChannels::aiReview($business),
-                'ONE_REVIEW' => ReviewChannels::oneReview($business),
-            ],
+            // Where a board on each channel would send customers (null: not set up yet).
+            'resolved' => collect(ReviewChannels::ALL)->mapWithKeys(fn ($c) => [$c => ReviewChannels::resolve($business, $c)])->all(),
             'scanCounts' => (object) $scans->map(fn ($v) => (int) $v)->toArray(),
             'totalScans' => (int) $scans->sum(),
         ]);

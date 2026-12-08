@@ -141,9 +141,14 @@ class BusinessFeatures
         if ($section === 'Reviews & QR' && self::has($business, self::WEBSITE)) {
             return false;
         }
+        // Otherwise Multi QR, which puts the business's QR boards on its
+        // links, keeps the page that lists those boards and their scans.
+        if ($section === 'Reviews & QR' && self::has($business, self::MULTI_QR)) {
+            return true;
+        }
         // A business taken for its visiting card alone (no website) is kept
         // to what the card needs: these listing extras are left off its menu.
-        // Reviews & QR never comes back for it — a mini website has no QR
+        // Reviews & QR only comes back for it with Multi QR (above) — a mini website has no QR
         // board to manage — but Social Media does with One Review, AI
         // Google Review or Multi QR, which draw on those links.
         if (in_array($section, self::CARD_ONLY_HIDDEN, true) && self::cardOnly($business)

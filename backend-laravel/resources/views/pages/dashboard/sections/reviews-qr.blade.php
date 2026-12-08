@@ -13,10 +13,27 @@
         ['MARKKITO_REVIEW', 'Markkito review', 'message-square-plus', 'text-brand-600'],
         ['MARKKITO', 'Markkito page', 'building-2', 'text-brand-600'],
     ];
+    // Contacts and other social media a board can open (used by Multi QR).
+    $extraChannels = [
+        ['SAVE', 'Save Us (contact)', 'user-plus', 'text-brand-600'],
+        ['WHATSAPP', 'WhatsApp', 'message-square', 'text-green-600'],
+        ['EMAIL', 'Email', 'mail', 'text-sky-600'],
+        ['TIKTOK', 'TikTok', 'play', 'text-ink-900'],
+        ['X', 'X', 'twitter', 'text-ink-900'],
+        ['LINKEDIN', 'LinkedIn', 'linkedin', 'text-blue-700'],
+        ['SNAPCHAT', 'Snapchat', 'smartphone', 'text-yellow-500'],
+        ['THREADS', 'Threads', 'share-2', 'text-ink-900'],
+        ['PINTEREST', 'Pinterest', 'map-pin', 'text-red-600'],
+        ['TELEGRAM', 'Telegram', 'send', 'text-sky-500'],
+    ];
+    $hasMultiQr = \App\Support\BusinessFeatures::has($biz, \App\Support\BusinessFeatures::MULTI_QR);
     $boardChannels = [
         'GOOGLE' => 'Google review', 'INSTAGRAM' => 'Instagram', 'FACEBOOK' => 'Facebook', 'YOUTUBE' => 'YouTube',
         'WEBSITE' => 'Website', 'DIRECTIONS' => 'Directions to shop', 'AI_REVIEW' => 'AI Google Review page', 'ONE_REVIEW' => 'One Review page', 'MARKKITO_REVIEW' => 'Markkito review', 'MARKKITO' => 'Markkito business page',
     ];
+    foreach ($extraChannels as [$value, $label]) {
+        $boardChannels[$value] = $label;
+    }
     $resolved = $links['resolved'] ?? [];
     $configured = array_filter($channels, fn ($c) => ! empty($resolved[$c[0]]));
 @endphp
@@ -67,13 +84,24 @@
             <p class="text-xs font-bold uppercase tracking-wide text-ink-500">QR scans</p>
             <p class="mt-1 text-2xl font-extrabold text-ink-900">{{ $links['totalScans'] }}</p>
             <div class="mt-2 flex flex-wrap gap-2">
-              @foreach ($channels as [$value, $label, $icon, $tint])
+              @foreach ([...$channels, ...$extraChannels] as [$value, $label, $icon, $tint])
                 @if (! empty($links['scanCounts'][$value]))
                   <span class="badge bg-gray-100 text-gray-600"><x-icon :name="$icon" :size="11" :class="$tint" /> {{ $label }}: {{ $links['scanCounts'][$value] }}</span>
                 @endif
               @endforeach
             </div>
           </div>
+        @endif
+
+        @if ($hasMultiQr)
+          <a href="?section={{ urlencode('Multi QR') }}" class="card flex items-center gap-3 p-4 transition-colors hover:border-brand-300">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-600"><x-icon name="qr-code" :size="18" /></span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-bold text-ink-900">Multi QR</span>
+              <span class="block text-xs text-ink-500">Give each link — Instagram, WhatsApp, Save Us and more — its own board, and download them ready to print.</span>
+            </span>
+            <x-icon name="chevron-right" :size="16" class="shrink-0 text-ink-400" />
+          </a>
         @endif
 
         {{-- Pre-printed boards issued by admin and activated by this shop --}}

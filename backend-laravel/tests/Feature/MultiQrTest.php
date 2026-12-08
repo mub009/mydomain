@@ -152,4 +152,23 @@ class MultiQrTest extends TestCase
         $this->business->update(['features' => ['WEBSITE']]);
         $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('Multi QR'))->assertOk()->assertDontSee('Follow us on Instagram');
     }
+
+    public function test_reviews_and_qr_offers_the_multi_qr_links_as_board_destinations(): void
+    {
+        $this->withoutVite();
+        // Multi QR without a website or One Review: Reviews & QR stays on the menu.
+        $this->business->update(['features' => ['VISITING_CARD', 'MULTI_QR'], 'whatsappNumber' => '9876543210']);
+        ReviewQrCode::where('code', 'MK-100001')->update(['businessId' => $this->business->id, 'status' => 'ASSIGNED', 'channel' => 'WHATSAPP']);
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'Password123!']);
+        $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('Reviews & QR'))->assertOk()
+            ->assertSee('Issued QR boards')->assertSee('MK-100001')
+            ->assertSee('<option value="WHATSAPP" selected', false)
+            ->assertSee('Save Us (contact)')->assertSee('Telegram — add link first')
+            ->assertSee('section=Multi+QR', false);
+
+        // A board can be pointed at one of those links from there too.
+        $board = ReviewQrCode::where('code', 'MK-100001')->first();
+        $this->patchJson("/api/v1/businesses/{$this->business->id}/qr-codes/{$board->id}", ['channel' => 'SAVE'], $this->auth($this->owner))->assertOk();
+        $this->assertSame('SAVE', $board->fresh()->channel);
+    }
 }
