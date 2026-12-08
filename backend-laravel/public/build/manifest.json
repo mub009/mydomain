@@ -95,7 +95,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-3L7eakLf.css",
+    "file": "assets/app-Ci-4dxAD.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -295,6 +295,17 @@
       "_channels-BvggbJrc.js",
       "_searchable-select-CqM6fNX-.js",
       "_state-city-BX_ir88a.js",
+      "__commonjsHelpers-CqkleIqs.js"
+    ]
+  },
+  "resources/js/pages/multi-qr-manager.js": {
+    "file": "assets/multi-qr-manager-O0JdIeiO.js",
+    "name": "multi-qr-manager",
+    "src": "resources/js/pages/multi-qr-manager.js",
+    "isEntry": true,
+    "imports": [
+      "_channels-BvggbJrc.js",
+      "_ui-BdSpcnW7.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },

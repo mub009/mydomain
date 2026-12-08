@@ -71,7 +71,7 @@ class FeaturePlansTest extends TestCase
         $this->getJson('/api/v1/admin/feature-plans', $this->auth($this->dealer()))->assertForbidden();
         $this->putJson('/api/v1/admin/feature-plans', ['plans' => [['feature' => 'WEBSITE', 'points' => 2, 'renewalPoints' => 2, 'price' => null, 'months' => 2]]], $this->auth($admin))->assertStatus(400);
         $this->putJson('/api/v1/admin/feature-plans', ['plans' => [['feature' => 'WEBSITE', 'points' => -1, 'renewalPoints' => 1, 'price' => null, 'months' => null]]], $this->auth($admin))->assertStatus(400);
-        $this->getJson('/api/v1/admin/feature-plans', $this->auth($admin))->assertOk()->assertJsonCount(5, 'data.plans')->assertJsonCount(5, 'data.durations');
+        $this->getJson('/api/v1/admin/feature-plans', $this->auth($admin))->assertOk()->assertJsonCount(6, 'data.plans')->assertJsonCount(5, 'data.durations');
     }
 
     public function test_a_timed_feature_costs_its_price_runs_a_year_and_cannot_be_switched_off_early(): void
@@ -452,7 +452,7 @@ class FeaturePlansTest extends TestCase
         // The last tile on the business's menu.
         $this->get("/dashboard/businesses/{$business->id}")->assertOk()->assertSee('Your Plan')->assertDontSee('data-plan-panel', false);
         $this->get("/dashboard/businesses/{$business->id}?section=".urlencode('Your Plan'))->assertOk()
-            ->assertSee('Your plan')->assertSee('2 of 5 features active')
+            ->assertSee('Your plan')->assertSee('2 of 6 features active')
             ->assertSee('Valid until')->assertSee(now()->addMonths(12)->format('j M Y'))
             ->assertSee('Unlimited')->assertSee('Not included')
             ->assertDontSee('To renew or add features');
@@ -469,6 +469,6 @@ class FeaturePlansTest extends TestCase
         // Past the end: expired and switched off.
         $this->travel(1)->months();
         $this->get("/dashboard/businesses/{$business->id}?section=".urlencode('Your Plan'))->assertOk()
-            ->assertSee('Expired on')->assertSee('Switched off until renewed')->assertSee('1 of 5 features active');
+            ->assertSee('Expired on')->assertSee('Switched off until renewed')->assertSee('1 of 6 features active');
     }
 }

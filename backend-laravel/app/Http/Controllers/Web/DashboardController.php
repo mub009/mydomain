@@ -51,7 +51,7 @@ class DashboardController extends Controller
 
     // WhatsApp broadcasts and Poster Studio are not part of the Laravel
     // backend yet (see README), so the manager doesn't offer them.
-    public const SECTIONS = ['Contact', 'Logo', 'Slider', 'Services', 'Our Gallery', 'Reviews & QR', 'Social Media', 'Hours', 'AI Google Review', 'One Review', 'Visiting Card', 'Gold Rate', 'Website', 'SEO', 'Products', 'Orders', 'Customers', 'Your Plan'];
+    public const SECTIONS = ['Contact', 'Logo', 'Slider', 'Services', 'Our Gallery', 'Reviews & QR', 'Social Media', 'Hours', 'AI Google Review', 'One Review', 'Multi QR', 'Visiting Card', 'Gold Rate', 'Website', 'SEO', 'Products', 'Orders', 'Customers', 'Your Plan'];
 
     // How each section appears on the business's menu page: its icon, the
     // icon's colours, and one line on what it is for.
@@ -66,6 +66,7 @@ class DashboardController extends Controller
         'Social Media' => ['icon' => 'share-2', 'tint' => 'bg-pink-50 text-pink-600', 'blurb' => 'Google Maps, Instagram, Facebook, YouTube and other social profiles'],
         'AI Google Review' => ['icon' => 'sparkles', 'tint' => 'bg-emerald-50 text-emerald-700', 'blurb' => 'A page where AI writes the review your customers post on Google'],
         'One Review' => ['icon' => 'qr-code', 'tint' => 'bg-indigo-50 text-indigo-600', 'blurb' => 'One QR code that opens all your review and social links'],
+        'Multi QR' => ['icon' => 'qr-code', 'tint' => 'bg-violet-50 text-violet-600', 'blurb' => 'A separate QR code for each social media and contact link'],
         'Your Plan' => ['icon' => 'shield-check', 'tint' => 'bg-slate-100 text-slate-700', 'blurb' => 'Your features, which are active and when they expire'],
         'Visiting Card' => ['icon' => 'layout-template', 'tint' => 'bg-fuchsia-50 text-fuchsia-600', 'blurb' => 'Your digital visiting card, its design, link and QR code'],
         'Gold Rate' => ['icon' => 'coins', 'tint' => 'bg-amber-50 text-amber-700', 'blurb' => "Today's gold-rate posters with your logo, to download and share"],
@@ -284,6 +285,9 @@ class DashboardController extends Controller
                 break;
             case 'One Review':
                 $data['oneReview'] = InternalApi::tryCall([\App\Http\Controllers\OneReviewController::class, 'show'], [], ['id' => $id], true)['data'] ?? null;
+                break;
+            case 'Multi QR':
+                $data['multiQr'] = InternalApi::tryCall([\App\Http\Controllers\MultiQrController::class, 'show'], [], ['id' => $id], true)['data'] ?? null;
                 break;
             case 'Visiting Card':
                 $data['card'] = InternalApi::tryCall([CardController::class, 'show'], [], ['id' => $id], true)['data'] ?? null;

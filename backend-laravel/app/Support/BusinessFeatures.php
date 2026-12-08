@@ -27,7 +27,9 @@ class BusinessFeatures
 
     public const ONE_REVIEW = 'ONE_REVIEW';
 
-    public const ALL = [self::WEBSITE, self::VISITING_CARD, self::GOLD_RATE, self::AI_REVIEW, self::ONE_REVIEW];
+    public const MULTI_QR = 'MULTI_QR';
+
+    public const ALL = [self::WEBSITE, self::VISITING_CARD, self::GOLD_RATE, self::AI_REVIEW, self::ONE_REVIEW, self::MULTI_QR];
 
     public const LABELS = [
         self::WEBSITE => 'Website (subdomain)',
@@ -35,6 +37,7 @@ class BusinessFeatures
         self::GOLD_RATE => 'Gold rate',
         self::AI_REVIEW => 'AI Google Review',
         self::ONE_REVIEW => 'One Review',
+        self::MULTI_QR => 'Multi QR',
     ];
 
     public const BLURBS = [
@@ -43,6 +46,7 @@ class BusinessFeatures
         self::GOLD_RATE => "Today's gold-rate posters with its logo, ready to share.",
         self::AI_REVIEW => 'A review page where AI writes the review for customers to post on Google.',
         self::ONE_REVIEW => 'One QR code that opens all its review and social media links on one page.',
+        self::MULTI_QR => 'A separate QR code for each social media and contact link — Instagram, Facebook, WhatsApp and more.',
     ];
 
     // The Manage-page sections each feature brings.
@@ -52,6 +56,7 @@ class BusinessFeatures
         self::GOLD_RATE => ['Gold Rate'],
         self::AI_REVIEW => ['AI Google Review'],
         self::ONE_REVIEW => ['One Review'],
+        self::MULTI_QR => ['Multi QR'],
     ];
 
     // Manage-page sections a visiting-card-only business doesn't see.
@@ -139,10 +144,10 @@ class BusinessFeatures
         // A business taken for its visiting card alone (no website) is kept
         // to what the card needs: these listing extras are left off its menu.
         // Reviews & QR never comes back for it — a mini website has no QR
-        // board to manage — but Social Media does with One Review or AI
-        // Google Review, which draw on those links.
+        // board to manage — but Social Media does with One Review, AI
+        // Google Review or Multi QR, which draw on those links.
         if (in_array($section, self::CARD_ONLY_HIDDEN, true) && self::cardOnly($business)
-            && ! ($section === 'Social Media' && (self::has($business, self::ONE_REVIEW) || self::has($business, self::AI_REVIEW)))) {
+            && ! ($section === 'Social Media' && (self::has($business, self::ONE_REVIEW) || self::has($business, self::AI_REVIEW) || self::has($business, self::MULTI_QR)))) {
             return false;
         }
         // One Review without a website: no listing extras either.

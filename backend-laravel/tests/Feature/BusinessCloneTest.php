@@ -53,7 +53,7 @@ class BusinessCloneTest extends TestCase
 
     private const LOGIN = ['owner' => ['firstName' => 'Asha', 'lastName' => 'M', 'username' => 'branch2@shop.test', 'password' => 'Secret123!']];
 
-    private function dealer(int $points = 5): User
+    private function dealer(int $points = 6): User
     {
         return $this->user(['role' => 'DEALER', 'privileges' => ['MANAGE_LISTINGS'], 'points' => $points]);
     }
@@ -104,7 +104,7 @@ class BusinessCloneTest extends TestCase
         $this->assertSame(['https://cdn.example.com/g.jpg'], $site->galleryImages);
 
         // The copy gets the original's features (here all four), a point each.
-        $this->assertSame(['WEBSITE', 'VISITING_CARD', 'GOLD_RATE', 'AI_REVIEW', 'ONE_REVIEW'], $clone->features);
+        $this->assertSame(['WEBSITE', 'VISITING_CARD', 'GOLD_RATE', 'AI_REVIEW', 'ONE_REVIEW', 'MULTI_QR'], $clone->features);
         $this->assertSame(0, $dealer->fresh()->points);
         // The original is untouched.
         $this->assertSame('PUBLISHED', $source->fresh()->status);

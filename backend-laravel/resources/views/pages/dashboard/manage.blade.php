@@ -129,6 +129,7 @@
       @case('Social Media') @include('pages.dashboard.sections.social-media') @break
       @case('AI Google Review') @include('pages.dashboard.sections.ai-review') @break
       @case('One Review') @include('pages.dashboard.sections.one-review') @break
+      @case('Multi QR') @include('pages.dashboard.sections.multi-qr') @break
       @case('Visiting Card') @include('pages.dashboard.sections.card') @break
       @case('Gold Rate') @include('pages.dashboard.sections.gold-rate') @break
       @case('Website') @include('pages.dashboard.sections.website') @break
@@ -164,5 +165,8 @@
   @endif
   @if ($section === 'One Review')
     @vite('resources/js/pages/one-review-manager.js')
+  @endif
+  @if ($section === 'Multi QR')
+    @vite('resources/js/pages/multi-qr-manager.js')
   @endif
 @endpush
