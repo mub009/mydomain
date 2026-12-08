@@ -1,10 +1,11 @@
 "use client";
 
 import { ArrowDownRight, ArrowUpRight, CornerRightDown, CornerRightUp } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
 import { pct } from "@/lib/format";
 import { stockVsSector } from "@/lib/stock-view";
-import type { SectorView } from "@/lib/types";
+import type { CapSize, SectorView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { StockSymbolChip } from "./primitives";
 
@@ -21,16 +22,45 @@ export function SectorStateTag({ state }: { state: SectorView["state"] }) {
   return <span className={cn("inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-px text-[10.5px] font-bold", s.cls)} title={s.hint}><s.Icon className="size-3" />{state}</span>;
 }
 
-/** Drawer: how this stock's sector is doing, with the stock and the Nifty on the same chart. */
-export function SectorCheck({ s, total, symbol, closes = [] }: { s: SectorView; total: number; symbol: string; /** the stock's recent daily closes */ closes?: number[] }) {
+/** Small and mid caps are also compared with their own size index (NSE's official closes, via /api/index-closes). */
+const sizeCache = new Map<string, { name: string; closes: number[] } | null>();
+function useSizeIndex(size?: "Small" | "Mid") {
+  const key = size?.toLowerCase();
+  const [v, setV] = useState(key ? sizeCache.get(key) ?? null : null);
+  useEffect(() => {
+    if (!key) { setV(null); return; }
+    if (sizeCache.has(key)) { setV(sizeCache.get(key)!); return; }
+    let alive = true;
+    fetch(`/api/index-closes?size=${key}`).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { const x = j?.closes?.length ? { name: j.name as string, closes: (j.closes as { close: number }[]).map((c) => c.close) } : null; sizeCache.set(key, x); if (alive) setV(x); })
+      .catch(() => alive && setV(null));
+    return () => { alive = false; };
+  }, [key]);
+  return v;
+}
+
+/** Drawer: how this stock's sector is doing, with the stock, the Nifty and (small/mid caps) its size index on the same chart. */
+export function SectorCheck({ s, total, symbol, closes = [], size }: {
+  s: SectorView; total: number; symbol: string; /** the stock's recent daily closes */ closes?: number[];
+  /** Company size: small and mid caps also get the Nifty Smallcap 100 / Midcap 100 line. */ size?: CapSize;
+}) {
+  const group = size === "Small" || size === "Too small" ? "Small" : size === "Mid" ? "Mid" : undefined;
+  const sizeIdx = useSizeIndex(group);
   const stock = stockVsSector(closes, s.closes.length);
+  const sizeLine = sizeIdx ? stockVsSector(sizeIdx.closes, s.closes.length) : [];
   // Rebase the sector and Nifty to 100 from the stock's first day too, so all three start together.
   const from = stock.findIndex((v) => v !== undefined);
   const k = (xs: number[]) => (from > 0 && xs[from] ? 100 / xs[from] : 1);
   const ks = k(s.closes), kn = k(s.niftyCloses);
-  const data = s.closes.map((v, i) => ({ i, sector: i >= Math.max(from, 0) ? v * ks : undefined, nifty: s.niftyCloses[i] !== undefined && i >= Math.max(from, 0) ? s.niftyCloses[i] * kn : undefined, stock: stock[i] }));
-  const lastOf = (key: "sector" | "nifty" | "stock") => { for (let i = data.length - 1; i >= 0; i--) if (data[i][key] !== undefined) return data[i][key]! - 100; return undefined; };
-  const stockRet = lastOf("stock"), sectorRet = lastOf("sector");
+  // The size index, rebased to 100 on the same first day as the stock.
+  const kz = from > 0 && sizeLine[from] ? 100 / sizeLine[from]! : 1;
+  const data = s.closes.map((v, i) => ({
+    i, sector: i >= Math.max(from, 0) ? v * ks : undefined, nifty: s.niftyCloses[i] !== undefined && i >= Math.max(from, 0) ? s.niftyCloses[i] * kn : undefined, stock: stock[i],
+    size: sizeLine[i] !== undefined && i >= Math.max(from, 0) ? sizeLine[i]! * kz : undefined,
+  }));
+  const lastOf = (key: "sector" | "nifty" | "stock" | "size") => { for (let i = data.length - 1; i >= 0; i--) if (data[i][key] !== undefined) return data[i][key]! - 100; return undefined; };
+  const stockRet = lastOf("stock"), sectorRet = lastOf("sector"), sizeRet = lastOf("size");
+  const sizeName = sizeIdx?.name;
   const days = stock.length ? s.closes.length - Math.max(from, 0) : 0;
   return (
     <section className="space-y-2.5 rounded-xl border p-3">
@@ -47,20 +77,22 @@ export function SectorCheck({ s, total, symbol, closes = [] }: { s: SectorView; 
       </dl>
       {data.length > 1 && (
         <>
-          <div className="flex gap-4 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
             {stockRet !== undefined && <span className="inline-flex items-center gap-1.5 font-semibold text-foreground"><i className="h-0.5 w-3 rounded bg-[var(--primary)]" />{symbol}</span>}
             <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-[var(--series-1)]" />{s.sector}</span>
             {s.niftyCloses.length > 0 && <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-muted-foreground" />Nifty 50</span>}
+            {sizeRet !== undefined && <span className="inline-flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-[#F59E0B]" />{sizeName}</span>}
             <span className="ml-auto">{days || s.closes.length} days, start = 100</span>
           </div>
           <div className="h-28" role="img" aria-label={`${symbol}, the ${s.sector} sector and the Nifty 50 over ${days || s.closes.length} days`}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 <YAxis width={34} domain={["dataMin - 1", "dataMax + 1"]} tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} tickFormatter={(v: number) => Math.round(v).toString()} />
-                <Tooltip isAnimationActive={false} labelFormatter={() => ""} formatter={(v, n) => [Number(v).toFixed(1), n === "sector" ? s.sector : n === "stock" ? symbol : "Nifty 50"]}
+                <Tooltip isAnimationActive={false} labelFormatter={() => ""} formatter={(v, n) => [Number(v).toFixed(1), n === "sector" ? s.sector : n === "stock" ? symbol : n === "size" ? sizeName ?? "Size index" : "Nifty 50"]}
                   contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                 <Line dataKey="nifty" stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
                 <Line dataKey="sector" stroke="var(--series-1)" strokeWidth={1.75} dot={false} isAnimationActive={false} />
+                {sizeRet !== undefined && <Line dataKey="size" stroke="#F59E0B" strokeWidth={1.5} strokeDasharray="2 2" dot={false} isAnimationActive={false} />}
                 <Line dataKey="stock" stroke="var(--primary)" strokeWidth={2.25} dot={false} isAnimationActive={false} connectNulls />
               </LineChart>
             </ResponsiveContainer>
@@ -71,6 +103,13 @@ export function SectorCheck({ s, total, symbol, closes = [] }: { s: SectorView; 
         <p className="text-[12px]">
           Over these {days} days {symbol} is <b className={stockRet >= 0 ? "text-pos" : "text-neg"}>{pct(stockRet)}</b> and the sector {pct(sectorRet)}:{" "}
           {Math.abs(stockRet - sectorRet) < 1 ? "moving with its sector." : stockRet > sectorRet ? <b className="text-pos">beating its sector by {(stockRet - sectorRet).toFixed(1)} points.</b> : <b className="text-neg">behind its sector by {(sectorRet - stockRet).toFixed(1)} points.</b>}
+        </p>
+      )}
+      {stockRet !== undefined && sizeRet !== undefined && (
+        <p className="text-[12px]">
+          Against other {group === "Small" ? "small" : "mid"} caps ({sizeName} {pct(sizeRet)}):{" "}
+          {Math.abs(stockRet - sizeRet) < 1 ? "moving with them." : stockRet > sizeRet ? <b className="text-pos">beating them by {(stockRet - sizeRet).toFixed(1)} points.</b> : <b className="text-neg">behind them by {(sizeRet - stockRet).toFixed(1)} points.</b>}
+          {sectorRet !== undefined && (sizeRet - sectorRet > 2 ? " Small and mid caps are doing better than this sector right now." : sectorRet - sizeRet > 2 ? " This sector is doing better than the size group right now." : "")}
         </p>
       )}
       {s.leaders.length > 0 && (

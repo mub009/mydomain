@@ -49,10 +49,10 @@ async function post(body: unknown, sid?: string) {
 function openSession(): Promise<string> {
   session ??= (async () => {
     const res = await post({ jsonrpc: "2.0", id: ++rpcId, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "nse-agent-desk", version: "1.0" } } });
-    const sid = res.headers.get("mcp-session-id");
+    const sid = res.headers.get("mcp-session-id") ?? "";
     parseBody(await res.text());
-    if (!sid) throw new Error("NSE MCP did not open a session");
-    await post({ jsonrpc: "2.0", method: "notifications/initialized" }, sid).catch(() => {});
+    // Stateless servers answer without a session id: then every call goes without one.
+    await post({ jsonrpc: "2.0", method: "notifications/initialized" }, sid || undefined).catch(() => {});
     return sid;
   })().catch((e) => { session = null; downUntil = Date.now() + COOL_DOWN_MS; throw e; });
   return session;
@@ -70,7 +70,7 @@ export async function nseTool<T = Record<string, unknown>>(name: string, args: R
       if (attempt && Date.now() < downUntil) break; // the server is down: don't keep waiting
       try {
         const sid = await openSession();
-        const res = await post({ jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name, arguments: args } }, sid);
+        const res = await post({ jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name, arguments: args } }, sid || undefined);
         if (res.status === 404 || res.status === 400) { session = null; throw new Error(`session expired (HTTP ${res.status})`); }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const body = parseBody(await res.text());
