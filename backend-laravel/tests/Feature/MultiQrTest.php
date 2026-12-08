@@ -171,4 +171,24 @@ class MultiQrTest extends TestCase
         $this->patchJson("/api/v1/businesses/{$this->business->id}/qr-codes/{$board->id}", ['channel' => 'SAVE'], $this->auth($this->owner))->assertOk();
         $this->assertSame('SAVE', $board->fresh()->channel);
     }
+
+    public function test_a_multi_qr_business_menu_has_only_its_qr_pages(): void
+    {
+        $multi = ['features' => ['MULTI_QR']];
+        foreach (['Contact', 'Social Media', 'Multi QR', 'Reviews & QR', 'Your Plan'] as $section) {
+            $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($multi, $section), $section);
+        }
+        foreach (['Logo', 'Hours', 'Services', 'SEO', 'Slider', 'Website', 'One Review', 'Visiting Card'] as $section) {
+            $this->assertFalse(\App\Support\BusinessFeatures::allowsSection($multi, $section), $section);
+        }
+        // Another feature keeps its own page, and the logo it uses.
+        $withCard = ['features' => ['MULTI_QR', 'VISITING_CARD']];
+        $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withCard, 'Visiting Card'));
+        $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withCard, 'Logo'));
+        $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withCard, 'Reviews & QR'));
+        // With a website nothing changes.
+        $withSite = ['features' => ['MULTI_QR', 'WEBSITE']];
+        $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withSite, 'Hours'));
+        $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withSite, 'Logo'));
+    }
 }

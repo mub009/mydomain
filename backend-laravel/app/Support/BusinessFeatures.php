@@ -67,6 +67,17 @@ class BusinessFeatures
     // website) doesn't see: its page shows only contacts and social links.
     public const ONE_REVIEW_HIDDEN = ['Hours', 'Services', 'Reviews & QR', 'SEO'];
 
+    // Manage-page sections a Multi QR business without a website doesn't see:
+    // its menu is kept to its QR codes and the links they open (Contact,
+    // Social Media, Multi QR, Reviews & QR), plus its other features' pages.
+    public const MULTI_QR_HIDDEN = ['Logo', 'Hours', 'Services', 'SEO'];
+
+    /** Has Multi QR but no website. */
+    public static function multiQrWithoutWebsite(Business|array $business): bool
+    {
+        return self::has($business, self::MULTI_QR) && ! self::has($business, self::WEBSITE);
+    }
+
     /** Has the One Review QR code but no website. */
     public static function oneReviewWithoutWebsite(Business|array $business): bool
     {
@@ -139,6 +150,12 @@ class BusinessFeatures
     {
         // A full website has its own channels, so the QR board is redundant.
         if ($section === 'Reviews & QR' && self::has($business, self::WEBSITE)) {
+            return false;
+        }
+        // Multi QR without a website: only its QR pages and the links they
+        // open. The logo stays when another feature (card, posters) uses it.
+        if (in_array($section, self::MULTI_QR_HIDDEN, true) && self::multiQrWithoutWebsite($business)
+            && ! ($section === 'Logo' && array_filter([self::VISITING_CARD, self::GOLD_RATE, self::AI_REVIEW, self::ONE_REVIEW], fn ($f) => self::has($business, $f)))) {
             return false;
         }
         // Otherwise Multi QR, which puts the business's QR boards on its
