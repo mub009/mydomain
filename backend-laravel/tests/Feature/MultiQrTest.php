@@ -4,101 +4,152 @@ namespace Tests\Feature;
 
 use App\Models\Business;
 use App\Models\Category;
+use App\Models\ReviewQrCode;
 use App\Models\User;
 use App\Support\MultiQr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-// Multi QR: a QR code of its own for each link the business has set up,
-// each sending the customer to that link and counting the scan.
+// Multi QR: one of the QR codes already generated in the system for each
+// link the business has set up — assigned, changed or removed from its
+// dashboard — each scan going to that link.
 class MultiQrTest extends TestCase
 {
     use RefreshDatabase;
 
     private Business $business;
 
-    private string $ownerEmail;
+    private User $owner;
+
+    private User $dealer;
 
     protected function setUp(): void
     {
         parent::setUp();
         $category = Category::create(['name' => 'Restaurants', 'slug' => 'restaurants']);
-        $owner = User::create([
-            'email' => 'owner-'.uniqid().'@example.com', 'passwordHash' => Hash::make('Password123!'),
-            'firstName' => 'O', 'lastName' => 'W', 'status' => 'ACTIVE', 'role' => 'BUSINESS_OWNER',
-        ]);
-        $this->ownerEmail = $owner->email;
+        $this->owner = $this->user('BUSINESS_OWNER');
+        $this->dealer = $this->user('DEALER', ['privileges' => ['MANAGE_LISTINGS']]);
         $this->business = Business::create([
-            'ownerId' => $owner->id, 'name' => 'Spice Garden', 'slug' => 'spice-garden', 'categoryId' => $category->id,
+            'ownerId' => $this->owner->id, 'createdById' => $this->dealer->id, 'name' => 'Spice Garden', 'slug' => 'spice-garden', 'categoryId' => $category->id,
             'status' => 'PUBLISHED', 'phone' => '9876543210', 'addressLine1' => '1 Main St', 'city' => 'Kochi', 'state' => 'KL', 'postalCode' => '682001', 'latitude' => 9.9, 'longitude' => 76.2,
             'googlePlaceId' => 'ChIJ_test_place', 'instagramUsername' => 'spicegarden', 'facebookPageUrl' => 'spicegardenkochi',
         ]);
+        foreach (['MK-100001', 'MK-100002', 'MK-100003'] as $code) {
+            ReviewQrCode::create(['code' => $code, 'status' => 'UNASSIGNED', 'scanCount' => 0, 'createdById' => $this->dealer->id]);
+        }
     }
 
-    public function test_each_link_has_its_own_code_in_the_one_qr_order(): void
+    private function user(string $role, array $extra = []): User
     {
+        return User::create([
+            'email' => strtolower($role).'-'.uniqid().'@example.com', 'passwordHash' => Hash::make('Password123!'),
+            'firstName' => 'T', 'lastName' => 'U', 'status' => 'ACTIVE', 'role' => $role, ...$extra,
+        ]);
+    }
+
+    private function auth(User $user): array
+    {
+        $token = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Password123!'])->json('data.accessToken');
+
+        return ['Authorization' => "Bearer {$token}"];
+    }
+
+    private function assign(User $user, string $link, string $code)
+    {
+        return $this->putJson("/api/v1/businesses/{$this->business->id}/multi-qr", ['link' => $link, 'code' => $code], $this->auth($user));
+    }
+
+    public function test_an_existing_code_is_assigned_to_each_link_and_scans_go_there(): void
+    {
+        // Nothing is generated: every link starts without a code.
         $items = collect(MultiQr::items($this->business));
         $this->assertSame(['INSTAGRAM', 'FACEBOOK', 'SAVE', 'WHATSAPP', 'GOOGLE'], $items->pluck('key')->take(5)->all());
-        $instagram = $items->firstWhere('key', 'INSTAGRAM');
-        $this->assertStringEndsWith('/m/spice-garden/instagram', $instagram['url']);
-        $this->assertSame('Follow us on Instagram', $instagram['headline']);
-        $this->assertStringContainsString('<svg', $instagram['icon']);
-        $this->assertNotEmpty($instagram['colors']);
-        // Links not set up get no code.
-        $this->assertNull($items->firstWhere('key', 'YOUTUBE'));
-    }
+        $this->assertTrue($items->every(fn ($i) => $i['board'] === null));
+        $this->assertSame(3, ReviewQrCode::count());
 
-    public function test_a_scan_counts_and_sends_the_customer_to_the_link(): void
-    {
-        $this->get('/m/spice-garden/instagram')->assertRedirect('https://www.instagram.com/spicegarden/');
-        $this->get('/m/spice-garden/instagram')->assertRedirect('https://www.instagram.com/spicegarden/');
-        $this->get('/m/spice-garden/google')->assertRedirect('https://search.google.com/local/writereview?placeid=ChIJ_test_place');
-        $this->get('/m/spice-garden/whatsapp')->assertRedirectContains('https://wa.me/');
-        // Save Us hands over the contact itself.
-        $vcf = $this->get('/m/spice-garden/save')->assertOk()->assertHeader('Content-Type', 'text/vcard; charset=UTF-8');
+        // The dealer is offered their free codes.
+        $this->getJson("/api/v1/businesses/{$this->business->id}/multi-qr", $this->auth($this->dealer))->assertOk()
+            ->assertJsonPath('data.codes.free', ['MK-100001', 'MK-100002', 'MK-100003']);
+
+        $this->assign($this->dealer, 'INSTAGRAM', 'mk 100001')->assertOk()
+            ->assertJsonPath('data.items.0.board.code', 'MK-100001')
+            ->assertJsonPath('data.codes.free', ['MK-100002', 'MK-100003']);
+        $this->assign($this->owner, 'WHATSAPP', 'MK-100002')->assertOk();
+        $this->assign($this->owner, 'SAVE', 'MK-100003')->assertOk();
+        $board = ReviewQrCode::where('code', 'MK-100001')->first();
+        $this->assertSame([$this->business->id, 'ASSIGNED', 'INSTAGRAM'], [$board->businessId, $board->status, $board->channel]);
+        $this->assertStringEndsWith('/r/q/MK-100001', MultiQr::items($this->business->fresh())[0]['board']['url']);
+
+        // Scans go through the board's usual address and are counted there.
+        $this->get('/r/q/MK-100001')->assertRedirect('https://www.instagram.com/spicegarden/');
+        $this->get('/r/q/MK-100002')->assertRedirectContains('https://wa.me/919876543210');
+        $this->get('/r/q/MK-100003')->assertRedirectContains('/contact/spice-garden.vcf');
+        $this->assertSame(1, $board->fresh()->scanCount);
+        // Save Us hands the phone the business's contact.
+        $vcf = $this->get('/contact/spice-garden.vcf')->assertOk()->assertHeader('Content-Type', 'text/vcard; charset=UTF-8');
         $this->assertStringContainsString('BEGIN:VCARD', $vcf->getContent());
-
-        $this->assertSame(['INSTAGRAM' => 2, 'GOOGLE' => 1, 'WHATSAPP' => 1, 'SAVE' => 1], $this->business->fresh()->multiQrScans);
 
         // A printed code follows the link when it changes.
         $this->business->update(['instagramUsername' => 'spicegarden.kochi']);
-        $this->get('/m/spice-garden/instagram')->assertRedirect('https://www.instagram.com/spicegarden.kochi/');
-
-        // Unknown links, links not set up and unknown businesses go nowhere.
-        $this->get('/m/spice-garden/youtube')->assertNotFound();
-        $this->get('/m/spice-garden/nope')->assertNotFound();
-        $this->get('/m/no-such-shop/instagram')->assertNotFound();
+        $this->get('/r/q/MK-100001')->assertRedirect('https://www.instagram.com/spicegarden.kochi/');
     }
 
-    public function test_codes_work_only_with_the_feature_on_a_published_listing(): void
+    public function test_a_links_code_can_be_changed_and_removed(): void
     {
+        $this->assign($this->dealer, 'INSTAGRAM', 'MK-100001')->assertOk();
+        // Changing the code: the old one stays with the business as a spare.
+        $this->assign($this->dealer, 'INSTAGRAM', 'MK-100002')->assertOk()
+            ->assertJsonPath('data.items.0.board.code', 'MK-100002')
+            ->assertJsonPath('data.codes.spare', ['MK-100001']);
+        $old = ReviewQrCode::where('code', 'MK-100001')->first();
+        $this->assertSame([$this->business->id, null], [$old->businessId, $old->channel]);
+
+        // A spare goes on another link.
+        $this->assign($this->owner, 'FACEBOOK', 'MK-100001')->assertOk()->assertJsonPath('data.items.1.board.code', 'MK-100001');
+        $this->get('/r/q/MK-100001')->assertRedirect('https://www.facebook.com/spicegardenkochi/reviews');
+
+        // Removing: the link has no code; the code is a spare again.
+        $this->deleteJson("/api/v1/businesses/{$this->business->id}/multi-qr/facebook", [], $this->auth($this->owner))->assertOk()
+            ->assertJsonPath('data.items.1.board', null)
+            ->assertJsonPath('data.codes.spare', ['MK-100001']);
+    }
+
+    public function test_codes_that_cannot_be_used_are_refused(): void
+    {
+        $other = Business::create([
+            'ownerId' => $this->owner->id, 'name' => 'Other', 'slug' => 'other', 'categoryId' => $this->business->categoryId,
+            'status' => 'PUBLISHED', 'phone' => '9876543211', 'addressLine1' => '1', 'city' => 'Kochi', 'state' => 'KL', 'postalCode' => '682001', 'latitude' => 9.9, 'longitude' => 76.2,
+        ]);
+        ReviewQrCode::create(['code' => 'MK-200001', 'status' => 'ASSIGNED', 'businessId' => $other->id, 'scanCount' => 0]);
+        ReviewQrCode::create(['code' => 'MK-200002', 'status' => 'DISABLED', 'scanCount' => 0]);
+        ReviewQrCode::create(['code' => 'MK-200003', 'status' => 'UNASSIGNED', 'scanCount' => 0, 'createdById' => $this->user('DEALER')->id]);
+
+        $this->assign($this->owner, 'INSTAGRAM', 'MK-999999')->assertNotFound();
+        $this->assign($this->owner, 'INSTAGRAM', 'MK-200001')->assertStatus(409);
+        $this->assign($this->owner, 'INSTAGRAM', 'MK-200002')->assertStatus(400);
+        // Another dealer's free codes are theirs to hand out.
+        $this->assign($this->dealer, 'INSTAGRAM', 'MK-200003')->assertForbidden();
+        // Only links the business has set up.
+        $this->assign($this->owner, 'YOUTUBE', 'MK-100001')->assertStatus(400);
+
+        // Without the feature: nothing.
         $this->business->update(['features' => ['WEBSITE']]);
-        $this->get('/m/spice-garden/instagram')->assertNotFound();
-        $this->business->update(['features' => ['MULTI_QR'], 'status' => 'DRAFT']);
-        $this->get('/m/spice-garden/instagram')->assertNotFound();
-        $this->business->update(['status' => 'PUBLISHED']);
-        $this->get('/m/spice-garden/instagram')->assertRedirect();
+        $this->assign($this->owner, 'INSTAGRAM', 'MK-100001')->assertForbidden();
     }
 
     public function test_the_dashboard_has_the_multi_qr_section(): void
     {
         $this->withoutVite();
-        $this->business->update(['multiQrScans' => ['INSTAGRAM' => 7]]);
-        $this->post('/login', ['email' => $this->ownerEmail, 'password' => 'Password123!']);
+        ReviewQrCode::where('code', 'MK-100001')->update(['businessId' => $this->business->id, 'status' => 'ASSIGNED', 'channel' => 'INSTAGRAM', 'scanCount' => 7]);
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'Password123!']);
         $this->get("/dashboard/businesses/{$this->business->id}")->assertOk()->assertSee('Multi QR');
         $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('Multi QR'))->assertOk()
-            ->assertSee('Follow us on Instagram')->assertSee('Review us on Google')->assertSee('Save our contact')
-            ->assertSee('7 scans')->assertSee('Download all')
-            ->assertSee('m\\/spice-garden\\/instagram', false);
-
-        $token = $this->postJson('/api/v1/auth/login', ['email' => $this->ownerEmail, 'password' => 'Password123!'])->json('data.accessToken');
-        $this->getJson("/api/v1/businesses/{$this->business->id}/multi-qr", ['Authorization' => "Bearer {$token}"])->assertOk()
-            ->assertJsonPath('data.live', true)->assertJsonPath('data.items.0.key', 'INSTAGRAM');
+            ->assertSee('Follow us on Instagram')->assertSee('MK-100001')->assertSee('7 scans')
+            ->assertSee('Change code')->assertSee('No QR code yet')->assertSee('Download all');
 
         // Without the feature the section isn't offered.
         $this->business->update(['features' => ['WEBSITE']]);
         $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('Multi QR'))->assertOk()->assertDontSee('Follow us on Instagram');
-        $this->getJson("/api/v1/businesses/{$this->business->id}/multi-qr", ['Authorization' => "Bearer {$token}"])->assertForbidden();
     }
 }

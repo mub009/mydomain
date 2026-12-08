@@ -21,7 +21,22 @@ export const REVIEW_CHANNELS = [
   { value: "MARKKITO", label: "Markkito business page" },
 ];
 
-export const CHANNEL_LABELS = Object.fromEntries(REVIEW_CHANNELS.map((c) => [c.value, c.label]));
+// Links a board can also be set to from Multi QR (the business's contacts
+// and other social media), named wherever boards are listed.
+const MULTI_QR_CHANNELS = {
+  SAVE: "Save contact",
+  WHATSAPP: "WhatsApp",
+  EMAIL: "Email",
+  TIKTOK: "TikTok",
+  X: "X (Twitter)",
+  LINKEDIN: "LinkedIn",
+  SNAPCHAT: "Snapchat",
+  THREADS: "Threads",
+  PINTEREST: "Pinterest",
+  TELEGRAM: "Telegram",
+};
+
+export const CHANNEL_LABELS = { ...Object.fromEntries(REVIEW_CHANNELS.map((c) => [c.value, c.label])), ...MULTI_QR_CHANNELS };
 
 // A printed board encodes this short URL. The server resolves it to the
 // shop's own link for the board's platform and records the scan.

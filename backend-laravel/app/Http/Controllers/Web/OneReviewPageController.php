@@ -39,6 +39,21 @@ class OneReviewPageController extends Controller
         $business = Business::with(['category', 'hours' => fn ($q) => $q->orderBy('dayOfWeek')])->where('slug', $slug)->first();
         abort_unless($business && OneReview::live($business), 404);
 
+        return self::vcardResponse($business);
+    }
+
+    // The same contact for any published listing: where a QR board set to
+    // Save Us (Multi QR) sends the phone.
+    public function contact(string $slug)
+    {
+        $business = Business::with(['category', 'hours' => fn ($q) => $q->orderBy('dayOfWeek')])->where('slug', $slug)->first();
+        abort_unless($business && $business->status === 'PUBLISHED', 404);
+
+        return self::vcardResponse($business);
+    }
+
+    private static function vcardResponse(Business $business)
+    {
         return response(CardEngine::vcard(CardEngine::details($business)))
             ->header('Content-Type', 'text/vcard; charset=UTF-8')
             ->header('Content-Disposition', 'inline; filename="'.$business->slug.'.vcf"');

@@ -26,7 +26,7 @@ class Business extends Model
         'instagramUsername', 'facebookPageUrl', 'youtubeUrl', 'preferredReviewChannel',
         'logoUrl', 'coverImageUrl', 'isVerified', 'avgRating', 'reviewCount',
         'leadCount', 'viewCount', 'features', 'aiReview', 'aiReviewViews', 'aiReviewCopies',
-        'oneReviewViews', 'oneReviewTaps', 'oneReviewStyle', 'socialLinks', 'featureExpiry', 'multiQrScans',
+        'oneReviewViews', 'oneReviewTaps', 'oneReviewStyle', 'socialLinks', 'featureExpiry',
     ];
 
     protected function casts(): array
@@ -46,7 +46,6 @@ class Business extends Model
             'aiReviewCopies' => 'integer',
             'oneReviewViews' => 'integer',
             'oneReviewTaps' => 'array',
-            'multiQrScans' => 'array',
             'socialLinks' => 'array',
             // App\Support\FeaturePlans: { FEATURE: end date } for timed features.
             'featureExpiry' => 'array',

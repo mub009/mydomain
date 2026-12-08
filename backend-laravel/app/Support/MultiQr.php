@@ -3,18 +3,21 @@
 namespace App\Support;
 
 use App\Models\Business;
+use App\Models\ReviewQrCode;
 
 /**
  * Multi QR (a feature the dealer gives the business,
- * BusinessFeatures::MULTI_QR): a QR code of its own for each of the
- * business's links — Instagram, Facebook, Save Us, WhatsApp, Google review,
- * email, website, location and its other social media — to print or share
- * one by one, where One Review puts them all behind a single QR code.
+ * BusinessFeatures::MULTI_QR): one of the QR boards already generated in
+ * the system (ReviewQrCode, MK-xxxxxx) for each of the business's links —
+ * Instagram, Facebook, Save Us, WhatsApp, Google review, email, website,
+ * location and its other social media — where One Review puts them all
+ * behind a single code.
  *
- * Each code carries a short address on Markkito, /m/<slug>/<link>, which
- * counts the scan and sends the customer on to the link as it is now, so a
- * printed code keeps working when the business changes a username.
- * businesses.multiQrScans counts scans per link: { INSTAGRAM: 12, ... }.
+ * Nothing new is generated: a free board (or a spare one already attached
+ * to the business) is assigned to a link by setting its channel, and a scan
+ * goes through the board's usual address, /r/q/<code>, which counts it and
+ * sends the customer on to the link as it is now. Assigning another code to
+ * a link changes its code; the old one stays with the business as a spare.
  * The links are the ones the One Review page shows (OneReview::tiles), in
  * the same order.
  */
@@ -43,39 +46,68 @@ class MultiQr
     // Short names on the dashboard.
     public const LABELS = ['GOOGLE' => 'Google review', 'SAVE' => 'Save contact', 'DIRECTIONS' => 'Location', 'EMAIL' => 'Email', 'WEBSITE' => 'Website', 'X' => 'X (Twitter)'];
 
-    /** The codes work while the listing is live and has the feature. */
-    public static function live(Business $business): bool
+    /** The address a board's QR code carries (QrCodeController::scan). */
+    public static function boardUrl(string $code): string
     {
-        return $business->status === 'PUBLISHED' && BusinessFeatures::has($business, BusinessFeatures::MULTI_QR);
-    }
+        $base = rtrim((string) config('frontend.qr_origin'), '/') ?: rtrim((string) config('app.url'), '/');
 
-    /** The address a link's QR code carries. */
-    public static function scanUrl(Business $business, string $key): string
-    {
-        return rtrim((string) config('app.url'), '/')."/m/{$business->slug}/".strtolower($key);
+        return "{$base}/r/q/{$code}";
     }
 
     /**
-     * One entry per link the business has set up, for the dashboard.
-     *
-     * @return array<int, array{key: string, label: string, headline: string, href: string, url: string, scans: int, icon: string, tint: string, colors: string[]}>
+     * One entry per link the business has set up, each with the board
+     * assigned to it (null when none yet), for the dashboard.
      */
     public static function items(Business $business): array
     {
-        $scans = is_array($business->multiQrScans) ? $business->multiQrScans : [];
+        $boards = ReviewQrCode::where('businessId', $business->id)->where('status', 'ASSIGNED')
+            ->orderByDesc('assignedAt')->get(['id', 'code', 'channel', 'scanCount'])->groupBy('channel');
 
-        return array_map(fn ($t) => [
-            'key' => $t['key'],
-            'label' => self::LABELS[$t['key']] ?? (OneReview::LINKS[$t['key']]['label'] ?? $t['label']),
-            'headline' => self::HEADLINES[$t['key']] ?? $t['label'],
-            'href' => $t['href'],
-            'url' => self::scanUrl($business, $t['key']),
-            'scans' => (int) ($scans[$t['key']] ?? 0),
-            'icon' => BrandIcons::icon($t['key']),
-            'tint' => BrandIcons::tint($t['key']),
-            // The tint's colours, for the downloaded picture's icon.
-            'colors' => self::colors($t['key']),
-        ], OneReview::tiles($business));
+        return array_map(function ($t) use ($boards) {
+            $board = $boards[$t['key']][0] ?? null;
+
+            return [
+                'key' => $t['key'],
+                'label' => self::LABELS[$t['key']] ?? (OneReview::LINKS[$t['key']]['label'] ?? $t['label']),
+                'headline' => self::HEADLINES[$t['key']] ?? $t['label'],
+                'href' => $t['href'],
+                'board' => $board ? ['code' => $board->code, 'url' => self::boardUrl($board->code), 'scans' => (int) $board->scanCount] : null,
+                'icon' => BrandIcons::icon($t['key']),
+                'tint' => BrandIcons::tint($t['key']),
+                // The tint's colours, for the downloaded picture's icon.
+                'colors' => self::colors($t['key']),
+            ];
+        }, self::tiles($business));
+    }
+
+    /** The links a board can be assigned to. */
+    public static function keys(Business $business): array
+    {
+        return array_column(self::tiles($business), 'key');
+    }
+
+    /**
+     * Codes that can be assigned: the business's own boards not on any of
+     * its links, and — for a dealer or admin — free boards they can hand
+     * out (a dealer's own; the admin's, the oldest first).
+     *
+     * @return array{spare: string[], free: string[]}
+     */
+    public static function availableCodes(Business $business, array $actor): array
+    {
+        $spare = ReviewQrCode::where('businessId', $business->id)->where('status', 'ASSIGNED')
+            ->where(fn ($q) => $q->whereNull('channel')->orWhereNotIn('channel', self::keys($business)))
+            ->orderBy('code')->pluck('code')->all();
+        $free = [];
+        if (in_array($actor['role'] ?? null, ['DEALER', 'ADMIN'], true)) {
+            $query = ReviewQrCode::where('status', 'UNASSIGNED')->whereNull('businessId');
+            if ($actor['role'] === 'DEALER') {
+                $query->where('createdById', $actor['sub']);
+            }
+            $free = $query->orderBy('code')->limit(100)->pluck('code')->all();
+        }
+
+        return ['spare' => $spare, 'free' => $free];
     }
 
     /** A tint's colours, in order; none for an icon in its own colours. */
@@ -86,22 +118,8 @@ class MultiQr
         return $m[0];
     }
 
-    /** Where a link's code sends the customer now; null when it isn't set up. */
-    public static function target(Business $business, string $key): ?string
+    private static function tiles(Business $business): array
     {
-        foreach (OneReview::tiles($business) as $t) {
-            if ($t['key'] === $key) {
-                return $t['href'];
-            }
-        }
-
-        return null;
-    }
-
-    public static function countScan(Business $business, string $key): void
-    {
-        $scans = is_array($business->multiQrScans) ? $business->multiQrScans : [];
-        $scans[$key] = (int) ($scans[$key] ?? 0) + 1;
-        $business->forceFill(['multiQrScans' => $scans])->saveQuietly();
+        return OneReview::tiles($business);
     }
 }

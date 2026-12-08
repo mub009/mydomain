@@ -50,8 +50,8 @@ Route::get('/review/{slug}', \App\Http\Controllers\Web\AiReviewPageController::c
 // Its "Save Us" tile: the business's contact, to save on the phone.
 Route::get('/one/{slug}.vcf', [\App\Http\Controllers\Web\OneReviewPageController::class, 'vcard'])->where('slug', '[A-Za-z0-9_-]+');
 Route::get('/one/{slug}', \App\Http\Controllers\Web\OneReviewPageController::class)->where('slug', '[A-Za-z0-9_-]+');
-// Multi QR: one printed code per link, /m/<slug>/<link> (instagram, whatsapp, save, ...).
-Route::get('/m/{slug}/{key}', \App\Http\Controllers\Web\MultiQrScanController::class)->where(['slug' => '[A-Za-z0-9_-]+', 'key' => '[A-Za-z_]+'])->middleware('throttle:120,1');
+// "Save Us": a published business's contact as a .vcf, where a QR board set to Save Us sends the phone.
+Route::get('/contact/{slug}.vcf', [\App\Http\Controllers\Web\OneReviewPageController::class, 'contact'])->where('slug', '[A-Za-z0-9_-]+');
 
 // Short public path encoded on a printed QR board: /r/q/<code>
 Route::get('/r/q/{code}', [QrCodeController::class, 'scan']);

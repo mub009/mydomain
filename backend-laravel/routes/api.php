@@ -224,6 +224,8 @@ Route::prefix('businesses')->group(function () {
         Route::get('/{id}/one-review', [\App\Http\Controllers\OneReviewController::class, 'show']);
         Route::put('/{id}/one-review', [\App\Http\Controllers\OneReviewController::class, 'update'])->middleware('privilege:MANAGE_LISTINGS');
         Route::get('/{id}/multi-qr', [\App\Http\Controllers\MultiQrController::class, 'show']);
+        Route::put('/{id}/multi-qr', [\App\Http\Controllers\MultiQrController::class, 'assign'])->middleware('privilege:MANAGE_LISTINGS');
+        Route::delete('/{id}/multi-qr/{link}', [\App\Http\Controllers\MultiQrController::class, 'unassign'])->middleware('privilege:MANAGE_LISTINGS');
         Route::put('/{id}/ai-review', [AiReviewController::class, 'update'])->middleware('privilege:MANAGE_LISTINGS');
         Route::post('/{id}/ai-review/sample', [AiReviewController::class, 'sample'])->middleware('throttle:30,60');
     });

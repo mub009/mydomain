@@ -14,8 +14,8 @@
       "_ui-BdSpcnW7.js"
     ]
   },
-  "_channels-BvggbJrc.js": {
-    "file": "assets/channels-BvggbJrc.js",
+  "_channels-CGBDm8Bb.js": {
+    "file": "assets/channels-CGBDm8Bb.js",
     "name": "channels",
     "imports": [
       "__commonjsHelpers-CqkleIqs.js"
@@ -28,11 +28,11 @@
       "_ui-BdSpcnW7.js"
     ]
   },
-  "_gold-rate-render-1gmUaAPw.js": {
-    "file": "assets/gold-rate-render-1gmUaAPw.js",
+  "_gold-rate-render-Cd4amKrl.js": {
+    "file": "assets/gold-rate-render-Cd4amKrl.js",
     "name": "gold-rate-render",
     "imports": [
-      "_channels-BvggbJrc.js"
+      "_channels-CGBDm8Bb.js"
     ]
   },
   "_location-input-BfE3W3ic.js": {
@@ -55,14 +55,14 @@
     "file": "assets/phone-input-Bf6YgnLL.js",
     "name": "phone-input"
   },
-  "_qr-boards-5-ugIjpZ.js": {
-    "file": "assets/qr-boards-5-ugIjpZ.js",
+  "_qr-boards-CUHvVSYI.js": {
+    "file": "assets/qr-boards-CUHvVSYI.js",
     "name": "qr-boards",
     "imports": [
       "_ui-BdSpcnW7.js",
       "_api-B_riRJ0q.js",
-      "_channels-BvggbJrc.js",
-      "_widgets-DLmycc1J.js"
+      "_channels-CGBDm8Bb.js",
+      "_widgets-BQ25vtkK.js"
     ]
   },
   "_searchable-select-CqM6fNX-.js": {
@@ -85,12 +85,12 @@
     "file": "assets/ui-BdSpcnW7.js",
     "name": "ui"
   },
-  "_widgets-DLmycc1J.js": {
-    "file": "assets/widgets-DLmycc1J.js",
+  "_widgets-BQ25vtkK.js": {
+    "file": "assets/widgets-BQ25vtkK.js",
     "name": "widgets",
     "imports": [
       "_api-B_riRJ0q.js",
-      "_channels-BvggbJrc.js",
+      "_channels-CGBDm8Bb.js",
       "_ui-BdSpcnW7.js"
     ]
   },
@@ -116,36 +116,36 @@
     ]
   },
   "resources/js/pages/admin.js": {
-    "file": "assets/admin-BmzByQXM.js",
+    "file": "assets/admin-CnHKcIpj.js",
     "name": "admin",
     "src": "resources/js/pages/admin.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_qr-boards-5-ugIjpZ.js",
+      "_qr-boards-CUHvVSYI.js",
       "_ui-BdSpcnW7.js",
       "_searchable-select-CqM6fNX-.js",
       "_state-city-BX_ir88a.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/ai-review-manager.js": {
-    "file": "assets/ai-review-manager-sv8H8C_8.js",
+    "file": "assets/ai-review-manager-B4boYoj8.js",
     "name": "ai-review-manager",
     "src": "resources/js/pages/ai-review-manager.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_channels-BvggbJrc.js",
+      "_channels-CGBDm8Bb.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
+      "_widgets-BQ25vtkK.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/business-create.js": {
-    "file": "assets/business-create-CjnlqaiD.js",
+    "file": "assets/business-create-zEjaIyKE.js",
     "name": "business-create",
     "src": "resources/js/pages/business-create.js",
     "isEntry": true,
@@ -156,8 +156,8 @@
       "_searchable-select-CqM6fNX-.js",
       "_state-city-BX_ir88a.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
@@ -172,7 +172,7 @@
     ]
   },
   "resources/js/pages/card-manager.js": {
-    "file": "assets/card-manager-CcsrVwyG.js",
+    "file": "assets/card-manager-BX5CtGD2.js",
     "name": "card-manager",
     "src": "resources/js/pages/card-manager.js",
     "isEntry": true,
@@ -180,14 +180,14 @@
       "_api-B_riRJ0q.js",
       "_card-preview-D32f_M1W.js",
       "_colour-areas-7GRW3NDR.js",
-      "_channels-BvggbJrc.js",
+      "_channels-CGBDm8Bb.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
+      "_widgets-BQ25vtkK.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/card-template-editor.js": {
-    "file": "assets/card-template-editor-B8WBo-Pi.js",
+    "file": "assets/card-template-editor-CCLjwMgt.js",
     "name": "card-template-editor",
     "src": "resources/js/pages/card-template-editor.js",
     "isEntry": true,
@@ -196,13 +196,13 @@
       "_colour-areas-7GRW3NDR.js",
       "_ui-BdSpcnW7.js",
       "_searchable-select-CqM6fNX-.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/card-templates.js": {
-    "file": "assets/card-templates-0GycLReB.js",
+    "file": "assets/card-templates-Bd-nOW9a.js",
     "name": "card-templates",
     "src": "resources/js/pages/card-templates.js",
     "isEntry": true,
@@ -210,64 +210,64 @@
       "_api-B_riRJ0q.js",
       "_searchable-select-CqM6fNX-.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/dashboard.js": {
-    "file": "assets/dashboard-BLkWbVF0.js",
+    "file": "assets/dashboard-DUE2wyHX.js",
     "name": "dashboard",
     "src": "resources/js/pages/dashboard.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_qr-boards-5-ugIjpZ.js",
+      "_qr-boards-CUHvVSYI.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/gold-posters.js": {
-    "file": "assets/gold-posters-D64BSeKL.js",
+    "file": "assets/gold-posters-CFbueBox.js",
     "name": "gold-posters",
     "src": "resources/js/pages/gold-posters.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_gold-rate-render-1gmUaAPw.js",
+      "_gold-rate-render-Cd4amKrl.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/gold-rate-editor.js": {
-    "file": "assets/gold-rate-editor-B9hmkvzL.js",
+    "file": "assets/gold-rate-editor-CpBpOcGJ.js",
     "name": "gold-rate-editor",
     "src": "resources/js/pages/gold-rate-editor.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_gold-rate-render-1gmUaAPw.js",
+      "_gold-rate-render-Cd4amKrl.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/gold-rates.js": {
-    "file": "assets/gold-rates-Vu0dTVju.js",
+    "file": "assets/gold-rates-CpMOXyI2.js",
     "name": "gold-rates",
     "src": "resources/js/pages/gold-rates.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_gold-rate-render-1gmUaAPw.js",
+      "_gold-rate-render-Cd4amKrl.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
@@ -283,7 +283,7 @@
     ]
   },
   "resources/js/pages/manage.js": {
-    "file": "assets/manage-Bv5WiUck.js",
+    "file": "assets/manage-TV-Aek-z.js",
     "name": "manage",
     "src": "resources/js/pages/manage.js",
     "isEntry": true,
@@ -291,45 +291,47 @@
       "_other-category-D5yM-aNj.js",
       "_api-B_riRJ0q.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
-      "_channels-BvggbJrc.js",
+      "_widgets-BQ25vtkK.js",
+      "_channels-CGBDm8Bb.js",
       "_searchable-select-CqM6fNX-.js",
       "_state-city-BX_ir88a.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/multi-qr-manager.js": {
-    "file": "assets/multi-qr-manager-O0JdIeiO.js",
+    "file": "assets/multi-qr-manager-Df1K9E0Z.js",
     "name": "multi-qr-manager",
     "src": "resources/js/pages/multi-qr-manager.js",
     "isEntry": true,
     "imports": [
-      "_channels-BvggbJrc.js",
+      "_api-B_riRJ0q.js",
+      "_channels-CGBDm8Bb.js",
       "_ui-BdSpcnW7.js",
+      "_widgets-BQ25vtkK.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/one-review-manager.js": {
-    "file": "assets/one-review-manager-DVL858hJ.js",
+    "file": "assets/one-review-manager-C2EbmVkT.js",
     "name": "one-review-manager",
     "src": "resources/js/pages/one-review-manager.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_channels-BvggbJrc.js",
+      "_channels-CGBDm8Bb.js",
       "_ui-BdSpcnW7.js",
-      "_widgets-DLmycc1J.js",
+      "_widgets-BQ25vtkK.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },
   "resources/js/pages/qr-claim.js": {
-    "file": "assets/qr-claim-_PsrvbxP.js",
+    "file": "assets/qr-claim-vUkk6REQ.js",
     "name": "qr-claim",
     "src": "resources/js/pages/qr-claim.js",
     "isEntry": true,
     "imports": [
       "_api-B_riRJ0q.js",
-      "_channels-BvggbJrc.js",
+      "_channels-CGBDm8Bb.js",
       "_ui-BdSpcnW7.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]

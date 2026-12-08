@@ -11,6 +11,7 @@
     $channelLabels = [
         'GOOGLE' => 'Google review', 'INSTAGRAM' => 'Instagram', 'FACEBOOK' => 'Facebook', 'YOUTUBE' => 'YouTube',
         'WEBSITE' => 'Website', 'DIRECTIONS' => 'Directions to shop', 'AI_REVIEW' => 'AI Google Review page', 'ONE_REVIEW' => 'One Review page', 'MARKKITO_REVIEW' => 'Markkito review', 'MARKKITO' => 'Markkito business page',
+        'SAVE' => 'Save contact', 'WHATSAPP' => 'WhatsApp', 'EMAIL' => 'Email', 'TIKTOK' => 'TikTok', 'X' => 'X (Twitter)', 'LINKEDIN' => 'LinkedIn', 'SNAPCHAT' => 'Snapchat', 'THREADS' => 'Threads', 'PINTEREST' => 'Pinterest', 'TELEGRAM' => 'Telegram',
     ];
     $pageCodes = collect($items)->where('status', '!=', 'DISABLED')->pluck('code')->values()->all();
 @endphp

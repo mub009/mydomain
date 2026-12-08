@@ -12,7 +12,12 @@ class ReviewChannels
 {
     public const ALL = [
         'GOOGLE', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'WEBSITE', 'DIRECTIONS', 'MARKKITO', 'MARKKITO_REVIEW', 'AI_REVIEW', 'ONE_REVIEW',
+        // The business's contacts and other social media, for Multi QR boards.
+        'SAVE', 'WHATSAPP', 'EMAIL', 'TIKTOK', 'X', 'LINKEDIN', 'SNAPCHAT', 'THREADS', 'PINTEREST', 'TELEGRAM',
     ];
+
+    // Social networks kept in businesses.socialLinks (SocialLinks), by channel.
+    private const SOCIAL = ['TIKTOK' => 'tiktok', 'X' => 'x', 'LINKEDIN' => 'linkedin', 'SNAPCHAT' => 'snapchat', 'THREADS' => 'threads', 'PINTEREST' => 'pinterest', 'TELEGRAM' => 'telegram'];
 
     private static function get(mixed $source, string $key): mixed
     {
@@ -145,6 +150,27 @@ class ReviewChannels
         return self::featurePage($source, BusinessFeatures::ONE_REVIEW, 'one');
     }
 
+    /**
+     * Save Us, WhatsApp and Email: the business's own contacts, from its
+     * listing (a saved business only, as on its visiting card). Save Us is
+     * its contact as a .vcf, which the phone offers to save.
+     */
+    public static function contact(mixed $source, string $channel): ?string
+    {
+        if (! $source instanceof Business) {
+            return null;
+        }
+        $d = \App\Support\Cards\CardEngine::details($source);
+
+        return match ($channel) {
+            'SAVE' => ($d['phone'] || $d['whatsappHref'] || $d['email']) && $source->slug
+                ? config('frontend.origin')."/contact/{$source->slug}.vcf" : null,
+            'WHATSAPP' => $d['whatsappHref'],
+            'EMAIL' => $d['email'] ? 'mailto:'.$d['email'] : null,
+            default => null,
+        };
+    }
+
     private static function featurePage(mixed $source, string $feature, string $path): ?string
     {
         $slug = self::get($source, 'slug');
@@ -168,6 +194,8 @@ class ReviewChannels
             'MARKKITO_REVIEW' => self::markkitoReview($source),
             'AI_REVIEW' => self::aiReview($source),
             'ONE_REVIEW' => self::oneReview($source),
+            'SAVE', 'WHATSAPP', 'EMAIL' => self::contact($source, $channel),
+            'TIKTOK', 'X', 'LINKEDIN', 'SNAPCHAT', 'THREADS', 'PINTEREST', 'TELEGRAM' => $source instanceof Business ? SocialLinks::url($source, self::SOCIAL[$channel]) : null,
             default => null,
         };
     }
