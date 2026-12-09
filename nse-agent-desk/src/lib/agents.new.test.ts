@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VolatilityAgent } from "./agents/volatility";
 import { NewsAgent, NEWS_BOOST } from "./agents/news";
+import { classifyNews } from "./news/events";
 import { snapshot } from "./indicators";
 import { demoBars, demoIndex, demoVix } from "./market/demo";
 import { NIFTY50 } from "./market/universe";
@@ -16,21 +17,26 @@ describe("News Agent agent", () => {
     expect(sentimentOf("Board meeting scheduled for Friday")).toBe("neutral");
   });
 
-  it("boosts stocks with positive news and only warns on negative news", () => {
+  it("scores news by its predefined type: good news adds, bad news takes away", () => {
     const reports: AgentReport[] = [
       { symbol: "AAA", score: 50, signal: "WATCH", reasons: [], warnings: [], horizon: "x" },
       { symbol: "BBB", score: 70, signal: "BUY", reasons: [], warnings: [], horizon: "x" },
+      { symbol: "CCC", score: 40, signal: "AVOID", reasons: [], warnings: [], horizon: "x" },
     ];
-    const brief: NewsBrief = { label: "t", sample: true, total: 2, items: [
-      { symbol: "AAA", headline: "AAA wins order", source: "s", sentiment: "positive", sample: true },
-      { symbol: "BBB", headline: "BBB misses estimates", source: "s", sentiment: "negative", sample: true },
+    const ev = (h: string) => classifyNews(h) ?? undefined;
+    const brief: NewsBrief = { label: "t", sample: true, total: 3, items: [
+      { symbol: "AAA", headline: "AAA bags order worth ₹500 crore", source: "s", sentiment: "positive", event: ev("AAA bags order worth ₹500 crore"), sample: true },
+      { symbol: "BBB", headline: "BBB profit falls 30%, misses estimates", source: "s", sentiment: "negative", event: ev("BBB profit falls 30%, misses estimates"), sample: true },
+      { symbol: "CCC", headline: "CCC shares surge", source: "s", sentiment: "positive", sample: true },
     ] };
     const out = new NewsAgent().apply(reports, brief);
-    const a = out.find((r) => r.symbol === "AAA")!, b = out.find((r) => r.symbol === "BBB")!;
-    expect(a.score).toBe(50 + NEWS_BOOST);
-    expect(a.reasons.some((r) => r.startsWith("Positive news"))).toBe(true);
-    expect(b.score).toBe(70);
-    expect(b.warnings.some((r) => r.startsWith("Negative news"))).toBe(true);
+    const by = (s: string) => out.find((r) => r.symbol === s)!;
+    expect(by("AAA").score).toBe(54); // order win +2 impact × 2
+    expect(by("AAA").reasons.join(" ")).toMatch(/Positive news · Big order \/ contract win \(\+4\)/);
+    expect(by("BBB").score).toBe(64); // weak results -3 × 2
+    expect(by("BBB").warnings.join(" ")).toMatch(/Negative news · Weak results \(-6\)/);
+    expect(by("CCC").score).toBe(42); // good news of no predefined type: +2
+    expect(NEWS_BOOST).toBe(6);
   });
 
   it("demo headlines are labelled as samples", () => {

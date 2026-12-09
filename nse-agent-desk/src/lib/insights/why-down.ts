@@ -4,6 +4,7 @@
  * heavy selling, broken support (50/200-day averages, 52-week low).
  */
 import { sentimentOf } from "../news";
+import { classifyNews } from "../news/events";
 import type { Bar } from "../types";
 
 export type DownPeriod = "today" | "5 days" | "1 month";
@@ -107,7 +108,10 @@ export function whyDown(x: WhyDownInput): WhyDown {
   // Negative headlines in the period (a few days' slack before it).
   const from = Date.parse(startDate) - 4 * 86400000;
   const bad = (x.news ?? []).filter((a) => a.date && Date.parse(a.date) >= from && sentimentOf(a.title) === "negative").slice(0, 3);
-  for (const a of bad) add({ kind: "news", weight: 40, text: `News${a.date ? ` (${a.date.slice(0, 10)})` : ""}: “${a.title}”${a.source ? ` — ${a.source}` : ""}`, url: a.url });
+  for (const a of bad) {
+    const ev = classifyNews(a.title);
+    add({ kind: "news", weight: ev ? 25 + 12 * Math.abs(ev.impact) : 30, text: `${ev ? ev.label : "News"}${a.date ? ` (${a.date.slice(0, 10)})` : ""}: “${a.title}”${a.source ? ` — ${a.source}` : ""}`, url: a.url });
+  }
 
   // Analyst downgrades in the last 45 days.
   const cut = Date.parse(b[n - 1].date) - 45 * 86400000;

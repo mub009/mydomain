@@ -23,6 +23,17 @@ const num = (note: string) => {
   return m ? Number(m[1].replace("−", "-")) : undefined;
 };
 
+/** One line on why a stock is a buy. */
+function buyMain(d: Decision): string {
+  const upside = d.entry > 0 ? ((d.target / d.entry - 1) * 100).toFixed(1) : "?";
+  const bits = [
+    d.verdict === "STRONG BUY" ? `score ${d.combined}/100 (70+ with both agents agreeing and risk not high)` : `score ${d.combined}/100 (60+ needed)`,
+    d.lotappi >= 60 ? `Momentum ${Math.round(d.lotappi)}: ${d.lotReasons[0]?.toLowerCase() ?? "short-term strength"}` : "",
+    d.mayavi >= 60 ? `Trend ${Math.round(d.mayavi)}: ${d.mayReasons[0]?.toLowerCase() ?? "1-month uptrend"}` : "",
+  ].filter(Boolean);
+  return `Rated ${d.verdict}: ${bits.join("; ")}. Plan: buy near ₹${d.entry.toLocaleString("en-IN")}, stop ₹${d.stopLoss.toLocaleString("en-IN")}, target ₹${d.target.toLocaleString("en-IN")} (+${upside}%).`;
+}
+
 export function verdictReasons(d: Decision): VerdictReasons {
   const parts: ScorePart[] = [];
   const base = 0.5 * d.lotappi + 0.5 * d.mayavi;
@@ -41,10 +52,15 @@ export function verdictReasons(d: Decision): VerdictReasons {
     else if (n.startsWith("World events")) parts.push({ label: `World events: ${n.replace(/^World events [^:]+: /, "")}`, points: p });
   }
   if (d.policy?.points) parts.push({ label: `RBI policy: ${d.policy.reason}`, points: d.policy.points });
+  // Research Agent's chart check: +1.5 per bullish timeframe, -1.5 per bearish (at most ±7.5).
+  const ch = d.notes.map((n) => n.match(/^Charts: (\d) of 5 timeframes bullish, (\d) bearish/)).find(Boolean);
+  if (ch) { const p = Math.max(-7.5, Math.min(7.5, 1.5 * (Number(ch[1]) - Number(ch[2])))); if (p) parts.push({ label: `Chart check: ${ch[1]} of 5 timeframes bullish, ${ch[2]} bearish`, points: p }); }
+  // Entry Point Agent (±2), applied after the research desk's points.
+  if (d.desk?.entry?.points) parts.push({ label: `Entry point: ${d.desk.entry.verdict.toLowerCase()}`, points: d.desk.entry.points });
   // Anything not itemised (rounding, the 0-100 limit, the entry check): keeps the parts adding up.
   const sum = parts.reduce((a, p) => a + p.points, 0);
   const rest = d.combined - sum;
-  if (Math.abs(rest) >= 1) parts.push({ label: rest < 0 && sum > 100 ? "Capped at 100" : rest > 0 && sum < 0 ? "Floored at 0" : "Other checks (entry point, rounding)", points: Math.round(rest * 10) / 10 });
+  if (Math.abs(rest) >= 1) parts.push({ label: rest < 0 && sum > 100 ? "Capped at 100" : rest > 0 && sum < 0 ? "Floored at 0" : "Rounding and other small checks", points: Math.round(rest * 10) / 10 });
 
   const negatives: string[] = [], positives: string[] = [];
   const bpStatus = Object.values(d.blackPoints?.status ?? {});
@@ -80,6 +96,14 @@ export function verdictReasons(d: Decision): VerdictReasons {
     : d.desk?.severe ? `Eliminated for a serious red flag: ${d.desk.redFlags.verdict}${d.desk.redFlags.reasons[0] ? ` (${d.desk.redFlags.reasons[0]})` : ""}.`
     : d.verdict === "AVOID" ? `Combined score ${d.combined}/100 is below 48: ${negatives.filter((n) => !n.startsWith("Black")).slice(0, 2).map((n) => n.replace(/\s*\([^)]*\)\.?$/, "").replace(/\.$/, "")).join("; ") || "weak momentum and trend"}.`
       : d.verdict === "WATCH" ? `Score ${d.combined}/100: ${d.combined < 60 ? "not strong enough for BUY (60)" : d.desk?.severe ? "a serious red flag blocks a BUY" : f?.epsTTM !== undefined && f.epsTTM < 0 ? "loss-making, so no BUY" : d.risk === "HIGH" ? "risk is high, so no BUY" : "held back by the Black Points Analyst"}.`
-        : `Score ${d.combined}/100 with ${d.risk.toLowerCase()} risk.`;
+        : buyMain(d);
+  if (d.verdict === "BUY" || d.verdict === "STRONG BUY") {
+    // For a buy, "what would change it" = what would cancel the buy.
+    change.length = 0;
+    change.push(`A close below the stop-loss of ₹${d.stopLoss.toLocaleString("en-IN")}: the plan says exit.`);
+    if (d.mayavi >= 50) change.push("The price falling back below its 50-day average would weaken the Trend Agent's score.");
+    change.push(`The score dropping below 60 (now ${d.combined}), e.g. after weak results or a sector turning down.`);
+    change.push("A new red flag (regulator action, promoter selling, default risk) eliminates it whatever the score.");
+  }
   return { verdict: d.verdict, main, parts, negatives, positives, change };
 }

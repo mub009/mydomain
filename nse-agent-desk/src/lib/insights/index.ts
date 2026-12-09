@@ -13,8 +13,20 @@ import { parseAnalysts, type AnalystView } from "./analysts";
 import { dividendInsight, type DividendInsight } from "./dividend";
 import { trackRecord, type TrackRecord } from "./track-record";
 import { whyDown, type WhyDown } from "./why-down";
+import { classifyNews, type NewsEvent } from "../news/events";
+import { nseCorporateActions, nseMcpEnabled } from "../nse-mcp/client";
 
-export interface StockInsights { symbol: string; why: WhyDown; analysts: AnalystView | null; dividend: DividendInsight | null; record: TrackRecord | null; at: string }
+/** A recent headline with its predefined news type and usual impact. */
+export interface NewsLine { title: string; date: string; source?: string; url?: string; event?: NewsEvent }
+/** An official corporate action from NSE (dividend, bonus, split, buyback…), past or upcoming. */
+export interface Announcement { date: string; type: string; text: string; upcoming: boolean; event?: NewsEvent }
+
+export interface StockInsights {
+  symbol: string; why: WhyDown; analysts: AnalystView | null; dividend: DividendInsight | null; record: TrackRecord | null;
+  /** Headlines of the last 45 days, newest first, and NSE corporate actions of the last year and coming up. */
+  news: NewsLine[]; announcements: Announcement[];
+  at: string;
+}
 
 const day = (t: number) => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
 
@@ -55,7 +67,11 @@ export async function stockInsights(symbol: string): Promise<StockInsights> {
   ]);
   if (main.bars.length < 30) throw new Error(`Not enough price history for ${symbol}`);
   const name = qs?.price?.longName ?? qs?.price?.shortName ?? symbol;
-  const news = await stockNews(name, symbol).catch(() => null);
+  const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const [news, actions] = await Promise.all([
+    stockNews(name, symbol).catch(() => null),
+    nseMcpEnabled() ? nseCorporateActions(symbol, yearAgo).catch(() => []) : Promise.resolve([]),
+  ]);
   const analysts = qs ? parseAnalysts(qs, main.price) : null;
   const quarters = new Map<string, { date: string; revenue?: number; profit?: number }>();
   for (const p of ts.quarterlyNetIncome ?? []) quarters.set(p.date, { ...quarters.get(p.date), date: p.date, profit: p.v / 1e7 });
@@ -71,7 +87,18 @@ export async function stockInsights(symbol: string): Promise<StockInsights> {
     : null;
   let record: TrackRecord | null = null;
   try { record = trackRecord(main.bars, nifty?.bars ?? [], 2); } catch { /* not enough history */ }
-  const v: StockInsights = { symbol, why, analysts, dividend, record, at: new Date().toISOString() };
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const since = Date.now() - 45 * 86400000;
+  const newsLines: NewsLine[] = (news ?? []).filter((a) => a.date && Date.parse(a.date) >= since)
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12)
+    .map((a) => { const event = classifyNews(a.title) ?? undefined; return { title: a.title, date: a.date.slice(0, 10), source: a.source, url: a.url, ...(event ? { event } : {}) }; });
+  const TYPE: Record<string, string> = { DIVIDEND: "Dividend", BONUS: "Bonus issue", SPLIT: "Stock split", RIGHTS: "Rights issue" };
+  const announcements: Announcement[] = actions.map((a) => {
+    const text = a.purpose.replace(/\s+/g, " ").trim();
+    const event = classifyNews(text) ?? undefined;
+    return { date: a.exDate, type: TYPE[a.actionType] ?? (/buy ?back/i.test(text) ? "Buyback" : "Corporate action"), text, upcoming: a.exDate >= todayIso, ...(event ? { event } : {}) };
+  }).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 10);
+  const v: StockInsights = { symbol, why, analysts, dividend, record, news: newsLines, announcements, at: new Date().toISOString() };
   cache.set(symbol, { at: Date.now(), v });
   return v;
 }

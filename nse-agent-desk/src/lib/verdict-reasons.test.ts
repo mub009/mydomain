@@ -44,3 +44,12 @@ describe("flags and missing data", () => {
     expect(verdictReasons({ ...(row([gap], both) as object), verdict: "WATCH" } as never).negatives.join(" ")).toMatch(/Held back by the Black Points Analyst: Financial statements unavailable/);
   });
 });
+
+describe("why BUY", () => {
+  it("explains a buy, its plan and what would cancel it", () => {
+    const r = verdictReasons(base({ verdict: "BUY", combined: 66, lotappi: 70, mayavi: 62, risk: "LOW", ret21d: 6, lotReasons: ["Breakout above 20-day high"], mayReasons: ["Price > SMA20 > SMA50 (clean uptrend)"], lotWarnings: [], mayWarnings: [], notes: ["Sector IT: leading (rank 1 of 10, +3)"], entry: 100, stopLoss: 94, target: 112 }));
+    expect(r.main).toMatch(/^Rated BUY: score 66\/100 \(60\+ needed\); Momentum 70: breakout above 20-day high; Trend 62: price > sma20 > sma50 \(clean uptrend\)\. Plan: buy near ₹100, stop ₹94, target ₹112 \(\+12\.0%\)\./);
+    expect(r.positives.join(" ")).toMatch(/Sector: IT: leading \(\+3\)/);
+    expect(r.change[0]).toMatch(/close below the stop-loss of ₹94/);
+  });
+});

@@ -6,6 +6,7 @@
  * score: good enough to sort headlines, not a substitute for reading them.
  */
 import type { NewsBrief, NewsItem, Snapshot } from "../types";
+import { classifyNews } from "./events";
 
 /** Names used to match a headline to a stock. */
 export const COMPANY_NAMES: Record<string, string[]> = {
@@ -27,6 +28,9 @@ const POSITIVE = ["surge", "jump", "gain", "rall", "soar", "rise", "climb", "bea
 const NEGATIVE = ["fall", "drop", "slump", "slip", "loss", "miss", "downgrade", "probe", "fraud", "penalty", "cut", "weak", "plunge", "resign", "default", "bearish", "sell-off", "selloff", "decline", "fine", "lawsuit", "tumble", "crash", "low", "concern", "warn"];
 
 export function sentimentOf(headline: string): NewsItem["sentiment"] {
+  // A predefined news type decides it; otherwise count good and bad words.
+  const ev = classifyNews(headline);
+  if (ev) return ev.impact > 0 ? "positive" : "negative";
   const h = headline.toLowerCase();
   const score = POSITIVE.filter((w) => h.includes(w)).length - NEGATIVE.filter((w) => h.includes(w)).length;
   return score > 0 ? "positive" : score < 0 ? "negative" : "neutral";
@@ -83,7 +87,8 @@ async function googleNews(symbols: string[]): Promise<NewsBrief> {
     for (const sym of symbols) {
       const names = [...(COMPANY_NAMES[sym] ?? []), sym];
       if (names.some((n) => new RegExp(`(^|[^A-Za-z])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z]|$)`, "i").test(a.title))) {
-        items.push({ symbol: sym, headline: a.title.slice(0, 160), source: a.source, url: a.link, publishedAt: a.date, sentiment, sample: false });
+        const event = classifyNews(a.title) ?? undefined;
+        items.push({ symbol: sym, headline: a.title.slice(0, 160), source: a.source, url: a.link, publishedAt: a.date, sentiment, ...(event ? { event } : {}), sample: false });
       }
     }
   }

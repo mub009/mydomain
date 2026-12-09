@@ -122,7 +122,8 @@ export async function runDialogue(bus: MessageBus, llm: LLM, d: DialogueInput) {
   // ---------- Step 0: News Agent hands over the news ----------
   if (d.news) {
     const pos = d.positive.slice(0, 6);
-    const newsTable: MessageTable = { columns: ["Symbol", "Headline", "Source"], rows: pos.map((n) => [n.symbol, n.headline, n.source]) };
+    const pts = (n: NewsItem) => (n.event ? `${n.event.impact > 0 ? "+" : ""}${2 * n.event.impact}` : "+2");
+    const newsTable: MessageTable = { columns: ["Symbol", "Headline", "News type", "Points", "Source"], rows: pos.map((n) => [n.symbol, n.headline, n.event?.label ?? "Other good news", pts(n), n.source]) };
     const tag = d.news.sample ? " These are sample headlines, not real news." : "";
     if (pos.length) {
       bus.send("News", "Momentum",
@@ -130,13 +131,13 @@ export async function runDialogue(bus: MessageBus, llm: LLM, d: DialogueInput) {
         { kind: "report", table: newsTable, tickers: names(pos) });
       const weakL = pos.filter((n) => (lotBy.get(n.symbol)?.score ?? 0) < 50).map((n) => n.symbol);
       bus.send("Momentum", "News",
-        `Thanks. Each one gets +${NEWS_BOOST} on my score.` + (weakL.length ? ` ${list(weakL)} still ${weakL.length === 1 ? "fails" : "fail"} my momentum rules, so good news alone doesn't make ${weakL.length === 1 ? "it" : "them"} a trade.` : " They all look tradable on my charts too."),
+        `Thanks. I add points by the type of news, from how the market usually reacts: strong results +6, an order win, upgrade or approval +4, a dividend, bonus or launch +2. Bad news takes points off the same way.` + (weakL.length ? ` ${list(weakL)} still ${weakL.length === 1 ? "fails" : "fail"} my momentum rules, so good news alone doesn't make ${weakL.length === 1 ? "it" : "them"} a trade.` : " They all look tradable on my charts too."),
         { tickers: weakL });
       bus.send("News", "Trend", `Trend Agent, same positive list for your 1-month view.${d.negative.length ? ` Be careful with ${list(names(d.negative.slice(0, 3)))}: negative headlines there.` : ""}`,
         { kind: "report", table: newsTable, tickers: [...names(pos), ...names(d.negative.slice(0, 3))] });
       const strongM = pos.filter((n) => (mayBy.get(n.symbol)?.score ?? 0) >= 60).map((n) => n.symbol);
       bus.send("Trend", "News",
-        `Noted, +${NEWS_BOOST} for each. ` + (strongM.length ? `${list(strongM)} already ${strongM.length === 1 ? "has" : "have"} a good monthly trend, so the news supports the chart.` : "None of them has a strong monthly trend yet, so I'll wait for the chart to confirm."),
+        `Noted, same points by news type. ` + (strongM.length ? `${list(strongM)} already ${strongM.length === 1 ? "has" : "have"} a good monthly trend, so the news supports the chart.` : "None of them has a strong monthly trend yet, so I'll wait for the chart to confirm."),
         { tickers: strongM });
     } else {
       bus.send("News", "Momentum", `News Agent here. I went through ${d.news.total} headlines from ${d.news.label} and found no clearly positive news on the stocks we scan. Nothing to add to your scores today.`);

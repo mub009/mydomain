@@ -1,7 +1,7 @@
 "use client";
 
 /** Stock window (Research tab): why the stock is down, analysts' buy %, and dividend timing. */
-import { BarChart3, CalendarClock, ExternalLink, Loader2, Target, TrendingDown, Users } from "lucide-react";
+import { BarChart3, CalendarClock, ExternalLink, Loader2, Megaphone, Target, TrendingDown, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { StockInsights as Insights } from "@/lib/insights";
 import type { DownFactor } from "@/lib/insights/why-down";
@@ -162,6 +162,54 @@ function RecordCard({ d, data }: { d: Decision; data: Insights }) {
   );
 }
 
+const IMPACT_STYLE = (n: number) => n >= 2 ? "bg-[var(--strong-bg)] text-[var(--strong-fg)]" : n > 0 ? "bg-[var(--buy-bg)] text-[var(--buy-fg)]" : n <= -2 ? "bg-[var(--avoid-bg)] text-[var(--avoid-fg)]" : "bg-[var(--watch-bg)] text-[var(--watch-fg)]";
+const strength = (n: number) => `${n > 0 ? "Good" : "Bad"} news · ${Math.abs(n) >= 3 ? "big" : Math.abs(n) === 2 ? "clear" : "mild"} effect`;
+
+function NewsCard({ data }: { data: Insights }) {
+  const news = data.news ?? [], ann = data.announcements ?? [];
+  if (!news.length && !ann.length) return null;
+  const typed = news.filter((n) => n.event);
+  const net = typed.reduce((s, n) => s + n.event!.impact, 0);
+  return (
+    <Card icon={Megaphone} label="News and announcements" title="News & announcements"
+      right={typed.length > 0 && <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-bold", IMPACT_STYLE(net === 0 ? -1 : Math.sign(net) * Math.min(3, Math.abs(net))))}>{net > 0 ? "Mostly good news" : net < 0 ? "Mostly bad news" : "Mixed news"}</span>}>
+      {ann.length > 0 && (
+        <div>
+          <h4 className="mb-1 text-[11.5px] font-semibold text-muted-foreground">Company announcements (NSE, official)</h4>
+          <ul className="space-y-1.5 text-[12.5px]">{ann.slice(0, 5).map((a) => (
+            <li key={a.date + a.text}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <b>{a.type}</b>
+                {a.upcoming && <span className="rounded bg-primary-soft px-1 py-px text-[10px] font-bold text-primary">COMING · ex-date {a.date}</span>}
+                {!a.upcoming && <span className="text-[11px] text-muted-foreground">ex-date {a.date}</span>}
+              </div>
+              <div className="text-[12px]">{a.text}</div>
+              {a.event && <div className="text-[11px] text-muted-foreground">{a.event.effect}</div>}
+            </li>
+          ))}</ul>
+        </div>
+      )}
+      {news.length > 0 && (
+        <div>
+          <h4 className="mb-1 text-[11.5px] font-semibold text-muted-foreground">Headlines, last 45 days</h4>
+          <ul className="space-y-2 text-[12.5px]">{news.slice(0, 8).map((n) => (
+            <li key={n.date + n.title}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {n.event ? <span className={cn("rounded px-1.5 py-px text-[10px] font-bold", IMPACT_STYLE(n.event.impact))} title={strength(n.event.impact)}>{n.event.label} {n.event.impact > 0 ? "▲" : "▼"}{Math.abs(n.event.impact) >= 2 ? (n.event.impact > 0 ? "▲" : "▼") : ""}{Math.abs(n.event.impact) >= 3 ? (n.event.impact > 0 ? "▲" : "▼") : ""}</span>
+                  : <span className="rounded bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground">General</span>}
+                <span className="text-[11px] text-muted-foreground">{n.date}{n.source ? ` · ${n.source}` : ""}</span>
+              </div>
+              <div>{n.title}{n.url && <a href={n.url} target="_blank" rel="noopener noreferrer" className="ml-1 inline-flex text-primary" aria-label="Open the article"><ExternalLink className="size-3" /></a>}</div>
+              {n.event && <div className="text-[11px] text-muted-foreground">{n.event.effect}</div>}
+            </li>
+          ))}</ul>
+        </div>
+      )}
+      <p className="text-[11px] text-muted-foreground">Each headline is matched to a known news type (results, orders, upgrades, buybacks, regulator action…); ▲/▼ = mild, ▲▲ = clear, ▲▲▲ = big usual effect. The News Agent adds or takes points the same way. Headlines from Google News; read the article and the company&apos;s filing before acting.</p>
+    </Card>
+  );
+}
+
 export function StockInsightsSection({ d }: { d: Decision }) {
   const { data, err } = useInsights(d.symbol);
   if (err) return <p className="rounded-xl border border-dashed p-3 text-[12px] text-muted-foreground">Price-move reasons, analysts and dividends couldn&apos;t load: {err}</p>;
@@ -169,6 +217,7 @@ export function StockInsightsSection({ d }: { d: Decision }) {
   return (
     <>
       <WhyDownCard d={d} data={data} />
+      <NewsCard data={data} />
       <AnalystsCard data={data} />
       <RecordCard d={d} data={data} />
       <DividendCard data={data} />

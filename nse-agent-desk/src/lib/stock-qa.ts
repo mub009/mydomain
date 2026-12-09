@@ -143,22 +143,16 @@ function valuationAnswer(d: Decision, c?: CompanyReport | null): string {
 }
 
 function verdictAnswer(d: Decision): string {
-  if (d.verdict === "AVOID" || d.verdict === "WATCH") {
-    const r = verdictReasons(d);
-    return [`**${d.symbol} is ${d.verdict}.** ${r.main}`,
-      `\nHow the score of ${d.combined} was reached:\n${r.parts.map((p, i) => `• ${p.label}: ${i ? (p.points > 0 ? "+" : "") : ""}${Math.round(p.points * 10) / 10}`).join("\n")}`,
-      r.negatives.length ? `\nAgainst it:\n${r.negatives.slice(0, 6).map((x) => `• ${x}`).join("\n")}` : "",
-      r.change.length ? `\nWhat would change it:\n${r.change.map((x) => `• ${x}`).join("\n")}` : "",
-      "\nResearch only, not investment advice."].filter(Boolean).join("\n");
-  }
-  const lines = [
-    `Combined score ${d.combined}/100 (Momentum ${d.lotappi.toFixed(0)}, Trend ${d.mayavi.toFixed(0)}), risk ${d.risk.toLowerCase()}.`,
-    ...[...d.lotReasons, ...d.mayReasons].slice(0, 3),
-    ...[...d.lotWarnings, ...d.mayWarnings].slice(0, 2).map((w) => `Caution: ${w}`),
-    d.passedOver ? `Not picked: ${d.passedOver}.` : "",
+  const r = verdictReasons(d);
+  const buy = d.verdict === "BUY" || d.verdict === "STRONG BUY";
+  return [`**${d.symbol} is ${d.verdict}.** ${r.main}`,
+    `\nHow the score of ${d.combined} was reached:\n${r.parts.map((p, i) => `• ${p.label}: ${i ? (p.points > 0 ? "+" : "") : ""}${Math.round(p.points * 10) / 10}`).join("\n")}`,
+    buy && r.positives.length ? `\nWhy it's a buy:\n${r.positives.slice(0, 6).map((x) => `• ${x}`).join("\n")}` : "",
+    r.negatives.length ? `\n${buy ? "Risks to watch" : "Against it"}:\n${r.negatives.slice(0, 6).map((x) => `• ${x}`).join("\n")}` : "",
+    r.change.length ? `\n${buy ? "What would cancel it" : "What would change it"}:\n${r.change.map((x) => `• ${x}`).join("\n")}` : "",
+    d.passedOver ? `\nNot picked: ${d.passedOver}.` : "",
     d.longTerm ? `Long-term view: ${d.longTerm.summary}` : "",
-  ].filter(Boolean);
-  return `The agents rate ${d.symbol} ${d.verdict}.\n${lines.map((l) => `• ${l}`).join("\n")}\nResearch only, not investment advice.`;
+    "\nResearch only, not investment advice."].filter(Boolean).join("\n");
 }
 
 function riskAnswer(d: Decision): string {
@@ -251,6 +245,7 @@ export const SUGGESTIONS = [
   "Is it expensive right now?",
   "Why did the agents give this verdict?",
   "Why is it AVOID?",
+  "Why is it a BUY?",
   "What are the main risks?",
   "How long should I hold, and what is the target?",
   "Profit fell but borrowing rose: why, and does the debt help?",

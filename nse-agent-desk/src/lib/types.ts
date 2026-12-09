@@ -305,6 +305,8 @@ export interface NewsItem {
   url?: string;
   publishedAt?: string;
   sentiment: "positive" | "negative" | "neutral";
+  /** The predefined news type it matches (results, order win, downgrade, probe…) and its usual impact. */
+  event?: import("./news/events").NewsEvent;
   /** True for fictional sample headlines used in demo mode. */
   sample: boolean;
 }
