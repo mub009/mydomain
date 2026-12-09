@@ -38,7 +38,7 @@ describe("Ask AI: answers from the data", () => {
   it("answers valuation, debt, verdict and holding questions", () => {
     expect(dataAnswer("Is it expensive?", d, company)).toMatch(/P\/E 20\.6.*forward P\/E 15\.8/);
     expect(dataAnswer("How much debt does it have?", d, company)).toMatch(/debt\/equity 3\.06[\s\S]*normal: borrowing is its raw material/);
-    expect(dataAnswer("Why this verdict?", d, company)).toMatch(/rate SBICARD WATCH[\s\S]*not investment advice/);
+    expect(dataAnswer("Why this verdict?", d, company)).toMatch(/SBICARD is WATCH\.\*\*[\s\S]*How the score of 55 was reached[\s\S]*not investment advice/);
     expect(dataAnswer("How long should I hold, what is the target?", d, company)).toMatch(/target ₹645 \(\+12\.1%\)/);
   });
   it("says what it can answer for anything else, and when data is missing", () => {

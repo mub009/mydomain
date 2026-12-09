@@ -1,0 +1,77 @@
+/**
+ * Why a stock got its verdict (above all AVOID): the main reason, the score breakdown from the two
+ * agents' scores through every adjustment, the negatives biggest first, and what would have to change.
+ * Uses only what the run already stored on the stock.
+ */
+import type { Decision } from "./types";
+
+export interface ScorePart { label: string; points: number }
+export interface VerdictReasons {
+  verdict: Decision["verdict"];
+  main: string;
+  /** Base (average of Momentum and Trend) and each adjustment, in order; they add up to the combined score. */
+  parts: ScorePart[];
+  negatives: string[];
+  positives: string[];
+  change: string[];
+}
+
+const pts = (n: number) => `${n > 0 ? "+" : ""}${Math.round(n * 10) / 10}`;
+/** The points at the end of a note: "(… -3)" or "(+2)", or "World events -1: …". */
+const num = (note: string) => {
+  const m = note.match(/[(,]\s*([+\-−]?\d+(?:\.\d+)?)\)\s*$/) ?? note.match(/^World events ([+\-−]?\d+(?:\.\d+)?):/);
+  return m ? Number(m[1].replace("−", "-")) : undefined;
+};
+
+export function verdictReasons(d: Decision): VerdictReasons {
+  const parts: ScorePart[] = [];
+  const base = 0.5 * d.lotappi + 0.5 * d.mayavi;
+  parts.push({ label: `Momentum ${Math.round(d.lotappi)} and Trend ${Math.round(d.mayavi)} (average)`, points: base });
+  if (d.agree) parts.push({ label: "Both agents like it", points: 5 });
+  if (d.risk !== "LOW") parts.push({ label: `Risk ${d.risk.toLowerCase()} (big daily swings or overbought)`, points: d.risk === "MEDIUM" ? -5 : -10 });
+  const f = d.fundamentals, g = f?.epsGrowth1y;
+  if (f?.epsTTM !== undefined && f.epsTTM < 0) parts.push({ label: `Loss-making (EPS ₹${f.epsTTM})`, points: -6 });
+  else if (g !== undefined) parts.push({ label: `EPS ${g >= 0 ? "up" : "down"} ${Math.abs(g)}% in a year`, points: g >= 20 ? 5 : g >= 10 ? 3 : g >= 0 ? 1 : -4 });
+  for (const n of d.notes) {
+    const p = num(n);
+    if (p === undefined || p === 0) continue;
+    if (n.startsWith("Sector ")) parts.push({ label: n.replace(/\s*\([^)]*\)\s*$/, "").replace(/^Sector /, "Sector: "), points: p });
+    else if (n.startsWith("Macro:")) parts.push({ label: n.replace(/\s*\([^)]*\)\s*$/, ""), points: p });
+    else if (n.startsWith("Desk:")) parts.push({ label: `Research desk (${n.replace(/^Desk: /, "").replace(/\s*\([^)]*\)\s*$/, "")})`, points: p });
+    else if (n.startsWith("World events")) parts.push({ label: `World events: ${n.replace(/^World events [^:]+: /, "")}`, points: p });
+  }
+  if (d.policy?.points) parts.push({ label: `RBI policy: ${d.policy.reason}`, points: d.policy.points });
+  // Anything not itemised (rounding, the 0-100 limit, the entry check): keeps the parts adding up.
+  const sum = parts.reduce((a, p) => a + p.points, 0);
+  const rest = d.combined - sum;
+  if (Math.abs(rest) >= 1) parts.push({ label: rest < 0 && sum > 100 ? "Capped at 100" : rest > 0 && sum < 0 ? "Floored at 0" : "Other checks (entry point, rounding)", points: Math.round(rest * 10) / 10 });
+
+  const negatives: string[] = [], positives: string[] = [];
+  const bpStatus = Object.values(d.blackPoints?.status ?? {});
+  const bpExcluded = bpStatus.length > 0 && bpStatus.every((s) => s === "Excluded");
+  const bpFlags = (d.blackPoints?.findings ?? []).filter((x) => x.materiality === "material").map((x) => x.flag);
+  if (bpExcluded) negatives.push(`Black Points Analyst excluded it: ${bpFlags.slice(0, 3).join("; ") || "a verified downside risk"}. No score or vote overrides this.`);
+  if (d.desk?.severe) negatives.push(`Serious red flag: ${d.desk.redFlags.verdict}${d.desk.redFlags.reasons.length ? ` (${d.desk.redFlags.reasons.slice(0, 2).join("; ")})` : ""}.`);
+  if (d.lotappi < 50) negatives.push(`Momentum Agent scores it only ${Math.round(d.lotappi)}/100: ${d.lotWarnings.slice(0, 2).join("; ") || "no short-term strength"}.`);
+  if (d.mayavi < 50) negatives.push(`Trend Agent scores it only ${Math.round(d.mayavi)}/100: ${d.mayWarnings.slice(0, 2).join("; ") || "no 1-month uptrend"}.`);
+  for (const p of [...parts].filter((x) => x.points < 0 && !x.label.startsWith("Momentum")).sort((a, b) => a.points - b.points)) negatives.push(`${p.label} (${pts(p.points)})`);
+  if (d.liquidity?.level === "Illiquid") negatives.push(`Illiquid: only ₹${d.liquidity.avgValueCr} Cr traded a day.`);
+  if (d.ret21d <= -8) negatives.push(`Down ${Math.abs(d.ret21d).toFixed(1)}% in a month.`);
+  for (const p of parts.filter((x) => x.points > 0 && !x.label.startsWith("Momentum"))) positives.push(`${p.label} (${pts(p.points)})`);
+  if (d.lotappi >= 60) positives.push(`Momentum Agent likes it (${Math.round(d.lotappi)}): ${d.lotReasons.slice(0, 2).join("; ")}.`);
+  if (d.mayavi >= 60) positives.push(`Trend Agent likes it (${Math.round(d.mayavi)}): ${d.mayReasons.slice(0, 2).join("; ")}.`);
+
+  const change: string[] = [];
+  if (bpExcluded) change.push("The Black Points Analyst's finding would have to be resolved (e.g. a new filing or order clearing it).");
+  if (d.combined < 48) change.push(`The score would need to rise ${Math.ceil(48 - d.combined)} points to reach WATCH (48) and ${Math.ceil(60 - d.combined)} to reach BUY (60).`);
+  if (d.mayWarnings.some((w) => /SMA50|50-day|200-day/i.test(w))) change.push("Price back above its 50-day (and 200-day) average would lift the Trend Agent's score.");
+  if (d.lotWarnings.some((w) => /EMA9/i.test(w))) change.push("A short-term turn up (9-day average back above the 21-day) would lift the Momentum Agent's score.");
+  if (f?.epsTTM !== undefined && f.epsTTM < 0) change.push("A return to profit: loss-making companies can't be rated BUY.");
+  if (d.risk === "HIGH") change.push("Calmer price swings: high-risk stocks can't be rated BUY.");
+
+  const main = bpExcluded ? `Excluded by the Black Points Analyst: ${bpFlags[0] ?? "a verified downside risk"}.`
+    : d.verdict === "AVOID" ? `Combined score ${d.combined}/100 is below 48: ${negatives.filter((n) => !n.startsWith("Black")).slice(0, 2).map((n) => n.replace(/\s*\([^)]*\)\.?$/, "").replace(/\.$/, "")).join("; ") || "weak momentum and trend"}.`
+      : d.verdict === "WATCH" ? `Score ${d.combined}/100: ${d.combined < 60 ? "not strong enough for BUY (60)" : d.desk?.severe ? "a serious red flag blocks a BUY" : f?.epsTTM !== undefined && f.epsTTM < 0 ? "loss-making, so no BUY" : d.risk === "HIGH" ? "risk is high, so no BUY" : "held back by the Black Points Analyst"}.`
+        : `Score ${d.combined}/100 with ${d.risk.toLowerCase()} risk.`;
+  return { verdict: d.verdict, main, parts, negatives, positives, change };
+}

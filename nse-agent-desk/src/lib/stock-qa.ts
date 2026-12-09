@@ -7,6 +7,7 @@ import type { CompanyReport, YearFinancials } from "./company/types";
 import type { Decision } from "./types";
 import { debtCheck, debtCheckText } from "./company/debt-check";
 import type { StockInsights } from "./insights";
+import { verdictReasons } from "./verdict-reasons";
 
 export interface ChatTurn { role: "user" | "assistant"; content: string }
 
@@ -36,6 +37,7 @@ export function slim(value: unknown, depth = 0): unknown {
 /** The facts for the model, as compact JSON (the stock's analysis and its financials). */
 export function stockContext(d: Decision, company?: CompanyReport | null, insights?: StockInsights | null): string {
   const facts = {
+    verdictReasons: verdictReasons(d),
     ...(insights ? { agentsWinRate: insights.record, priceMoveReasons: insights.why, brokerageAnalysts: insights.analysts, dividendTiming: insights.dividend ? { ...insights.dividend, events: insights.dividend.events.slice(0, 6) } : null } : {}),
     stock: d.symbol, sector: d.sector,
     analysis: slim(d),
@@ -57,6 +59,7 @@ export function systemPrompt(symbol: string): string {
     "- Quote the exact figures and the period they belong to (e.g. FY26, Q2 FY27), and explain what they mean in plain language for a retail investor.",
     "- If the facts don't contain the answer, say so plainly and say where to check (the company's results and filings on NSE). Don't guess.",
     "- For questions on debt or borrowing (e.g. why borrowing rose while profit fell, or what the debt brings), use the debtCheck facts: why profit fell, where the money went, return on capital vs cost of debt, interest cover, and the verdict.",
+    "- For 'why AVOID / why not a buy / why this verdict', use verdictReasons: the main reason, the score breakdown (agents' average and each adjustment), what's against it and what would change the rating.",
     "- For 'why is it down / falling', use priceMoveReasons: say how much the market (Nifty 50) and the sector explain, then the company's own reasons (news, results, downgrades, ex-dividend, heavy selling, broken support), biggest first.",
     "- For the agents' win rate or accuracy, use agentsWinRate: each agent's BUY calls replayed as trades (win %, trades, average return vs buying on any day). Be honest when it's low.",
     "- For analysts, use brokerageAnalysts: % saying buy/hold/sell, how many analysts, the average target and upside.",
@@ -140,6 +143,14 @@ function valuationAnswer(d: Decision, c?: CompanyReport | null): string {
 }
 
 function verdictAnswer(d: Decision): string {
+  if (d.verdict === "AVOID" || d.verdict === "WATCH") {
+    const r = verdictReasons(d);
+    return [`**${d.symbol} is ${d.verdict}.** ${r.main}`,
+      `\nHow the score of ${d.combined} was reached:\n${r.parts.map((p, i) => `• ${p.label}: ${i ? (p.points > 0 ? "+" : "") : ""}${Math.round(p.points * 10) / 10}`).join("\n")}`,
+      r.negatives.length ? `\nAgainst it:\n${r.negatives.slice(0, 6).map((x) => `• ${x}`).join("\n")}` : "",
+      r.change.length ? `\nWhat would change it:\n${r.change.map((x) => `• ${x}`).join("\n")}` : "",
+      "\nResearch only, not investment advice."].filter(Boolean).join("\n");
+  }
   const lines = [
     `Combined score ${d.combined}/100 (Momentum ${d.lotappi.toFixed(0)}, Trend ${d.mayavi.toFixed(0)}), risk ${d.risk.toLowerCase()}.`,
     ...[...d.lotReasons, ...d.mayReasons].slice(0, 3),
@@ -239,6 +250,7 @@ export const SUGGESTIONS = [
   "Why is the cash flow weak?",
   "Is it expensive right now?",
   "Why did the agents give this verdict?",
+  "Why is it AVOID?",
   "What are the main risks?",
   "How long should I hold, and what is the target?",
   "Profit fell but borrowing rose: why, and does the debt help?",

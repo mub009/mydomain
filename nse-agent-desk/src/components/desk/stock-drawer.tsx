@@ -18,6 +18,7 @@ import { ForecastTab } from "./forecast-tab";
 import { SectorCheck } from "./sector-ui";
 import { StockInsightsSection } from "./stock-insights";
 import { LiquidityCard } from "./liquidity-card";
+import { VerdictReasonsCard } from "./verdict-reasons-card";
 import { GeoExposureNote, MacroExposureSection } from "./macro-ui";
 import { MyPositionCard, useHolding } from "./my-position";
 import { holdShort, shortDate } from "@/lib/hold";
@@ -182,6 +183,7 @@ function Body({ d, isPick, price }: { d: Decision; isPick: boolean; price?: numb
       </dl>
       <p className="text-[11.5px] leading-snug text-muted-foreground">Research scenario, not guaranteed prices. Target = entry + 2 × (entry − stop-loss), a {pct((d.target / d.entry - 1) * 100)} move.{d.quantity !== undefined && ` Sized at ${d.quantity} shares (${inr(d.investment ?? 0, 0)}).`}</p>
 
+      <VerdictReasonsCard d={d} />
       <MyPositionCard d={d} price={price} />
       {d.liquidity && <LiquidityCard l={d.liquidity} />}
       <StockInsightsSection d={d} />

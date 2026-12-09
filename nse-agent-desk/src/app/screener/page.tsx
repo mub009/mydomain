@@ -1,5 +1,6 @@
 "use client";
 
+import { verdictReasons } from "@/lib/verdict-reasons";
 import { LiquidityTag } from "@/components/desk/liquidity-card";
 import { type ColumnDef, flexRender, getCoreRowModel, getSortedRowModel, type SortingState, useReactTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search, SlidersHorizontal, X, ShieldAlert } from "lucide-react";
@@ -30,7 +31,11 @@ const signed = (v: number) => <span className={v >= 0 ? "text-pos" : "text-neg"}
 const columns: ColumnDef<Decision>[] = [
   { accessorKey: "symbol", header: "Stock", cell: ({ row: { original: d } }) => <div><div className="flex items-center gap-0.5 font-semibold">{d.symbol}<CopySymbol symbol={d.symbol} /></div><div className="text-[11px] text-muted-foreground">{d.sector}</div></div> },
   { id: "price", header: "Price", meta: { num: true }, accessorFn: (d) => lastClose(d).price, cell: ({ row: { original: d } }) => <LivePriceCell d={d} /> },
-  { accessorKey: "verdict", header: "Verdict", enableSorting: false, cell: ({ row }) => <VerdictBadge verdict={row.original.verdict} /> },
+  { accessorKey: "verdict", header: "Verdict", enableSorting: false, cell: ({ row: { original: d } }) => {
+    if (d.verdict !== "AVOID") return <VerdictBadge verdict={d.verdict} />;
+    const why = verdictReasons(d).main;
+    return <span className="inline-flex max-w-52 flex-col gap-0.5" title={why}><VerdictBadge verdict={d.verdict} /><span className="line-clamp-2 whitespace-normal text-[10.5px] leading-tight text-muted-foreground">{why}</span></span>;
+  } },
   { accessorKey: "combined", header: "Combined", meta: { num: true }, cell: ({ getValue }) => <b>{(getValue() as number).toFixed(1)}</b> },
   { accessorKey: "lotappi", header: "Momentum", meta: { num: true }, cell: ({ getValue }) => (getValue() as number).toFixed(1) },
   { accessorKey: "mayavi", header: "Trend", meta: { num: true }, cell: ({ getValue }) => (getValue() as number).toFixed(1) },
