@@ -111,7 +111,7 @@ export function FlaggedStocks({ all }: { all: Decision[] }) {
       <div className="card flex flex-wrap items-start gap-3 p-3.5">
         <ShieldAlert className="mt-0.5 size-5 shrink-0" style={{ color: TEAM.BlackPoints.color }} aria-hidden />
         <div className="min-w-0 flex-1 text-[12.5px]">
-          <p><b>{flagged.length}</b> of {checked} stocks that passed a scan are excluded or held for review. A verified red flag excludes a stock from the affected shortlist; missing, stale, conflicting or news-only evidence holds it for review. Neither can be overridden by a score or a vote.</p>
+          <p><b>{flagged.length}</b> of {checked} stocks that passed a scan are excluded or held for review. A verified red flag excludes a stock from the affected shortlist; missing, stale, conflicting or news-only evidence holds it for review. A real red flag on every holding period, confirmed or still under review, makes the stock <b>AVOID</b>; when only data is missing it is held back (at most WATCH). Neither can be overridden by a score or a vote.</p>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-muted-foreground">{coverage.map((c) => <li key={c}>{c}</li>)}</ul>
         </div>
       </div>

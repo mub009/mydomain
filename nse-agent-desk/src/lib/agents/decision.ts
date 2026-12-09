@@ -22,6 +22,10 @@ export const MIN_PROFIT_CHOICES = [0, 5, 8, 11, 15, 20] as const;
 /** % from the entry to the target. */
 export const upsidePct = (d: { entry: number; target: number }) => (d.entry > 0 ? (d.target / d.entry - 1) * 100 : 0);
 
+/** A material Black Points finding that is an actual risk, not just missing or stale data. */
+export const realRedFlag = (r: { blackPoints?: { findings: { materiality: string; category: string }[] } }) =>
+  (r.blackPoints?.findings ?? []).some((f) => f.materiality === "material" && f.category !== "Evidence coverage");
+
 export class DecisionAgent {
   /** Picks need a target at least this % above the entry (0 = no minimum). */
   constructor(readonly minProfitPct = MIN_PROFIT_PCT) {}
@@ -43,13 +47,15 @@ export class DecisionAgent {
     // Earnings caps: never a strong buy with falling EPS, never a buy while loss-making.
     if (v === "STRONG BUY" && epsFalling) v = "BUY";
     if ((v === "STRONG BUY" || v === "BUY") && loss) v = "WATCH";
-    // Red Flag Agent: a severe flag (GSM, late-stage ASM, heavy pledge, tip alert, high default risk) blocks a buy.
-    if ((v === "STRONG BUY" || v === "BUY") && r.desk?.severe) v = "WATCH";
-    // Black Points Analyst: no score or vote overrides it. Excluded everywhere = AVOID;
-    // nothing eligible (some Needs Review) = at most WATCH.
+    // Red Flag Agent: a severe flag (GSM, late-stage ASM, heavy pledge, tip alert, high default risk) eliminates it.
+    if (r.desk?.severe) v = "AVOID";
+    // Black Points Analyst: no score or vote overrides it. Flagged for every holding period:
+    //  - a real red flag (regulatory, governance, financial, sector), verified or still under review: eliminated (AVOID)
+    //  - only missing or stale data ("Evidence coverage"): held out of the picks, at most WATCH
+    // Flagged for only one period: the trade is re-planned for the other (see fitHorizon).
     const st = Object.values(r.blackPoints?.status ?? {}) as BPStatus[];
     if (st.length && !st.includes("Eligible")) {
-      if (st.every((x) => x === "Excluded")) v = "AVOID";
+      if (realRedFlag(r) || st.some((x) => x === "Excluded")) v = "AVOID";
       else if (v === "STRONG BUY" || v === "BUY") v = "WATCH";
     }
     return v;

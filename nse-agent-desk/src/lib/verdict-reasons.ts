@@ -48,9 +48,14 @@ export function verdictReasons(d: Decision): VerdictReasons {
 
   const negatives: string[] = [], positives: string[] = [];
   const bpStatus = Object.values(d.blackPoints?.status ?? {});
-  const bpExcluded = bpStatus.length > 0 && bpStatus.every((s) => s === "Excluded");
-  const bpFlags = (d.blackPoints?.findings ?? []).filter((x) => x.materiality === "material").map((x) => x.flag);
-  if (bpExcluded) negatives.push(`Black Points Analyst excluded it: ${bpFlags.slice(0, 3).join("; ") || "a verified downside risk"}. No score or vote overrides this.`);
+  // Flagged for every holding period: eliminated, verified (Excluded) or under review (Needs Review).
+  const bpBlocked = bpStatus.length > 0 && !bpStatus.includes("Eligible");
+  // Eliminated only for a real red flag; missing or stale data alone just holds it back (see DecisionAgent.verdict).
+  const bpExcluded = bpBlocked && (bpStatus.includes("Excluded") || (d.blackPoints?.findings ?? []).some((x) => x.materiality === "material" && x.category !== "Evidence coverage"));
+  const bpVerified = bpStatus.length > 0 && bpStatus.every((s) => s === "Excluded");
+  const material = (d.blackPoints?.findings ?? []).filter((x) => x.materiality === "material" && (x.category !== "Evidence coverage" || !bpExcluded));
+  const bpFlags = material.map((x) => `${x.flag}${x.verification === "verified" ? "" : ` (${x.verification === "unverified" ? "reported, not yet confirmed" : x.verification})`}`);
+  if (bpExcluded) negatives.push(`Black Points Analyst ${bpVerified ? "excluded it" : "flagged it for review"}: ${bpFlags.slice(0, 3).join("; ") || "a downside risk"}. No score or vote overrides this.`);
   if (d.desk?.severe) negatives.push(`Serious red flag: ${d.desk.redFlags.verdict}${d.desk.redFlags.reasons.length ? ` (${d.desk.redFlags.reasons.slice(0, 2).join("; ")})` : ""}.`);
   if (d.lotappi < 50) negatives.push(`Momentum Agent scores it only ${Math.round(d.lotappi)}/100: ${d.lotWarnings.slice(0, 2).join("; ") || "no short-term strength"}.`);
   if (d.mayavi < 50) negatives.push(`Trend Agent scores it only ${Math.round(d.mayavi)}/100: ${d.mayWarnings.slice(0, 2).join("; ") || "no 1-month uptrend"}.`);
@@ -62,14 +67,17 @@ export function verdictReasons(d: Decision): VerdictReasons {
   if (d.mayavi >= 60) positives.push(`Trend Agent likes it (${Math.round(d.mayavi)}): ${d.mayReasons.slice(0, 2).join("; ")}.`);
 
   const change: string[] = [];
-  if (bpExcluded) change.push("The Black Points Analyst's finding would have to be resolved (e.g. a new filing or order clearing it).");
+  if (bpExcluded) change.push(bpVerified ? "The Black Points Analyst's finding would have to be resolved (e.g. a new filing or order clearing it)." : "The flag would have to be cleared: a filing or exchange notice showing the issue is resolved, or the report found to be wrong.");
+  if (bpBlocked && !bpExcluded) negatives.push(`Held back by the Black Points Analyst: ${bpFlags.slice(0, 2).join("; ") || "data missing"}. It can't be checked fully, so it isn't a pick until the data is available.`);
+  if (d.desk?.severe) change.push("The serious red flag would have to go (e.g. off the exchange's surveillance list, pledge reduced, default risk lower).");
   if (d.combined < 48) change.push(`The score would need to rise ${Math.ceil(48 - d.combined)} points to reach WATCH (48) and ${Math.ceil(60 - d.combined)} to reach BUY (60).`);
   if (d.mayWarnings.some((w) => /SMA50|50-day|200-day/i.test(w))) change.push("Price back above its 50-day (and 200-day) average would lift the Trend Agent's score.");
   if (d.lotWarnings.some((w) => /EMA9/i.test(w))) change.push("A short-term turn up (9-day average back above the 21-day) would lift the Momentum Agent's score.");
   if (f?.epsTTM !== undefined && f.epsTTM < 0) change.push("A return to profit: loss-making companies can't be rated BUY.");
   if (d.risk === "HIGH") change.push("Calmer price swings: high-risk stocks can't be rated BUY.");
 
-  const main = bpExcluded ? `Excluded by the Black Points Analyst: ${bpFlags[0] ?? "a verified downside risk"}.`
+  const main = bpExcluded ? `${bpVerified ? "Excluded" : "Eliminated"} by the Black Points Analyst${bpVerified ? "" : " (flagged, under review)"}: ${bpFlags[0] ?? "a downside risk"}${d.combined >= 48 ? `. Its score of ${d.combined} doesn't matter: a flag overrides the score` : ""}.`
+    : d.desk?.severe ? `Eliminated for a serious red flag: ${d.desk.redFlags.verdict}${d.desk.redFlags.reasons[0] ? ` (${d.desk.redFlags.reasons[0]})` : ""}.`
     : d.verdict === "AVOID" ? `Combined score ${d.combined}/100 is below 48: ${negatives.filter((n) => !n.startsWith("Black")).slice(0, 2).map((n) => n.replace(/\s*\([^)]*\)\.?$/, "").replace(/\.$/, "")).join("; ") || "weak momentum and trend"}.`
       : d.verdict === "WATCH" ? `Score ${d.combined}/100: ${d.combined < 60 ? "not strong enough for BUY (60)" : d.desk?.severe ? "a serious red flag blocks a BUY" : f?.epsTTM !== undefined && f.epsTTM < 0 ? "loss-making, so no BUY" : d.risk === "HIGH" ? "risk is high, so no BUY" : "held back by the Black Points Analyst"}.`
         : `Score ${d.combined}/100 with ${d.risk.toLowerCase()} risk.`;

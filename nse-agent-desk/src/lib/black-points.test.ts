@@ -110,7 +110,12 @@ describe("Decision Agent with Black Points", () => {
 
   it("a verified exclusion overrides any score", () => {
     expect(fd.verdict(withBp({ swing: "Excluded", positional: "Excluded" }))).toBe("AVOID");
-    expect(fd.verdict(withBp({ swing: "Needs Review", positional: "Excluded" }))).toBe("WATCH");
+    // Flagged for every period (even if only under review): eliminated.
+    expect(fd.verdict(withBp({ swing: "Needs Review", positional: "Excluded" }))).toBe("AVOID");
+    // Under review with no real red flag attached (e.g. only missing data): held back, not eliminated.
+    expect(fd.verdict(withBp({ swing: "Needs Review", positional: "Needs Review" }))).toBe("WATCH");
+    // Flagged for one period only: not eliminated, the plan moves to the other period.
+    expect(fd.verdict(withBp({ swing: "Needs Review", positional: "Eligible" }))).not.toBe("AVOID");
     const { picks } = fd.decide([withBp({ swing: "Excluded", positional: "Excluded" })], {}, 5, {});
     expect(picks).toHaveLength(0);
   });

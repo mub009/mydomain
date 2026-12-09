@@ -20,7 +20,27 @@ describe("why a stock is AVOID", () => {
   });
   it("puts a Black Points exclusion first", () => {
     const r = verdictReasons(base({ combined: 72, lotappi: 75, mayavi: 70, blackPoints: { symbol: "X", sector: "IT", passed: {}, status: { swing: "Excluded", positional: "Excluded" }, findings: [{ category: "Regulatory", flag: "SEBI order against promoters", scope: "Company", materiality: "material", verification: "verified", evidence: [] }], checkedAt: "", sample: false } as never }));
-    expect(r.main).toBe("Excluded by the Black Points Analyst: SEBI order against promoters.");
+    expect(r.main).toBe("Excluded by the Black Points Analyst: SEBI order against promoters. Its score of 72 doesn't matter: a flag overrides the score.");
     expect(r.negatives[0]).toMatch(/No score or vote overrides this/);
+  });
+  it("names an unconfirmed flag as under review, and a severe red flag", () => {
+    const flagged = verdictReasons(base({ combined: 90, blackPoints: { symbol: "X", sector: "Banks", passed: {}, status: { swing: "Needs Review", positional: "Needs Review" }, findings: [{ category: "Governance & events", flag: "Regulatory order or probe", scope: "Company", materiality: "material", verification: "unverified", evidence: [] }], checkedAt: "", sample: false } as never }));
+    expect(flagged.main).toMatch(/^Eliminated by the Black Points Analyst \(flagged, under review\): Regulatory order or probe \(reported, not yet confirmed\)/);
+    const severe = verdictReasons(base({ desk: { severe: true, redFlags: { verdict: "1 red flag", reasons: ["Estimated 1-year default probability 74.9%"] } } as never }));
+    expect(severe.main).toMatch(/^Eliminated for a serious red flag: 1 red flag \(Estimated 1-year default probability 74.9%\)/);
+  });
+});
+
+import { DecisionAgent } from "./agents/decision";
+describe("flags and missing data", () => {
+  const fd = new DecisionAgent(0);
+  const row = (findings: object[], status: object) => ({ ...base({ combined: 85, lotappi: 85, mayavi: 85, agree: true, risk: "LOW" }), blackPoints: { symbol: "X", sector: "IT", passed: {}, status, findings, checkedAt: "", sample: false } }) as never;
+  it("a real flag under review eliminates; missing data only holds it back", () => {
+    const probe = { category: "Governance & events", flag: "Regulatory order or probe", scope: "Company", materiality: "material", verification: "unverified", evidence: [] };
+    const gap = { category: "Evidence coverage", flag: "Financial statements unavailable", scope: "Company", materiality: "material", verification: "missing", evidence: [] };
+    const both = { swing: "Needs Review", positional: "Needs Review" };
+    expect(fd.verdict(row([probe], both))).toBe("AVOID");
+    expect(fd.verdict(row([gap], both))).toBe("WATCH");
+    expect(verdictReasons({ ...(row([gap], both) as object), verdict: "WATCH" } as never).negatives.join(" ")).toMatch(/Held back by the Black Points Analyst: Financial statements unavailable/);
   });
 });

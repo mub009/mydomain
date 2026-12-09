@@ -188,7 +188,7 @@ Reports to the Research Agent. Every stock that passed the Momentum Agent's scan
 1. The Research Agent sends the candidates to the Black Points Analyst.
 2. The analyst checks business outlook, sector conditions, financial health and near-term events.
 3. It sends the Decision Agent a structured report per stock and holding period.
-4. The Decision Agent applies it. A **verified material red flag** excludes the stock from the affected shortlist. **Missing, stale, conflicting or news-only evidence** puts it in **Needs Review** and holds it out of that shortlist. No technical score or agent vote can override either. A stock cleared for only one holding period is re-planned for that period.
+4. The Decision Agent applies it. A **verified material red flag** excludes the stock from the affected shortlist. **Missing, stale, conflicting or news-only evidence** puts it in **Needs Review** and holds it out of that shortlist. No technical score or agent vote can override either. A stock cleared for only one holding period is re-planned for that period. **Eliminated:** a stock with a real red flag (regulatory, governance, financial or sector, confirmed or still under review) on every holding period, or a severe Red Flag Agent flag (surveillance, heavy pledge, high default risk), is rated **AVOID** whatever its score, and Why AVOID says so first; a stock held back only because data is missing or stale stays at most WATCH.
 
 | Check | What counts |
 |---|---|

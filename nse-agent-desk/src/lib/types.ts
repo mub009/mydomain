@@ -203,7 +203,7 @@ export interface ResearchDesk {
   entry?: DeskView;
   /** Total points: performance + valuation + growth + profitability + seasonality (capped at +/-10), plus red flags (down to -10) and entry (+/-2). */
   points: number;
-  /** A severe red flag: the Decision Agent won't rate it above WATCH. */
+  /** A severe red flag: the Decision Agent rates it AVOID. */
   severe: boolean;
   sample: boolean;
   source: string;
