@@ -2,7 +2,7 @@
 
 /** Positions page: every stock you hold, from all connected accounts and tracked trades, in one list. */
 import { Layers } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { allStocks, sortStocks, type StockEntry, type StockSort } from "@/lib/all-stocks";
 import { inr, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,8 @@ import { useDesk } from "@/store/desk";
 import { useHoldings } from "@/store/holdings";
 import { usePositions } from "@/store/positions";
 import { useQuotes } from "@/store/quotes";
-import { ProjectionButton } from "./projection-dialog";
+import { PlanButton, PlanChip, PlanSummary, usePlans } from "./position-plan-ui";
+import { useBuyDates } from "@/store/buy-dates";
 import { WhyDownLine } from "./stock-insights";
 import { CopySymbol } from "./stock-tools";
 
@@ -35,6 +36,15 @@ export function AllStocksCard() {
   const all = useMemo(() => allStocks(account === "all" ? entries : entries.filter((e) => e.account === account), quotes), [entries, quotes, account]);
   const accounts = useMemo(() => [...new Set(entries.map((e) => e.account))], [entries]);
   const rows = useMemo(() => sortStocks(all.rows, sortBy), [all, sortBy]);
+  // Each holding's plan: what to do, trailing stop, levels, tax (buy date from a tracked trade or the one you enter).
+  const { dates, load: loadDates } = useBuyDates();
+  useEffect(() => loadDates(), [loadDates]);
+  const trackedDate = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const p of positions.filter((x) => x.status === "open")) { const d = p.openedAt.slice(0, 10); if (!m[p.symbol] || d < m[p.symbol]) m[p.symbol] = d; }
+    return m;
+  }, [positions]);
+  const plans = usePlans(useMemo(() => all.rows.map((r) => ({ symbol: r.symbol, buy: r.avgPrice, qty: r.qty, price: r.lastPrice, boughtOn: dates[r.symbol] ?? trackedDate[r.symbol] })), [all.rows, dates, trackedDate])); // eslint-disable-line react-hooks/exhaustive-deps
   const updated = useMemo(() => {
     const ts = symbols.map((x) => quotes[x]?.at).filter(Boolean).sort().at(-1);
     return ts ? new Date(ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) : null;
@@ -72,6 +82,13 @@ export function AllStocksCard() {
         <div className="well rounded-xl p-3"><dt>Stocks</dt><dd className="text-[17px] font-bold text-foreground">{all.rows.length}</dd><dd>{all.accounts.length} place{all.accounts.length === 1 ? "" : "s"}</dd></div>
       </dl>
 
+      {Object.keys(plans).length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--edge)] px-4 py-2.5">
+          <span className="text-[12px] font-semibold">What to do:</span>
+          <PlanSummary plans={Object.values(plans)} />
+          <span className="text-[11px] text-muted-foreground">Tap Plan on a stock for the stop-loss, levels and tax.</span>
+        </div>
+      )}
       <ul className="divide-y divide-[var(--edge)] border-t border-[var(--edge)]">
         {rows.map((r) => (
           <li key={r.symbol} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-2.5 text-[12.5px] tnum sm:grid-cols-[minmax(0,1.3fr)_8rem_8rem_8rem]">
@@ -80,7 +97,7 @@ export function AllStocksCard() {
                 <button type="button" onClick={() => searchStock(r.symbol)} className="text-[14px] font-bold text-primary hover:underline" title="Open the agents' research">{r.symbol}</button>
                 <CopySymbol symbol={r.symbol} />
                 <span className="ml-1 text-[11px] text-muted-foreground">{r.weightPct}%</span>
-                <ProjectionButton symbol={r.symbol} buy={r.avgPrice} qty={r.qty} className="ml-2" />
+                {plans[r.symbol] && <span className="ml-2"><PlanButton p={plans[r.symbol]} trackedDate={trackedDate[r.symbol]} /></span>}
               </div>
               <div className="flex flex-wrap gap-1 pt-0.5">
                 {r.where.map((w) => (
@@ -89,6 +106,7 @@ export function AllStocksCard() {
                   </span>
                 ))}
               </div>
+              {plans[r.symbol] && <div className="pt-1"><PlanChip p={plans[r.symbol]} price={r.lastPrice} /></div>}
               {(r.dayChangePct ?? 0) <= -1.5 && <div className="pt-1"><WhyDownLine symbol={r.symbol} onOpen={() => searchStock(r.symbol)} /></div>}
             </div>
             <div className="text-right sm:order-none">
