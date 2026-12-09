@@ -10,6 +10,7 @@ import { useDesk } from "@/store/desk";
 import { useHoldings } from "@/store/holdings";
 import { usePositions } from "@/store/positions";
 import { useQuotes } from "@/store/quotes";
+import { ProjectionButton } from "./projection-dialog";
 import { WhyDownLine } from "./stock-insights";
 import { CopySymbol } from "./stock-tools";
 
@@ -79,6 +80,7 @@ export function AllStocksCard() {
                 <button type="button" onClick={() => searchStock(r.symbol)} className="text-[14px] font-bold text-primary hover:underline" title="Open the agents' research">{r.symbol}</button>
                 <CopySymbol symbol={r.symbol} />
                 <span className="ml-1 text-[11px] text-muted-foreground">{r.weightPct}%</span>
+                <ProjectionButton symbol={r.symbol} buy={r.avgPrice} qty={r.qty} className="ml-2" />
               </div>
               <div className="flex flex-wrap gap-1 pt-0.5">
                 {r.where.map((w) => (
