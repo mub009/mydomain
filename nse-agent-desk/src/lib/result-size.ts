@@ -12,7 +12,8 @@ export const ROWS_PER_EVENT = 150;
 export function lightRow(d: Decision): Decision {
   const spark = d.spark.length > 30 ? d.spark.filter((_, i) => (d.spark.length - 1 - i) % 2 === 0) : d.spark;
   const bottom = d.bottom && !d.bottom.isSetup ? { ...d.bottom, signals: [], warnings: d.bottom.warnings.slice(0, 1) } : d.bottom;
-  return { ...d, spark, bottom, notes: d.notes.slice(0, 4) };
+  const liquidity = d.liquidity ? { ...d.liquidity, reasons: d.liquidity.reasons.slice(0, 2) } : undefined;
+  return { ...d, spark, bottom, notes: d.notes.slice(0, 4), ...(liquidity ? { liquidity } : {}) };
 }
 
 /** The events that carry a result: rows in batches, then the result itself (with `all` filled in by the browser). */

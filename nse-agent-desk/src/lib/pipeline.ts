@@ -1,5 +1,6 @@
 /** Server-side orchestration: load market data, run the four agents, then
  *  stream their conversation and the result. */
+import { liquidity } from "./liquidity";
 import { DecisionAgent, MIN_PROFIT_PCT } from "./agents/decision";
 import { VolatilityAgent } from "./agents/volatility";
 import { NewsAgent } from "./agents/news";
@@ -107,7 +108,13 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   emit({ type: "progress", text: "Checking charts…" });
   const intraday = await loadIntraday(chartSyms, source, frames);
   const charts = Object.fromEntries(chartSyms.map((s) => [s, analyseChart(frames[s], intraday[s]?.m30 ?? null, intraday[s]?.h1 ?? null)]));
-  const rows = mubashir.applyEntry(mubashir.applyCharts(checked, charts)).map((r) => (bottoms[r.symbol] ? { ...r, bottom: bottoms[r.symbol] } : r));
+  // Liquidity check, sized to one position: a fifth of the capital (or ₹5 lakh).
+  const positionRs = o.capital && o.capital > 0 ? Math.max(10_000, o.capital / 5) : 500_000;
+  const rows = mubashir.applyEntry(mubashir.applyCharts(checked, charts)).map((r) => {
+    const liq = frames[r.symbol] ? liquidity(frames[r.symbol], positionRs) : null;
+    const notes = liq?.level === "Thin" ? [...r.notes, `Thin trading (₹${liq.avgValueCr} Cr a day): keep the position small and use limit orders`] : r.notes;
+    return { ...r, notes, ...(bottoms[r.symbol] ? { bottom: bottoms[r.symbol] } : {}), ...(liq ? { liquidity: liq } : {}) };
+  });
   // Macro Agent's global cues: the main world indices (live runs only).
   const cues = source.kind !== "demo" ? await worldQuotes().then(globalCues).catch(() => null) : null;
   const fd = new DecisionAgent(o.minProfitPct ?? MIN_PROFIT_PCT);

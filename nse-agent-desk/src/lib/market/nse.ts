@@ -13,8 +13,8 @@ import type { MarketDataProvider } from "./provider";
 import { yahooProvider } from "./yahoo";
 
 
-const toBars = (rows: { date: string; open: number; high: number; low: number; close: number; volume: number }[]): Bar[] =>
-  rows.map((r) => ({ date: r.date, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume }));
+const toBars = (rows: { date: string; open: number; high: number; low: number; close: number; volume: number; deliveryQty?: number }[]): Bar[] =>
+  rows.map((r) => ({ date: r.date, open: r.open, high: r.high, low: r.low, close: r.close, volume: r.volume, ...(r.deliveryQty ? { deliveryQty: r.deliveryQty } : {}) }));
 
 export async function nseDailyBars(symbol: string): Promise<Bar[]> {
   const raw = await nseStockHistory(symbol, 12);

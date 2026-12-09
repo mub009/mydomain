@@ -110,6 +110,7 @@ export class DecisionAgent {
       if (picks.length >= limit) break;
       const short = this.belowMinimum(d);
       if (short) { d.passedOver = short; passed.push(d); continue; }
+      if (d.liquidity?.level === "Illiquid") { d.passedOver = `Illiquid: only ₹${d.liquidity.avgValueCr} Cr traded a day${d.liquidity.noTradeDays ? `, no trades on ${d.liquidity.noTradeDays} of 60 days` : ""}${d.liquidity.lockedDays ? `, stuck at a circuit on ${d.liquidity.lockedDays} days` : ""}: hard to buy or sell`; passed.push(d); continue; }
       if (charted && !d.chart) { d.passedOver = "Outside the chart-checked candidates"; passed.push(d); continue; }
       if ((perSector[d.sector] ?? 0) >= cap) {
         d.passedOver = `Sector cap: already ${cap} ${d.sector} picks`;
@@ -151,6 +152,7 @@ export class DecisionAgent {
     const out: Decision[] = [];
     const ok = (d: Decision) => {
       if (!d.bottom?.isSetup) return false;
+      if (d.liquidity?.level === "Illiquid") return false;
       if (this.belowMinimum(d.bottom)) return false;
       if (d.fundamentals?.epsTTM !== undefined && d.fundamentals.epsTTM < 0) return false;
       if (d.desk?.severe) return false;

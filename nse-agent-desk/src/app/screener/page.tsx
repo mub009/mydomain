@@ -1,5 +1,6 @@
 "use client";
 
+import { LiquidityTag } from "@/components/desk/liquidity-card";
 import { type ColumnDef, flexRender, getCoreRowModel, getSortedRowModel, type SortingState, useReactTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search, SlidersHorizontal, X, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -34,6 +35,8 @@ const columns: ColumnDef<Decision>[] = [
   { accessorKey: "lotappi", header: "Momentum", meta: { num: true }, cell: ({ getValue }) => (getValue() as number).toFixed(1) },
   { accessorKey: "mayavi", header: "Trend", meta: { num: true }, cell: ({ getValue }) => (getValue() as number).toFixed(1) },
   { id: "risk", accessorFn: (d) => RISK_ORDER[d.risk], header: "Risk", cell: ({ row }) => <RiskTag risk={row.original.risk} /> },
+  { id: "liquidity", header: "Traded/day", meta: { num: true }, accessorFn: (d) => d.liquidity?.avgValueCr ?? -1,
+    cell: ({ row: { original: d } }) => (d.liquidity ? <span className="inline-flex flex-col items-end gap-0.5"><span>₹{d.liquidity.avgValueCr >= 100 ? Math.round(d.liquidity.avgValueCr).toLocaleString("en-IN") : d.liquidity.avgValueCr} Cr</span><LiquidityTag l={d.liquidity} /></span> : "–") },
   { id: "spark", header: "60-day", enableSorting: false, cell: ({ row }) => <StockSparkline data={row.original.spark} width={76} height={24} showChange={false} /> },
   { accessorKey: "rsi", header: "RSI", meta: { num: true }, cell: ({ getValue }) => (getValue() as number).toFixed(0) },
   { accessorKey: "ret5d", header: "5-day %", meta: { num: true }, cell: ({ getValue }) => signed(getValue() as number) },
@@ -102,6 +105,8 @@ export default function ScreenerPage() {
   const [trade, setTrade] = useState<TradeFilter>("ALL");
   const minProfit = r?.minProfitPct ?? 11;
   const [profitOnly, setProfitOnly] = useState(false);
+  const [liquidOnly, setLiquidOnly] = useState(false);
+  const isLiquid = (d: Decision) => d.liquidity?.level === "Liquid" || d.liquidity?.level === "Very liquid";
 
   const all = useMemo(() => r?.all ?? [], [r]);
   const flaggedCount = all.filter((d) => d.blackPoints && Object.values(d.blackPoints.status).some((s) => s !== "Eligible")).length;
@@ -115,13 +120,13 @@ export default function ScreenerPage() {
   const byVerdict = useMemo(() => (verdict === "ALL" ? base : base.filter((d) => d.verdict === verdict)).filter((d) => matchesTrade(d, trade)), [base, verdict, trade]);
   // Buy-zone filter, then "Top N" by combined score.
   const data = useMemo(() => {
-    const xs = byVerdict.filter((d) => matchesZone(d, zone) && (!profitOnly || (d.target / d.entry - 1) * 100 >= (minProfit || 11)));
+    const xs = byVerdict.filter((d) => matchesZone(d, zone) && (!profitOnly || (d.target / d.entry - 1) * 100 >= (minProfit || 11)) && (!liquidOnly || isLiquid(d)));
     // Top N: by bottom score for long swings, by combined score otherwise.
     const rank = (d: Decision) => (trade === "Long swing" ? d.bottom?.score ?? 0 : d.combined);
     return top ? [...xs].sort((a, b) => rank(b) - rank(a)).slice(0, top) : xs;
-  }, [byVerdict, zone, top, trade, profitOnly, minProfit]);
-  const filtered = q || sector !== "ALL" || risk !== "ALL" || size !== "ALL" || rsiMin || rsiMax || minScore > 0 || verdict !== "ALL" || zone !== "ALL" || top > 0 || trade !== "ALL" || profitOnly;
-  const reset = () => { setQ(""); setSector("ALL"); setRisk("ALL"); setSize("ALL"); setRsiMin(""); setRsiMax(""); setMinScore(0); setVerdict("ALL"); setZone("ALL"); setTop(0); setTrade("ALL"); setProfitOnly(false); };
+  }, [byVerdict, zone, top, trade, profitOnly, minProfit, liquidOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filtered = q || sector !== "ALL" || risk !== "ALL" || size !== "ALL" || rsiMin || rsiMax || minScore > 0 || verdict !== "ALL" || zone !== "ALL" || top > 0 || trade !== "ALL" || profitOnly || liquidOnly;
+  const reset = () => { setQ(""); setSector("ALL"); setRisk("ALL"); setSize("ALL"); setRsiMin(""); setRsiMax(""); setMinScore(0); setVerdict("ALL"); setZone("ALL"); setTop(0); setTrade("ALL"); setProfitOnly(false); setLiquidOnly(false); };
   // Big runs (All research: 2,000+ stocks) are shown 100 rows at a time, so phones don't run out of memory.
   const PAGE = 100;
   const [shown, setShown] = useState(PAGE);
@@ -206,6 +211,11 @@ export default function ScreenerPage() {
                 <input type="checkbox" checked={profitOnly} onChange={(e) => setProfitOnly(e.target.checked)} className="size-4 accent-[var(--primary)]" />
                 Only stocks with at least {minProfit || 11}% profit to target
                 <span className="tnum opacity-75">({byVerdict.filter((d) => (d.target / d.entry - 1) * 100 >= (minProfit || 11)).length})</span>
+              </label>
+              <label className="flex w-fit items-center gap-2 text-xs font-medium text-muted-foreground">
+                <input type="checkbox" checked={liquidOnly} onChange={(e) => setLiquidOnly(e.target.checked)} className="size-4 accent-[var(--primary)]" />
+                Only liquid stocks (₹5 Cr+ traded a day, no circuit or no-trade problems)
+                <span className="tnum opacity-75">({byVerdict.filter(isLiquid).length})</span>
               </label>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-[var(--edge)] px-4 py-2.5">

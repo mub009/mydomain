@@ -5,6 +5,8 @@ export interface Bar {
   low: number;
   close: number;
   volume: number;
+  /** Shares actually delivered (taken into demat), from NSE's bhavcopy; missing from other sources. */
+  deliveryQty?: number;
 }
 
 export interface Snapshot {
@@ -145,6 +147,8 @@ export interface Analysis {
   policy?: { points: number; effect: "Tailwind" | "Headwind" | "Mixed" | "Neutral"; reason: string };
   /** Black Points Analyst's downside-risk report (stocks that passed a scan). */
   blackPoints?: BPReport;
+  /** Liquidity check: value traded a day, no-trade and circuit days, delivery %, days to exit. */
+  liquidity?: import("./liquidity").Liquidity;
   /** Geopolitics Agent: how today's wars and tensions usually affect this stock. */
   geo?: import("./geopolitics").GeoExposure;
   /** Long swing check: is it turning up from a bottom? */

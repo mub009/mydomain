@@ -135,7 +135,7 @@ export function adjustForActions<T extends { date: string; open: number; high: n
   if (!factors.length) return bars;
   return bars.map((b) => {
     const f = factors.filter((a) => b.date < a.exDate).reduce((p, a) => p * a.adjustmentFactor, 1);
-    return f === 1 ? b : { ...b, open: b.open * f, high: b.high * f, low: b.low * f, close: b.close * f, volume: b.volume / f };
+    return f === 1 ? b : { ...b, open: b.open * f, high: b.high * f, low: b.low * f, close: b.close * f, volume: b.volume / f, ...("deliveryQty" in b && typeof b.deliveryQty === "number" ? { deliveryQty: b.deliveryQty / f } : {}) };
   });
 }
 
