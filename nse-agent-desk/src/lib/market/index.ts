@@ -67,6 +67,9 @@ export async function loadIntraday(symbols: string[], source: DataSource, frames
   return out;
 }
 
+/** Above this many stocks, stock prices come from Yahoo (see loadMarket). */
+export const BIG_RUN = 300;
+
 export async function loadMarket(
   symbols: string[], demo: boolean, onProgress?: (done: number, total: number) => void,
   /** Stop starting new downloads after this time (ms); the rest are skipped as "time limit". */
@@ -76,6 +79,11 @@ export async function loadMarket(
   const provider = getProvider();
   if (!provider) throw new Error("No market-data provider is configured (MARKET_DATA_PROVIDER).");
 
+  // NSE's MCP server sends history in 3-month pieces (about 5 calls a stock): right for normal runs,
+  // far too slow for big lists (2,000+ stocks in a 5-minute limit). Big runs load stock prices from
+  // Yahoo (one call a stock); indices still come from the main provider.
+  const big = provider.id !== "yahoo" && symbols.length > BIG_RUN;
+  const stocks = big ? yahooProvider : provider;
   const frames: Record<string, Bar[]> = {};
   const skipped: string[] = [];
   const backup: string[] = [];
@@ -86,8 +94,8 @@ export async function loadMarket(
       if (Date.now() > deadline) { skipped.push(`${sym} (time limit)`); onProgress?.(++done, symbols.length); continue; }
       try {
         let bars: Bar[] = [];
-        try { bars = await provider.getDailyBars(sym); } catch (e) {
-          if (provider.id === "yahoo") throw e;
+        try { bars = await stocks.getDailyBars(sym); } catch (e) {
+          if (stocks.id === "yahoo") throw e;
           bars = await yahooProvider.getDailyBars(sym); // backup source for this stock
           backup.push(sym);
         }
@@ -123,6 +131,7 @@ export async function loadMarket(
       if (bars.length) sectorIndex[sector] = bars.map((b) => b.close);
     } catch { /* fall back to the stocks' average */ }
   }));
-  const label = backup.length ? `${provider.label}; Yahoo Finance for ${backup.length} stock${backup.length > 1 ? "s" : ""} (${backup.slice(0, 5).join(", ")}${backup.length > 5 ? "…" : ""})` : provider.label;
+  const label = big ? `Yahoo Finance for stock prices (fast enough for ${symbols.length.toLocaleString("en-IN")} stocks); ${provider.label} for indices`
+    : backup.length ? `${provider.label}; Yahoo Finance for ${backup.length} stock${backup.length > 1 ? "s" : ""} (${backup.slice(0, 5).join(", ")}${backup.length > 5 ? "…" : ""})` : provider.label;
   return { frames, indexClose, vixClose, sectorIndex, skipped, source: { kind: "eod", label } };
 }

@@ -23,7 +23,15 @@ import { PEOPLE } from "@/lib/team";
 import { useBusy, useDecided, useDesk, useStage } from "@/store/desk";
 import { matchesTrade, matchesZone, TradeChips, ZoneAndTopFilter, type TradeFilter, type ZoneFilter } from "@/components/desk/stock-tools";
 import { PICK_SORTS, sortPicks, type PickSort } from "@/lib/stock-view";
-import type { Decision } from "@/lib/types";
+import type { RunResult, Decision } from "@/lib/types";
+
+/** Under the "Stocks Scanned" number: out of how many, and how many couldn't be loaded in time. */
+function scannedNote(r: RunResult): string {
+  if (r.source.kind === "demo") return "Demo data";
+  const late = r.skipped.filter((x) => x.includes("time limit")).length;
+  const of = r.scan ? `of ${r.scan.total.toLocaleString("en-IN")} listed` : "End-of-day data";
+  return late ? `${of} · ${late.toLocaleString("en-IN")} not loaded in time` : of;
+}
 
 export default function OverviewPage() {
   const r = useDecided();
@@ -94,7 +102,7 @@ export default function OverviewPage() {
         {error && <div role="alert" className="rounded-xl border border-neg/40 bg-neg/10 px-3.5 py-2.5 text-[13px] font-medium text-neg">Could not finish the analysis: {error}</div>}
 
         <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Key figures">
-          <KPICard label="Stocks Scanned" value={r ? String(r.all.length) : "–"} sub={r ? (r.source.kind === "demo" ? "Demo data" : "End-of-day data") : "Run an analysis"} icon={<ScanSearch />} />
+          <KPICard label="Stocks Scanned" value={r ? r.all.length.toLocaleString("en-IN") : "–"} sub={r ? scannedNote(r) : "Run an analysis"} icon={<ScanSearch />} />
           <KPICard label="Buy Signals" value={buys === undefined ? "–" : String(buys)} sub={r ? `${r.picks.length} chosen as final picks` : "After the final decision"} icon={<Trophy />} />
           <KPICard label="Both Agents Agree" value={agree === undefined ? "–" : String(agree)} sub="Momentum Agent and Trend Agent both ≥ 60" icon={<Handshake />} />
           <KPICard label="Nifty 50 · 1-Month" value={r ? pct(r.indexRet21d, 2) : "–"} sub={r?.source.kind === "demo" ? "Demo index" : "Benchmark return"}
