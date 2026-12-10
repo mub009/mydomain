@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useDesk, useStockResult } from "@/store/desk";
 import { AgentAvatar } from "./agent-avatar";
 import { DebtCheckSection } from "./debt-check-section";
+import { PeCard } from "./pe-card";
 import { debtCheck } from "@/lib/company/debt-check";
 import { CapTag, EpsGrowth } from "./fundamentals";
 import { VerdictBadge } from "./primitives";
@@ -250,6 +251,9 @@ export function CompanyTab({ d }: { d: Decision }) {
         </ul>
         {r.quality.financialSector && <p className="text-[11px] text-muted-foreground">Banks and NBFCs borrow and lend as their business, so cash flow, debt and current ratio are not graded for them.</p>}
       </Section>
+
+      {/* P/E: past, now and expected */}
+      {!r.sample && <PeCard symbol={d.symbol} />}
 
       {/* Debt check: profit vs borrowing */}
       {(() => { const dc = debtCheck(r.years, r.quality.financialSector); return dc ? <DebtCheckSection c={dc} /> : null; })()}
