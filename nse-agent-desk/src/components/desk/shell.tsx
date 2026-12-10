@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, CandlestickChart, Globe2, LayoutDashboard, MessagesSquare, Moon, SlidersHorizontal, Sun, Star } from "lucide-react";
+import { Briefcase, CandlestickChart, Globe2, LayoutDashboard, MessagesSquare, Moon, SlidersHorizontal, Sun, Star , Landmark } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -21,6 +21,7 @@ const NAV = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard },
   { href: "/chat", label: "Team Chat", Icon: MessagesSquare },
   { href: "/screener", label: "Screener", Icon: SlidersHorizontal },
+  { href: "/banks", label: "Banks", Icon: Landmark },
   { href: "/positions", label: "Positions", Icon: Briefcase },
   { href: "/watchlist", label: "Watchlist", Icon: Star },
   { href: "/markets", label: "Markets", Icon: Globe2 },
@@ -124,13 +125,13 @@ function MobileBars() {
         <b className="min-w-0 truncate whitespace-nowrap text-sm font-bold">NSE Agent Desk</b>
         <div className="ml-auto flex items-center gap-2"><AccountMenu compact /><MarketStatusBadge className="h-7 border-sidebar-border bg-sidebar-hover px-2 text-[11px] text-white [&>span:last-child]:hidden min-[420px]:[&>span:last-child]:inline" /><AlertsBell className="border-sidebar-border bg-sidebar-hover text-white" /><ThemeToggle className="border-sidebar-border bg-sidebar-hover text-white" /></div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
         {NAV.map(({ href, label, Icon }) => {
           const on = pathname === href;
           return (
             <Link key={href} href={href} aria-current={on ? "page" : undefined}
-              className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", on ? "text-primary" : "text-muted-foreground")}>
-              <Icon className="size-5" />{label}
+              className={cn("relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10px] font-medium leading-tight", on ? "text-primary" : "text-muted-foreground")}>
+              <Icon className="size-5 shrink-0" /><span className="max-w-full truncate">{label}</span>
               {href === "/positions" && alertsUnread > 0 && <span className="absolute right-[calc(50%-22px)] top-1.5 rounded-full bg-neg px-1.5 text-[10px] font-bold leading-4 text-white">{alertsUnread}</span>}
               {href === "/chat" && unread > 0 && <span className="absolute right-[calc(50%-22px)] top-1.5 rounded-full bg-primary px-1.5 text-[10px] font-bold leading-4 text-white">{unread}</span>}
             </Link>

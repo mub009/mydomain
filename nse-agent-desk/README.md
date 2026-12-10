@@ -4,6 +4,20 @@ An AI stock research desk for the Indian market (NSE / Nifty 50). Four AI agents
 
 > Research tool only, not investment advice. Entry, stop-loss and target are research scenarios, not guaranteed prices. The scoring rules are simple technical signals and have not been backtested.
 
+## Bank Scanner (Banks menu)
+
+Banks are judged the way banks should be: no debt/equity, since deposits are a bank's raw material. All 40 listed banks are split into **Private**, **Public sector** and **Small finance**, and each bank is scored 0-100 only against its own group.
+
+- **Asset quality** (25%): credit cost = provisions for bad loans ÷ loans, and whether it is rising. Provisions are worked out from the accounts as operating profit − profit before tax.
+- **Profitability** (30%): ROA, ROE, NIM, cost-to-income, operating and net profit growth, plus the latest quarter against a year ago.
+- **Funding** (15%): deposit growth against loan growth, credit-deposit ratio and cost of funds.
+- **Capital** (10%): equity ÷ assets and new shares issued.
+- **Value** (20%): P/B and P/E.
+
+Flags: Fundamentally strong, Undervalued, Improving, Sustainable growth, Positive or Negative quarter, Asset quality worsening, Margin pressure, Funding strain, Diluting shareholders. Click a bank to open its full research.
+
+**Not in the data feed:** GNPA, NNPA, PCR, slippages, write-offs, restructured loans, CASA, LCR, CRAR, CET1, Tier 1/2 and RWA. These come from each bank's investor presentation. Banks with large subsidiaries are reported consolidated.
+
 ## Home page and Overview
 
 - **`/` (home page):** what the desk does and why it helps: today's Nifty 50 (NSE), Sensex (BSE), Bank Nifty and gold with why each moved, the benefits, how the agents work, the whole team, data sources, who it's for, FAQ and a not-investment-advice notice.
