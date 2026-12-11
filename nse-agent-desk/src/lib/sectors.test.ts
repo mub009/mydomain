@@ -61,3 +61,26 @@ describe("in the full run", () => {
     expect(m?.table?.columns[0]).toBe("Sector");
   });
 });
+
+import { inSectors, SECTOR_NAMES } from "./market/sector-names";
+describe("sector filter for a run", () => {
+  const map: Record<string, string> = { TCS: "IT", INFY: "IT", SBIN: "Banks", ITC: "FMCG" };
+  const of = (s: string) => map[s] ?? "Other";
+  it("keeps only chosen sectors, plus focus stocks; none chosen = all", () => {
+    expect(inSectors(["TCS", "INFY", "SBIN", "ITC", "XYZ"], of, ["IT", "Other"])).toEqual(["TCS", "INFY", "XYZ"]);
+    expect(inSectors(["TCS", "SBIN"], of, ["IT"], ["SBIN"])).toEqual(["TCS", "SBIN"]);
+    expect(inSectors(["TCS", "SBIN"], of, [])).toEqual(["TCS", "SBIN"]);
+    expect(SECTOR_NAMES).toContain("Banks");
+  });
+});
+
+describe("run with chosen sectors", () => {
+  it("analyses only stocks in those sectors", async () => {
+    const r = await runAnalysis({ symbols: ALL_CAPS, top: 0, demo: true, aiNotes: false, riskPerTrade: 1, onlySectors: ["IT", "Banks"] }, () => {});
+    expect(r.all.length).toBeGreaterThan(3);
+    expect(r.all.every((d) => ["IT", "Banks"].includes(sectorOf(d.symbol)))).toBe(true);
+  }, 60_000);
+  it("says so when too few stocks are left", async () => {
+    await expect(runAnalysis({ symbols: ["TCS", "INFY", "SBIN"], top: 5, demo: true, aiNotes: false, riskPerTrade: 1, onlySectors: ["IT"] }, () => {})).rejects.toThrow(/Only 2 of these stocks are in IT/);
+  });
+});

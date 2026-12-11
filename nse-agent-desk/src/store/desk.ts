@@ -46,6 +46,8 @@ interface Settings {
   demo: boolean;
   aiNotes: boolean;
   speed: Speed;
+  /** Analyse only these sectors (empty = all sectors). */
+  onlySectors: string[];
 }
 
 interface DeskState extends Settings {
@@ -84,14 +86,14 @@ let abort: AbortController | undefined;
 
 const SAVED = "nse-desk:my-stocks";
 /** My List, its stock names and the saved groups live in this browser. */
-function saveLocal(s: Pick<Settings, "custom" | "stockInfo" | "groups">) {
-  try { localStorage.setItem(SAVED, JSON.stringify({ custom: s.custom, stockInfo: s.stockInfo, groups: s.groups })); } catch { /* storage unavailable */ }
+function saveLocal(s: Pick<Settings, "custom" | "stockInfo" | "groups" | "onlySectors">) {
+  try { localStorage.setItem(SAVED, JSON.stringify({ custom: s.custom, stockInfo: s.stockInfo, groups: s.groups, onlySectors: s.onlySectors })); } catch { /* storage unavailable */ }
 }
 function loadLocal(): Partial<Settings> {
   try {
     const v = JSON.parse(localStorage.getItem(SAVED) ?? "null");
     if (!v || typeof v.custom !== "string") return {};
-    return { custom: v.custom, stockInfo: v.stockInfo ?? {}, groups: Array.isArray(v.groups) ? v.groups : [] };
+    return { custom: v.custom, stockInfo: v.stockInfo ?? {}, groups: Array.isArray(v.groups) ? v.groups : [], onlySectors: Array.isArray(v.onlySectors) ? v.onlySectors.filter((x: unknown) => typeof x === "string") : [] };
   } catch { return {}; }
 }
 
@@ -159,13 +161,13 @@ export const useDesk = create<DeskState>((set, get) => {
 
   return {
     universe: "large", custom: "RELIANCE, TCS, INFY, HDFCBANK, ICICIBANK, SBIN, LT, ITC, MARUTI, TITAN", stockInfo: {}, groups: [],
-    top: 5, minProfit: 11, research: 150, capital: "500000", risk: 1, demo: false, aiNotes: false, speed: "normal",
+    top: 5, minProfit: 11, research: 150, capital: "500000", risk: 1, demo: false, aiNotes: false, speed: "normal", onlySectors: [],
     config: null, session: null, replayOf: null, running: false, progress: null, error: null,
     messages: [], shown: 0, typing: null, times: {}, result: null, seen: {}, drawerSymbol: null, lookups: {}, lookup: null,
 
     set: (patch) => {
       set(patch);
-      if ("custom" in patch || "stockInfo" in patch || "groups" in patch) saveLocal(get());
+      if ("custom" in patch || "stockInfo" in patch || "groups" in patch || "onlySectors" in patch) saveLocal(get());
       if (patch.speed && get().shown < get().messages.length) play(); // re-time the pending message
     },
 
@@ -223,7 +225,7 @@ export const useDesk = create<DeskState>((set, get) => {
         const res = await fetch("/api/analysis", {
           method: "POST", signal: abort.signal, headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            symbols: symbolsOf(s), ...(isBigUniverse(s.universe) ? { universe: s.universe, research: s.research } : {}), top: s.top, minProfitPct: s.minProfit, demo: false, aiNotes: s.aiNotes && Boolean(s.config?.aiAvailable),
+            symbols: symbolsOf(s), ...(isBigUniverse(s.universe) ? { universe: s.universe, research: s.research } : {}), top: s.top, ...(s.onlySectors.length ? { onlySectors: s.onlySectors } : {}), minProfitPct: s.minProfit, demo: false, aiNotes: s.aiNotes && Boolean(s.config?.aiAvailable),
             capital: Number(s.capital) > 0 ? Number(s.capital) : undefined, riskPerTrade: s.risk,
             sectors: s.universe === "custom" ? Object.fromEntries(symbolsOf(s).flatMap((k) => (s.stockInfo[k]?.sector ? [[k, s.stockInfo[k].sector]] : []))) : undefined,
           }),

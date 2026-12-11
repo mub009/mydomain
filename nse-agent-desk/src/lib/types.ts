@@ -457,6 +457,8 @@ export interface RunRequest {
   research?: number;
   /** Picks (short and long swing) need a target at least this % above the entry. Default 11; 0 = off. */
   minProfitPct?: number;
+  /** Only stocks in these sectors (empty or missing = every sector). */
+  onlySectors?: string[];
 }
 
 /** How a big list was narrowed down before the full research. */

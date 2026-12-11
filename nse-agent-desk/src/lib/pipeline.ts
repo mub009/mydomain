@@ -18,6 +18,7 @@ import { loadNews } from "./news";
 import { analyseSectors, applySectors, enrichSectors } from "./sectors";
 import { analyseMacro, applyMacro, loadMacro } from "./macro";
 import { registerSectors, sectorOf } from "./market/universe";
+import { inSectors } from "./market/sector-names";
 import { runResearchDesk } from "./research-desk";
 import { runBlackPoints } from "./black-points";
 import { loadPolicy, policyEffect, type PolicyReport } from "./policy";
@@ -41,6 +42,12 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   // Big lists (Nifty 500, all NSE): quick-scan every stock, then research the best 150 in full.
   let scan: QuickScanSummary | undefined;
   if (o.universe) ({ o, scan } = await narrowDown(o, emit));
+  else if (o.onlySectors) {
+    const symbols = inSectors(o.symbols, sectorOf, o.onlySectors, o.focus);
+    if (symbols.length < 3) throw new Error(`Only ${symbols.length} of these stocks ${symbols.length === 1 ? "is" : "are"} in ${sectorList(o.onlySectors)}. Choose more sectors or a bigger list (Nifty 500 or All NSE).`);
+    emit({ type: "progress", text: `${symbols.length} of ${o.symbols.length} stocks are in ${sectorList(o.onlySectors)}` });
+    o = { ...o, symbols };
+  }
 
   emit({ type: "progress", text: "Loading prices…" });
   // Time guard (Vercel stops a run at 5 minutes): prices by 140 s, fundamentals by 190 s, leaving time for the rest.
@@ -155,6 +162,8 @@ export async function runAnalysis(o: RunRequest, emit: (e: StreamEvent) => void)
   return result;
 }
 
+const sectorList = (xs: string[]) => (xs.length <= 3 ? xs.join(", ") : `${xs.length} sectors`);
+
 /** Full research on a big list: 150 by default, up to 1,200, or 0 = all (every liquid stock after the quick scan). */
 export const SHORTLIST = 150;
 export const RESEARCH_CHOICES = [150, 250, 400, 600, 800, 1000, 1200, 0] as const;
@@ -165,11 +174,17 @@ async function narrowDown(o: RunRequest, emit: (e: StreamEvent) => void): Promis
   const id = o.universe!;
   const label = BIG_UNIVERSES[id].label;
   if (o.demo) {
-    return { o: { ...o, symbols: ALL_CAPS }, scan: { label, total: ALL_CAPS.length, priced: ALL_CAPS.length, thin: 0, shortlisted: ALL_CAPS.length, from: "demo", note: `Demo data uses the built-in ${ALL_CAPS.length} stocks.` } };
+    const demo = inSectors(ALL_CAPS, sectorOf, o.onlySectors, o.focus);
+    return { o: { ...o, symbols: demo }, scan: { label, total: demo.length, priced: demo.length, thin: 0, shortlisted: demo.length, from: "demo", note: `Demo data uses the built-in ${ALL_CAPS.length} stocks.` } };
   }
   emit({ type: "progress", text: `Downloading the ${label} list from NSE…` });
-  const list = await loadStockList(id);
-  registerSectors(list.sectors);
+  const loaded = await loadStockList(id);
+  registerSectors(loaded.sectors);
+  const list = o.onlySectors ? { ...loaded, symbols: inSectors(loaded.symbols, sectorOf, o.onlySectors, o.focus) } : loaded;
+  if (o.onlySectors) {
+    if (list.symbols.length < 3) throw new Error(`Only ${list.symbols.length} stocks in the ${label} list are in ${sectorList(o.onlySectors)}. Choose more sectors.`);
+    emit({ type: "progress", text: `${list.symbols.length.toLocaleString("en-IN")} of ${loaded.symbols.length.toLocaleString("en-IN")} stocks are in ${sectorList(o.onlySectors)}` });
+  }
   const keep = o.research === 0 ? Infinity : o.research ?? SHORTLIST;
   // "All" still runs the quick scan: it finds the stocks with prices (and drops ones too new to analyse).
   if (keep !== Infinity && list.symbols.length <= keep) {

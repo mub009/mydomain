@@ -6,6 +6,7 @@ import { runAnalysis } from "@/lib/pipeline";
 import { addEvent, endRun, getRun, newRun, nextEvent } from "@/lib/run-store";
 import { after } from "next/server";
 import type { RunRequest, StreamEvent } from "@/lib/types";
+import { SECTOR_NAMES } from "@/lib/market/sector-names";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // a full live run can take a few minutes on a hosted server
@@ -44,7 +45,12 @@ function validate(body: unknown): RunRequest | string {
   if (!(MIN_PROFIT_CHOICES as readonly number[]).includes(minProfitPct)) return `minProfitPct must be one of ${MIN_PROFIT_CHOICES.join(", ")}`;
   const research = b.research === undefined ? SHORTLIST : Number(b.research);
   if (!(RESEARCH_CHOICES as readonly number[]).includes(research)) return `research must be one of ${RESEARCH_CHOICES.join(", ")} (0 = all)`;
-  return { symbols, top, riskPerTrade, capital, minProfitPct, research, demo: Boolean(b.demo) && process.env.ALLOW_DEMO_DATA === "true", aiNotes: Boolean(b.aiNotes), sectors, ...(universe ? { universe } : {}) };
+  let onlySectors: string[] | undefined;
+  if (b.onlySectors !== undefined && b.onlySectors !== null) {
+    if (!Array.isArray(b.onlySectors) || b.onlySectors.some((x) => !(SECTOR_NAMES as readonly string[]).includes(x))) return "onlySectors must be a list of sector names";
+    onlySectors = b.onlySectors.length && b.onlySectors.length < SECTOR_NAMES.length ? [...new Set(b.onlySectors)] : undefined;
+  }
+  return { ...(onlySectors ? { onlySectors } : {}), symbols, top, riskPerTrade, capital, minProfitPct, research, demo: Boolean(b.demo) && process.env.ALLOW_DEMO_DATA === "true", aiNotes: Boolean(b.aiNotes), sectors, ...(universe ? { universe } : {}) };
 }
 
 /**

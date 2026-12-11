@@ -5,6 +5,7 @@ import { ChevronDown, Download, FastForward, Loader2, Play, SlidersHorizontal } 
 import { Button } from "@/components/ui/button";
 import { Field, inputClass, Segmented } from "@/components/ui/segmented";
 import { StockGroupPicker } from "./stock-group-picker";
+import { SectorPicker } from "./sector-picker";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { type Speed, symbolsOf, useBusy, useDesk } from "@/store/desk";
@@ -48,7 +49,7 @@ export function AnalysisToolbar() {
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><SlidersHorizontal className="size-4" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-semibold">Analysis settings</span>
-          <span className="block truncate text-xs text-muted-foreground">{UNI[s.universe]} · {s.top ? `top ${s.top}` : "all picks"}{big ? ` · research ${s.research ? s.research.toLocaleString("en-IN") : "all"}` : ""} · {s.minProfit ? `${s.minProfit}%+ profit` : "any profit"} · {s.risk}% risk{s.capital ? ` · ₹${Number(s.capital).toLocaleString("en-IN")}` : ""}</span>
+          <span className="block truncate text-xs text-muted-foreground">{UNI[s.universe]}{s.onlySectors.length ? ` · ${s.onlySectors.length <= 2 ? s.onlySectors.join(", ") : `${s.onlySectors.length} sectors`}` : ""} · {s.top ? `top ${s.top}` : "all picks"}{big ? ` · research ${s.research ? s.research.toLocaleString("en-IN") : "all"}` : ""} · {s.minProfit ? `${s.minProfit}%+ profit` : "any profit"} · {s.risk}% risk{s.capital ? ` · ₹${Number(s.capital).toLocaleString("en-IN")}` : ""}</span>
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
@@ -58,6 +59,10 @@ export function AnalysisToolbar() {
         <Segmented label="Stock universe" value={s.universe} onChange={(universe) => s.set({ universe })}
           className="max-md:grid max-md:h-auto max-md:grid-cols-4 max-md:gap-1 max-md:[&>button]:h-9 [&>button]:whitespace-nowrap"
           options={[{ value: "large", label: "Large" }, { value: "mid", label: "Mid" }, { value: "small", label: "Small" }, { value: "all", label: "All caps" }, { value: "nifty500", label: "Nifty 500" }, { value: "allnse", label: "All NSE" }, { value: "custom", label: "My Stocks" }]} />
+      </Field>
+
+      <Field label="Sectors">
+        <SectorPicker />
       </Field>
 
       <Field label="Top picks">

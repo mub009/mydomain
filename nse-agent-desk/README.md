@@ -4,6 +4,10 @@ An AI stock research desk for the Indian market (NSE / Nifty 50). Four AI agents
 
 > Research tool only, not investment advice. Entry, stop-loss and target are research scenarios, not guaranteed prices. The scoring rules are simple technical signals and have not been backtested.
 
+## Choose sectors (Analysis settings)
+
+**Sectors** in Analysis settings opens a list of every sector with a search box. Tick the sectors to analyse, or use **Select all** (the default), **Select shown** (everything matching the search) or **Clear**. The run then covers only stocks in those sectors, on any list (Large, Mid, Small, Nifty 500, All NSE or My Stocks). On All NSE the sector is known for about 750 stocks; the rest count as *Other*. The choice is remembered in this browser.
+
 ## Bank Scanner (Banks menu)
 
 Banks are judged the way banks should be: no debt/equity, since deposits are a bank's raw material. All 40 listed banks are split into **Private**, **Public sector** and **Small finance**, and each bank is scored 0-100 only against its own group.
