@@ -15,6 +15,7 @@ import { useDesk } from "@/store/desk";
 import { useHoldings } from "@/store/holdings";
 import { useQuotes } from "@/store/quotes";
 import { liveHoldings, livePositions, liveTotals } from "@/lib/live-holdings";
+import { fromEarlierDay, settlePositions } from "@/lib/settle-positions";
 
 type Totals = { invested: number; value: number; pnl: number; pnlPct: number; dayPnl: number; positionsPnl: number };
 interface Account {
@@ -187,7 +188,13 @@ export function ZerodhaCard() {
   useEffect(() => { if (DESK_API && ready && !token) setNote(null); }, [ready, token]); // logged out: drop old messages
 
   // With the NSE Desk API (Laravel), accounts belong to your login; otherwise this site's own routes.
-  const show = useCallback((st: State) => {
+  const show = useCallback((raw: State) => {
+    // Saved from an earlier day (Kite session ended): delivery buys have moved to Holdings, as in Zerodha.
+    const st: State = { ...raw, accounts: (raw.accounts ?? []).map((a) => {
+      if (!fromEarlierDay(a.syncedAt ?? raw.at) || !a.positions?.length) return a;
+      const { holdings, positions } = settlePositions(a.holdings ?? [], a.positions);
+      return { ...a, holdings, positions };
+    }) };
     setS(st);
     // Let the stock window and the sell check know what you hold.
     useHoldings.getState().setZerodha((st.accounts ?? []).flatMap((a) => (a.holdings ?? []).map((h) => ({ symbol: h.symbol, qty: h.qty, avgPrice: h.avgPrice, source: `Zerodha ${a.user?.id ?? ""}`.trim() }))));
