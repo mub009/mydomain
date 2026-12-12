@@ -11,6 +11,8 @@ import { useDesk, useStockResult } from "@/store/desk";
 import { AgentAvatar } from "./agent-avatar";
 import { DebtCheckSection } from "./debt-check-section";
 import { PeCard } from "./pe-card";
+import { BankCheckCard } from "./bank-check-card";
+import { groupOf } from "@/lib/banks/list";
 import { debtCheck } from "@/lib/company/debt-check";
 import { CapTag, EpsGrowth } from "./fundamentals";
 import { VerdictBadge } from "./primitives";
@@ -256,7 +258,9 @@ export function CompanyTab({ d }: { d: Decision }) {
       {!r.sample && <PeCard symbol={d.symbol} />}
 
       {/* Debt check: profit vs borrowing */}
-      {(() => { const dc = debtCheck(r.years, r.quality.financialSector); return dc ? <DebtCheckSection c={dc} /> : null; })()}
+      {/* Banks: bank-specific checks against banks of the same kind, instead of the debt check */}
+      {groupOf(d.symbol) ? <BankCheckCard symbol={d.symbol} />
+        : (() => { const dc = debtCheck(r.years, r.quality.financialSector); return dc ? <DebtCheckSection c={dc} /> : null; })()}
 
       {/* Peers */}
       <Section title={`Peers · ${d.sector}`} right={<span className="text-[11px] text-muted-foreground">from this run’s stock list</span>}>

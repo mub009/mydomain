@@ -8,19 +8,14 @@ An AI stock research desk for the Indian market (NSE / Nifty 50). Four AI agents
 
 **Sectors** in Analysis settings opens a list of every sector with a search box. Tick the sectors to analyse, or use **Select all** (the default), **Select shown** (everything matching the search) or **Clear**. The run then covers only stocks in those sectors, on any list (Large, Mid, Small, Nifty 500, All NSE or My Stocks). On All NSE the sector is known for about 750 stocks; the rest count as *Other*. The choice is remembered in this browser.
 
-## Bank Scanner (Banks menu)
+## Bank check (stock report, Company tab)
 
-Banks are judged the way banks should be: no debt/equity, since deposits are a bank's raw material. All 40 listed banks are split into **Private**, **Public sector** and **Small finance**, and each bank is scored 0-100 only against its own group.
+When the stock is a bank, the Company tab shows a **Bank check** in place of the debt check. Banks are not judged on debt/equity, since deposits are what a bank lends out. Each bank is compared only with banks of its own kind: **Private**, **Public sector** or **Small finance**.
 
-- **Asset quality** (25%): credit cost = provisions for bad loans ÷ loans, and whether it is rising. Provisions are worked out from the accounts as operating profit − profit before tax.
-- **Profitability** (30%): ROA, ROE, NIM, cost-to-income, operating and net profit growth, plus the latest quarter against a year ago.
-- **Funding** (15%): deposit growth against loan growth, credit-deposit ratio and cost of funds.
-- **Capital** (10%): equity ÷ assets and new shares issued.
-- **Value** (20%): P/B and P/E.
-
-Flags: Fundamentally strong, Undervalued, Improving, Sustainable growth, Positive or Negative quarter, Asset quality worsening, Margin pressure, Funding strain, Diluting shareholders. Click a bank to open its full research.
-
-**Not in the data feed:** GNPA, NNPA, PCR, slippages, write-offs, restructured loans, CASA, LCR, CRAR, CET1, Tier 1/2 and RWA. These come from each bank's investor presentation. Banks with large subsidiaries are reported consolidated.
+- **Score 0-100** in five parts. Asset quality is 25%: credit cost (money set aside for bad loans ÷ loans) and whether it is rising. Profitability is 30%: ROA, ROE, net interest margin, cost-to-income, and profit and operating profit growth. Funding is 15%: deposit growth against loan growth, credit-deposit ratio and cost of funds. Capital is 10%: equity ÷ assets and new shares issued. Value is 20%: P/B and P/E.
+- **Rank** within the group, each figure next to the group median, four years of results, and the group's full ranking. Tap a peer to open it.
+- **Flags:** Fundamentally strong, Undervalued, Improving, Sustainable growth, Positive or Negative quarter, Asset quality worsening, Margin pressure, Funding strain, Diluting shareholders.
+- **Not in the data feed:** GNPA, NNPA, PCR, slippages, write-offs, restructured loans, CASA, LCR, CRAR, CET1, Tier 1/2 and RWA. These come from the bank's investor presentation. Banks with large subsidiaries are reported consolidated.
 
 ## Home page and Overview
 
