@@ -72,6 +72,17 @@ class BusinessFeatures
     // Social Media, Multi QR, Reviews & QR), plus its other features' pages.
     public const MULTI_QR_HIDDEN = ['Logo', 'Hours', 'Services', 'SEO'];
 
+    // Manage-page sections an AI Google Review business without a website
+    // doesn't see. Social Media stays (its Google review link is set there),
+    // and Reviews & QR comes back with Multi QR, which uses it.
+    public const AI_REVIEW_HIDDEN = ['Hours', 'Services', 'Reviews & QR', 'SEO'];
+
+    /** Has AI Google Review but no website. */
+    public static function aiReviewWithoutWebsite(Business|array $business): bool
+    {
+        return self::has($business, self::AI_REVIEW) && ! self::has($business, self::WEBSITE);
+    }
+
     /** Has Multi QR but no website. */
     public static function multiQrWithoutWebsite(Business|array $business): bool
     {
@@ -156,6 +167,12 @@ class BusinessFeatures
         // open. The logo stays when another feature (card, posters) uses it.
         if (in_array($section, self::MULTI_QR_HIDDEN, true) && self::multiQrWithoutWebsite($business)
             && ! ($section === 'Logo' && array_filter([self::VISITING_CARD, self::GOLD_RATE, self::AI_REVIEW, self::ONE_REVIEW], fn ($f) => self::has($business, $f)))) {
+            return false;
+        }
+        // AI Google Review without a website: none of the listing extras,
+        // except Reviews & QR when Multi QR needs it.
+        if (in_array($section, self::AI_REVIEW_HIDDEN, true) && self::aiReviewWithoutWebsite($business)
+            && ! ($section === 'Reviews & QR' && self::has($business, self::MULTI_QR))) {
             return false;
         }
         // Otherwise Multi QR, which puts the business's QR boards on its

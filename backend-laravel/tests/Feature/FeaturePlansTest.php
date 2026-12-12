@@ -471,4 +471,22 @@ class FeaturePlansTest extends TestCase
         $this->get("/dashboard/businesses/{$business->id}?section=".urlencode('Your Plan'))->assertOk()
             ->assertSee('Expired on')->assertSee('Switched off until renewed')->assertSee('1 of 6 features active');
     }
+
+    public function test_an_ai_google_review_business_skips_the_listing_sections(): void
+    {
+        $ai = ['features' => ['AI_REVIEW']];
+        foreach (['SEO', 'Services', 'Reviews & QR', 'Hours'] as $section) {
+            $this->assertFalse(BusinessFeatures::allowsSection($ai, $section), $section);
+        }
+        foreach (['Contact', 'Logo', 'Social Media', 'AI Google Review', 'Your Plan'] as $section) {
+            $this->assertTrue(BusinessFeatures::allowsSection($ai, $section), $section);
+        }
+        // Multi QR keeps the boards page it uses.
+        $this->assertTrue(BusinessFeatures::allowsSection(['features' => ['AI_REVIEW', 'MULTI_QR']], 'Reviews & QR'));
+        $this->assertFalse(BusinessFeatures::allowsSection(['features' => ['AI_REVIEW', 'MULTI_QR']], 'Hours'));
+        // With a website nothing changes.
+        foreach (['SEO', 'Services', 'Hours'] as $section) {
+            $this->assertTrue(BusinessFeatures::allowsSection(['features' => ['AI_REVIEW', 'WEBSITE']], $section), $section);
+        }
+    }
 }
