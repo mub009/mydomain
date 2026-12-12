@@ -4,6 +4,22 @@ An AI stock research desk for the Indian market (NSE / Nifty 50). Four AI agents
 
 > Research tool only, not investment advice. Entry, stop-loss and target are research scenarios, not guaranteed prices. The scoring rules are simple technical signals and have not been backtested.
 
+## Multibagger chances (Overview and Sharks)
+
+After a run, **Multibagger chances** lists the stocks with the traits multi-baggers usually share, each scored out of 100. Expand a stock to see **Why it could multiply** and its **Risks**.
+
+| Trait | Points |
+|---|---|
+| Room to grow (small company) | up to 18 |
+| Profit growth (EPS) | up to 22 |
+| Research desk: growth, profitability and valuation | up to 21 |
+| Long-term view ACCUMULATE | 12 |
+| Trend: turning up from a bottom or rising, charts bullish | up to 9 |
+| Sector beating the Nifty | 5 |
+| A big investor bought it today (NSE bulk/block deal) | 8 |
+
+Points come off for shrinking profits, an expensive valuation, a weak long-term view, a falling price and thin trading. Stocks rated AVOID, red-flagged or illiquid are left out. Small caps, Nifty 500 or All NSE find the most. This is a research screen, not a forecast.
+
 ## Big Sharks (Sharks menu)
 
 Profiles of India's best-known investors: Radhakishan Damani, Rakesh & Rekha Jhunjhunwala, Vijay Kedia, Ashish Kacholia, Dolly Khanna, Mukul Agrawal, Porinju Veliyath, Sunil Singhania, Ashish Dhawan, Anil Kumar Goel and Madhusudan Kela. For each one:

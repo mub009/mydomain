@@ -4,6 +4,7 @@
 import { ExternalLink, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/desk/shell";
+import { MultibaggerCard } from "@/components/desk/multibagger-card";
 import { SHARKS, type Shark } from "@/lib/sharks/investors";
 import type { Deal } from "@/lib/sharks/deals";
 import { cn } from "@/lib/utils";
@@ -102,6 +103,10 @@ export default function SharksPage() {
               ) : <p className="text-[12.5px] text-muted-foreground">None of the {result.all.length} stocks in your last run fit this style. Try a bigger list (Nifty 500 or All NSE).</p>}
             <p className="text-[11px] text-muted-foreground">A rough screen based on their known style, using this app&apos;s data. It is not their actual picks.</p>
           </section>
+
+          {result ? <MultibaggerCard result={result} /> : (
+            <section className="card p-4"><h2 className="text-[14px] font-semibold">Multibagger chances</h2><p className="mt-1 text-[12.5px] text-muted-foreground">Run an analysis on the Overview page (Small caps, Nifty 500 or All NSE work best) to see stocks with multi-bagger traits, with the reasons and risks for each.</p></section>
+          )}
 
           <section className="card space-y-2 p-4">
             <h2 className="text-[14px] font-semibold">All sharks&apos; deals today</h2>

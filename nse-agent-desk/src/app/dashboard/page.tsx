@@ -9,6 +9,7 @@ import { FinalPicksTable, PicksWaiting } from "@/components/desk/final-picks-tab
 import { MessageFeed } from "@/components/desk/message-feed";
 import { MorningNewsCard, VixCard } from "@/components/desk/morning-cards";
 import { DiversificationCard } from "@/components/desk/diversification-card";
+import { MultibaggerCard } from "@/components/desk/multibagger-card";
 import { SectorStrengthCard } from "@/components/desk/sector-ui";
 import { GeopoliticsCard, MacroCard } from "@/components/desk/macro-ui";
 import { PolicyCard } from "@/components/desk/policy-ui";
@@ -159,6 +160,8 @@ export default function OverviewPage() {
                 empty={trade === "Long swing" ? "No stock is clearly turning up from a bottom in this run. Try a bigger list (Nifty 500 or All NSE)."
                   : allPicks.length ? "No pick matches this filter. Choose All to see every pick." : undefined} /> : <PicksWaiting stage={stage} idle={idle} />}
             </section>
+
+            {r && done && <MultibaggerCard result={r} />}
 
             {balance && <DiversificationCard d={balance} title="Portfolio balance of these picks"
               subtitle={r?.picks.some((p) => p.investment) ? "Weighted by the suggested investment in each pick." : "Weighted by one share of each pick; enter your capital for real weights."} />}
