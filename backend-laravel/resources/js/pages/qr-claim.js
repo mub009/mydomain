@@ -117,7 +117,8 @@ function claimForm() {
 // A code not added yet can also go on an NFC tag: the tag opens the same
 // address as the printed QR, so it follows the board once it's activated.
 function nfcOption(l) {
-  if (!data.canClaim || !l.url) return "";
+  // Anyone can write it, signed in or not: the tag only holds the public scan address.
+  if (!l.url) return "";
   return `<div class="mt-4 rounded-lg border border-gray-200 p-3">
     <p class="flex items-center gap-1.5 text-sm font-bold text-ink-900">${icon("radio", { size: 15, className: "text-brand-600" })} Use an NFC tag too</p>
     <p class="mt-0.5 text-xs text-ink-500">Write this code's link to an NFC tag. Tapping the tag works just like scanning ${esc(l.code)}.</p>
