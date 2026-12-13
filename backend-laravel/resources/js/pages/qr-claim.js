@@ -1,6 +1,7 @@
 import { api, errorMessage } from "../lib/api";
 import { CHANNEL_LABELS, MARKKITO_CHANNELS, channelOptions } from "../lib/channels";
 import { icon } from "../lib/icons";
+import { writeNfc } from "../lib/nfc";
 import { $, esc, pageData, spinner } from "../lib/ui";
 
 const data = pageData("qr-claim-data");
@@ -113,13 +114,24 @@ function claimForm() {
   </div>`;
 }
 
+// A code not added yet can also go on an NFC tag: the tag opens the same
+// address as the printed QR, so it follows the board once it's activated.
+function nfcOption(l) {
+  if (!data.canClaim || !l.url) return "";
+  return `<div class="mt-4 rounded-lg border border-gray-200 p-3">
+    <p class="flex items-center gap-1.5 text-sm font-bold text-ink-900">${icon("radio", { size: 15, className: "text-brand-600" })} Use an NFC tag too</p>
+    <p class="mt-0.5 text-xs text-ink-500">Write this code's link to an NFC tag. Tapping the tag works just like scanning ${esc(l.code)}.</p>
+    <button type="button" class="btn-secondary mt-2 w-full py-2" data-write-nfc>${icon("radio", { size: 15 })} Write NFC</button>
+  </div>`;
+}
+
 function lookupView(l) {
   let status = "";
   if (l.status === "ASSIGNED")
     status = `<p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">This board is already attached to <span class="font-semibold">${esc(l.business?.name)}</span>. Contact the admin if it needs to be moved.</p>`;
   else if (l.status === "DISABLED")
     status = '<p class="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">This board has been disabled. Please ask the admin for a replacement.</p>';
-  else if (l.status === "UNASSIGNED") status = claimForm();
+  else if (l.status === "UNASSIGNED") status = claimForm() + nfcOption(l);
 
   return `<div class="mt-4">
     <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
@@ -184,6 +196,7 @@ root.addEventListener("change", (e) => {
 root.addEventListener("click", (e) => {
   if (e.target.closest("[data-check]")) runLookup(state.code);
   if (e.target.closest("[data-claim]")) claim();
+  if (e.target.closest("[data-write-nfc]") && state.lookup?.url) writeNfc({ label: state.lookup.code, url: state.lookup.url });
 });
 
 // Only owners/dealers/admins can attach a board, so only they need the list.

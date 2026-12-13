@@ -231,6 +231,8 @@ class QrCodeController extends Controller
             'code' => $qr->code, 'status' => $qr->status, 'channel' => $qr->channel,
             'batchLabel' => $qr->batchLabel, 'scanCount' => $qr->scanCount,
             'assignedAt' => $qr->assignedAt, 'business' => $qr->business,
+            // The address the printed QR holds, for writing it to an NFC tag.
+            'url' => \App\Support\MultiQr::boardUrl($qr->code),
         ]);
     }
 
