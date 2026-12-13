@@ -146,7 +146,7 @@ class MultiQrTest extends TestCase
         $this->get("/dashboard/businesses/{$this->business->id}")->assertOk()->assertSee('Multi QR');
         $this->get("/dashboard/businesses/{$this->business->id}?section=".urlencode('Multi QR'))->assertOk()
             ->assertSee('Follow us on Instagram')->assertSee('MK-100001')->assertSee('7 scans')
-            ->assertSee('Change code')->assertSee('No QR code yet')->assertSee('Download all');
+            ->assertSee('Change code')->assertSee('No QR code yet')->assertSee('Write NFC')->assertSee('Download all');
 
         // Without the feature the section isn't offered.
         $this->business->update(['features' => ['WEBSITE']]);

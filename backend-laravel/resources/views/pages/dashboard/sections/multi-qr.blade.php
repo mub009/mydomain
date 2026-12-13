@@ -24,7 +24,7 @@
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
           <h3 class="flex items-center gap-1.5 font-bold text-ink-900"><x-icon name="qr-code" :size="16" class="text-brand-600" /> Multi QR</h3>
-          <p class="mt-0.5 max-w-2xl text-sm text-ink-500">Give each of your links its own QR code: type the code printed on a QR sticker or board (like MK-100123), or pick one of your codes. Each opens straight to that link. To change a link's code, tap <b>Change code</b>.</p>
+          <p class="mt-0.5 max-w-2xl text-sm text-ink-500">Give each of your links its own QR code: type the code printed on a QR sticker or board (like MK-100123), or pick one of your codes. Each opens straight to that link. To change a link's code, tap <b>Change code</b>. A link without a code can be written to an NFC tag instead: tap <b>Write NFC</b>.</p>
         </div>
         @if ($assigned->isNotEmpty())
           <button type="button" class="btn-primary shrink-0 px-4 py-2 text-sm" data-download-all><x-icon name="download" :size="15" /> <span>Download all</span></button>
@@ -76,7 +76,8 @@
               <div class="mt-4 flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-200 px-3 py-6 text-center">
                 <x-icon name="qr-code" :size="28" class="text-ink-300" />
                 <p class="mt-1.5 text-sm font-semibold text-ink-700">No QR code yet</p>
-                <p class="text-xs text-ink-500">Assign one below.</p>
+                <p class="text-xs text-ink-500">Assign one below, or write the link to an NFC tag.</p>
+                <button type="button" class="btn-secondary mt-3 px-3 py-1.5 text-sm" data-write-nfc><x-icon name="radio" :size="15" /> Write NFC</button>
               </div>
             @endif
 
