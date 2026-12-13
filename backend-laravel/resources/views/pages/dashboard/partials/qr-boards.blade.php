@@ -79,6 +79,8 @@
           <button type="button" data-qr-png="{{ $board['code'] }}" class="btn-secondary px-3 py-1.5 text-sm"><x-icon name="download" :size="14" /> PNG</button>
           @if ($board['status'] === 'UNASSIGNED')
             <a href="/qr/{{ $board['code'] }}" class="btn-secondary px-3 py-1.5 text-sm"><x-icon name="link-2" :size="14" /> Attach to a shop</a>
+          @elseif ($board['status'] === 'ASSIGNED')
+            <button type="button" data-detach-board="{{ $board['id'] }}" data-code="{{ $board['code'] }}" data-shop="{{ $board['business']['name'] ?? '' }}" class="btn-secondary px-3 py-1.5 text-sm text-red-700 hover:border-red-300"><x-icon name="unlink" :size="14" /> Detach</button>
           @endif
         </div>
       </div>

@@ -216,6 +216,27 @@ class QrCodeController extends Controller
         return ApiResponse::ok($qr);
     }
 
+    // A dealer takes one of their boards off its shop and link: it goes back
+    // to waiting, free to attach again. Their boards are the ones they made
+    // or attached, and any on a shop they registered.
+    public function detach(Request $request, string $id)
+    {
+        $actor = $request->attributes->get('auth');
+        $qr = ReviewQrCode::with('business:id,createdById')->find($id);
+        $theirs = $qr && ($qr->createdById === $actor['sub'] || $qr->assignedById === $actor['sub']
+            || ($qr->business && $qr->business->createdById === $actor['sub']));
+        if (! $theirs) {
+            throw ApiException::notFound('QR code not found');
+        }
+        if ($qr->status !== 'ASSIGNED') {
+            throw ApiException::badRequest("{$qr->code} isn't attached to a shop");
+        }
+
+        $qr->update(['status' => 'UNASSIGNED', 'businessId' => null, 'channel' => null, 'assignedAt' => null, 'assignedById' => null]);
+
+        return ApiResponse::ok($qr->only(['id', 'code', 'status', 'channel', 'businessId']));
+    }
+
     // --- Shop-facing -----------------------------------------------------
 
     // Public lookup used by the confirm screen after a shop scans a board.

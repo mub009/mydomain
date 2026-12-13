@@ -3,7 +3,7 @@ import { initCommissionCharts } from "../lib/commission-charts";
 import { icon } from "../lib/icons";
 import { initQrBoards } from "../lib/qr-boards";
 import { $, $$, alertBox, esc } from "../lib/ui";
-import { copyField, initCloneButtons, initLiveSearch, resetPasswordModal, showFlash, statusBadgeClass, whatsappShareButton } from "../lib/widgets";
+import { copyField, initCloneButtons, reloadWithFlash, initLiveSearch, resetPasswordModal, showFlash, statusBadgeClass, whatsappShareButton } from "../lib/widgets";
 
 showFlash();
 initCloneButtons();
@@ -75,4 +75,19 @@ if ($("[data-dealer-qr]")) {
     max: 100,
     onError: (message) => ($("[data-qr-error]").innerHTML = alertBox(message)),
   });
+  // Detach: takes a board off its shop and link, back to waiting.
+  $$("[data-detach-board]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const { detachBoard: id, code, shop } = button.dataset;
+      if (!window.confirm(`Detach ${code}${shop ? ` from ${shop}` : ""}? Scans stop opening its link, and the code is free to attach again.`)) return;
+      button.disabled = true;
+      try {
+        await api.post(`/qr-codes/mine/${id}/detach`);
+        reloadWithFlash(`${code} detached. It's free to attach again.`);
+      } catch (err) {
+        $("[data-qr-error]").innerHTML = alertBox(errorMessage(err));
+        button.disabled = false;
+      }
+    }),
+  );
 }

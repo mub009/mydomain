@@ -191,4 +191,27 @@ class MultiQrTest extends TestCase
         $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withSite, 'Hours'));
         $this->assertTrue(\App\Support\BusinessFeatures::allowsSection($withSite, 'Logo'));
     }
+
+    public function test_a_dealer_detaches_a_code_from_its_shop(): void
+    {
+        $this->assign($this->dealer, 'INSTAGRAM', 'MK-100001')->assertOk();
+        $board = ReviewQrCode::where('code', 'MK-100001')->first();
+        $this->assertSame('ASSIGNED', $board->status);
+
+        // Another dealer can't touch it.
+        $other = $this->user('DEALER', ['privileges' => ['MANAGE_LISTINGS']]);
+        $this->postJson("/api/v1/qr-codes/mine/{$board->id}/detach", [], $this->auth($other))->assertNotFound();
+
+        $this->postJson("/api/v1/qr-codes/mine/{$board->id}/detach", [], $this->auth($this->dealer))->assertOk();
+        $board->refresh();
+        $this->assertSame(['UNASSIGNED', null, null], [$board->status, $board->businessId, $board->channel]);
+        // Once free, detaching again is refused.
+        $this->postJson("/api/v1/qr-codes/mine/{$board->id}/detach", [], $this->auth($this->dealer))->assertStatus(400);
+
+        // The dealer's QR Boards tab offers Detach on an attached board.
+        $this->assign($this->dealer, 'INSTAGRAM', 'MK-100002')->assertOk();
+        $this->withoutVite();
+        $this->post('/login', ['email' => $this->dealer->email, 'password' => 'Password123!']);
+        $this->get('/dashboard?tab=qr')->assertOk()->assertSee('data-detach-board', false);
+    }
 }
