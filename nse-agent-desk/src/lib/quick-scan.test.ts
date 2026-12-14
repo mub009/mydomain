@@ -105,3 +105,17 @@ describe("quick scan", () => {
     expect(line).toContain("150 strongest");
   });
 });
+
+describe("renewable energy makers count as Energy", () => {
+  it("Suzlon and solar/wind makers are Energy, other capital goods stay", async () => {
+    const { sectorOf } = await import("./market/universe");
+    expect(sectorOf("SUZLON")).toBe("Energy");
+    expect(sectorFromIndustry("Capital Goods", "Suzlon Energy Limited")).toBe("Energy");
+    expect(sectorFromIndustry("Capital Goods", "Waaree Energies Limited")).toBe("Capital Goods"); // by name only when it says solar/wind/renewable
+    expect(sectorFromIndustry("Capital Goods", "Premier Solar Ltd")).toBe("Energy");
+    expect(sectorFromIndustry("Capital Goods", "Bharat Heavy Electricals Ltd")).toBe("Capital Goods");
+    expect(sectorFromIndustry("Power", "NTPC Ltd")).toBe("Utilities");
+    const { parseIndexCsv } = await import("./market/lists");
+    expect(parseIndexCsv("Company Name,Industry,Symbol,Series,ISIN Code\nWaaree Energies Ltd.,Capital Goods,WAAREEENER,EQ,X").sectors.WAAREEENER).toBe("Energy");
+  });
+});

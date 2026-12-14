@@ -4,7 +4,7 @@
  * - All NSE: every share in NSE's main (EQ) series, about 2,000+ companies.
  * If NSE can't be reached, the built-in 110 stocks are used instead and the run says so.
  */
-import { ALL_CAPS, sectorOf } from "./universe";
+import { ALL_CAPS, sectorOf, RENEWABLE_ENERGY } from "./universe";
 
 export type BigUniverse = "nifty500" | "allnse";
 export const BIG_UNIVERSES: Record<BigUniverse, { label: string; about: string }> = {
@@ -59,6 +59,8 @@ const INDUSTRY: [RegExp, string][] = [
 /** A desk sector from NSE's industry name; banks are split out of Financial Services by name. */
 export function sectorFromIndustry(industry: string, company = ""): string {
   const ind = industry.trim();
+  // Wind and solar equipment makers sit under Capital Goods / Power at NSE; the desk calls them Energy.
+  if (/capital goods|electrical equipment|power/i.test(ind) && /\b(solar|wind|renewable|green energy)\b|suzlon/i.test(company)) return "Energy";
   if (/financial services/i.test(ind)) return /\bbank\b/i.test(company) && !/finance|housing/i.test(company) ? "Banks" : "Financials";
   for (const [re, s] of INDUSTRY) if (re.test(ind)) return s;
   const clean = ind.replace(/[^A-Za-z &]/g, "").trim().slice(0, 30);
@@ -94,7 +96,7 @@ export function parseIndexCsv(text: string): { symbols: string[]; sectors: Recor
     const s = (r["SYMBOL"] ?? "").toUpperCase();
     if (!SYMBOL.test(s) || (r["SERIES"] && r["SERIES"] !== "EQ")) continue;
     symbols.push(s);
-    if (r["INDUSTRY"]) sectors[s] = sectorFromIndustry(r["INDUSTRY"], r["COMPANY NAME"]);
+    if (r["INDUSTRY"]) sectors[s] = RENEWABLE_ENERGY.has(s) ? "Energy" : sectorFromIndustry(r["INDUSTRY"], r["COMPANY NAME"]);
   }
   return { symbols: [...new Set(symbols)], sectors };
 }

@@ -69,5 +69,13 @@ export function registerSectors(map: Record<string, string> | undefined) {
   for (const [k, v] of Object.entries(map ?? {})) if (!(k in NIFTY50_SECTORS || k in MIDCAP_SECTORS || k in SMALLCAP_SECTORS)) EXTRA_SECTORS[k] = v;
 }
 
+/**
+ * Renewable-energy equipment makers: NSE files them under Capital Goods (heavy electrical equipment),
+ * but they move with the energy and power cycle, so the desk calls them Energy.
+ */
+export const RENEWABLE_ENERGY = new Set([
+  "SUZLON", "INOXWIND", "INOXGREEN", "WAAREEENER", "WAAREERTL", "PREMIERENE", "WEBELSOLAR", "BORORENEW", "KPIGREEN", "ORIENTGREEN", "SWSOLAR",
+]);
+
 export const sectorOf = (symbol: string) =>
-  NIFTY50_SECTORS[symbol] ?? MIDCAP_SECTORS[symbol] ?? SMALLCAP_SECTORS[symbol] ?? EXTRA_SECTORS[symbol] ?? "Other";
+  (RENEWABLE_ENERGY.has(symbol) ? "Energy" : undefined) ?? NIFTY50_SECTORS[symbol] ?? MIDCAP_SECTORS[symbol] ?? SMALLCAP_SECTORS[symbol] ?? EXTRA_SECTORS[symbol] ?? "Other";

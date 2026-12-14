@@ -21,6 +21,7 @@ describe("stock search", () => {
     expect(appSector("Consumer Cyclical", "Auto Manufacturers")).toBe("Auto");
     expect(appSector("Basic Materials", "Steel")).toBe("Metals");
     expect(appSector("Healthcare", "Drug Manufacturers - Specialty & Generic")).toBe("Pharma");
+    expect(appSector("Industrials", "Solar")).toBe("Energy");
     expect(appSector(undefined)).toBeUndefined();
   });
 

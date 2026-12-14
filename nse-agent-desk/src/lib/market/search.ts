@@ -4,7 +4,7 @@
  * whole-sector groups.
  */
 import { COMPANY_NAMES } from "../news";
-import { MIDCAP_SECTORS, NIFTY50_SECTORS, SMALLCAP_SECTORS } from "./universe";
+import { MIDCAP_SECTORS, NIFTY50_SECTORS, RENEWABLE_ENERGY, SMALLCAP_SECTORS } from "./universe";
 
 export interface StockHit { symbol: string; name: string; sector?: string; industry?: string }
 export interface GroupHit { name: string; symbols: string[] }
@@ -15,6 +15,7 @@ const KNOWN: Record<string, string> = { ...SMALLCAP_SECTORS, ...MIDCAP_SECTORS, 
 /** Map Yahoo's sector and industry to the app's sector names. */
 export function appSector(sector?: string, industry?: string): string | undefined {
   const i = (industry ?? "").toLowerCase();
+  if (/solar|renewable|wind/.test(i)) return "Energy"; // wind and solar makers: Energy, not Capital Goods
   switch (sector) {
     case "Financial Services": return /bank/.test(i) ? "Banks" : "Financials";
     case "Technology": return /software|information|it services/.test(i) ? "IT" : "Capital Goods";
@@ -59,7 +60,7 @@ async function yahooSearch(q: string): Promise<StockHit[]> {
     .filter((x) => x.exchange === "NSI" && x.quoteType === "EQUITY" && x.symbol?.endsWith(".NS") && !/-(BL|BE|BZ|SM|ST|IL)\.NS$/.test(x.symbol))
     .map((x) => {
       const symbol = x.symbol!.slice(0, -3);
-      return { symbol, name: x.longname ?? x.shortname ?? symbol, sector: KNOWN[symbol] ?? appSector(x.sector, x.industry), industry: x.industry };
+      return { symbol, name: x.longname ?? x.shortname ?? symbol, sector: (RENEWABLE_ENERGY.has(symbol) ? "Energy" : undefined) ?? KNOWN[symbol] ?? appSector(x.sector, x.industry), industry: x.industry };
     });
 }
 
