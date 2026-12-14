@@ -4,6 +4,17 @@ An AI stock research desk for the Indian market (NSE / Nifty 50). Four AI agents
 
 > Research tool only, not investment advice. Entry, stop-loss and target are research scenarios, not guaranteed prices. The scoring rules are simple technical signals and have not been backtested.
 
+## Sector share (Positions, All my stocks)
+
+**By sector** in All my stocks shows, for each sector you hold:
+
+- **Share:** the part of your current value in that sector, with a bar that turns amber above 30%.
+- **Invested and value now.**
+- **Increase:** the gain or loss since you bought, in % and ₹.
+- **Today's move.**
+
+The line above the table names your best and weakest sector. Tap a sector to show only its stocks, and each stock line also shows its sector. Sectors come from the built-in lists and NSE's industry lists.
+
 ## Multibagger chances (Overview and Sharks)
 
 After a run, **Multibagger chances** lists the stocks with the traits multi-baggers usually share, each scored out of 100. Expand a stock to see **Why it could multiply** and its **Risks**.
