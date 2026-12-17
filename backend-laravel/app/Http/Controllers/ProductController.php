@@ -67,6 +67,20 @@ class ProductController extends Controller
         }
     }
 
+    // Trimmed, spaces squeezed, and the same spelling as an existing category
+    // ignoring case — so "cakes" joins "Cakes" rather than starting a new one.
+    private static function category(?string $value, string $businessId): ?string
+    {
+        $value = trim(preg_replace('/\s+/', ' ', (string) $value));
+        if ($value === '') {
+            return null;
+        }
+        $existing = Product::where('businessId', $businessId)->whereNotNull('category')->distinct()->pluck('category')
+            ->first(fn ($c) => mb_strtolower($c) === mb_strtolower($value));
+
+        return $existing ?? $value;
+    }
+
     private function productRules(bool $partial = false): array
     {
         $required = $partial ? 'sometimes' : 'required';
@@ -83,6 +97,7 @@ class ProductController extends Controller
             'stock' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'isActive' => ['sometimes', 'boolean'],
             'sortOrder' => ['sometimes', 'integer', 'min:0', 'max:9999'],
+            'category' => ['sometimes', 'nullable', 'string', 'max:60'],
         ];
     }
 
@@ -136,6 +151,7 @@ class ProductController extends Controller
             'stock' => $data['stock'] ?? 0,
             'isActive' => $data['isActive'] ?? true,
             'sortOrder' => $data['sortOrder'] ?? 0,
+            'category' => self::category($data['category'] ?? null, $businessId),
         ]);
 
         return ApiResponse::created($product);
@@ -161,6 +177,9 @@ class ProductController extends Controller
             $data['slug'] = $this->uniqueSlug($product->businessId, $data['name'], $product->id);
         }
 
+        if (array_key_exists('category', $data)) {
+            $data['category'] = self::category($data['category'], $product->businessId);
+        }
         $product->update($data);
 
         return ApiResponse::ok($product);

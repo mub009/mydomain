@@ -24,7 +24,7 @@ class LiveSite
     // match in a fresh render; outer blocks come before blocks they contain.
     private const BLOCKS = [
         '.mk-header-inner', '.mk-hero-split', '.mk-top', '.mk-hero', '.mk-strip', '.mk-chips',
-        '#about', '#gallery', '#services', '#hours', '.mk-social', '.mk-map-section',
+        '#about', '#gallery', '#services', '#products', '#hours', '.mk-social', '.mk-map-section',
         '.mk-contact-info', '.mk-footer', '.mk-float',
         // The Standard template's own markup.
         '.navbar-brand', '.main_banner', '.socail_feeds', '#map', '.contact_info', '#myButton',
@@ -34,7 +34,7 @@ class LiveSite
     // to the section the template puts them beside. The gallery is filled
     // from its own panel section, so it appears once photos are uploaded
     // there even on a page saved before it existed.
-    private const INSERTABLE = ['#gallery'];
+    private const INSERTABLE = ['#gallery', '#products'];
 
     /**
      * The saved page with its live blocks refreshed. $business must be

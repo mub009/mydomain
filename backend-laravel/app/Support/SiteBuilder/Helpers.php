@@ -108,10 +108,14 @@ class Helpers
         // apart from the listing's photo gallery. With none, the templates
         // draw their plain banner.
         // Each can carry a caption, shown over the bottom of its photo.
+        // A slide can be a video, and can open one product category (the
+        // Folder template's product list) when tapped.
         $slides = collect($business->site?->sliderImages ?? [])
             ->map(fn ($img) => [
                 'url' => self::escapeHtml(is_array($img) ? ($img['url'] ?? '') : $img),
                 'caption' => self::escapeHtml(is_array($img) ? trim((string) ($img['caption'] ?? '')) : ''),
+                'type' => is_array($img) && ($img['type'] ?? '') === 'video' ? 'video' : 'image',
+                'category' => self::escapeHtml(is_array($img) ? trim((string) ($img['category'] ?? '')) : ''),
             ])->values()->all();
 
         return [
@@ -166,6 +170,9 @@ class Helpers
                 'description' => self::escapeHtml($s->description ?? ''),
                 'price' => self::formatPrice($s->priceCents, $s->currency),
             ])->values(),
+            // The shop's products (shown by the Folder template), and their
+            // categories in the order they first appear.
+            ...self::productContext($business),
             'hours' => $business->hours->map(fn ($h) => [
                 'day' => self::DAY_NAMES[$h->dayOfWeek],
                 'value' => $h->isClosed ? 'Closed' : self::to12Hour($h->openTime).' – '.self::to12Hour($h->closeTime),
@@ -252,6 +259,29 @@ class Helpers
     }
 
     /** The sliders' settings with their defaults filled in. */
+    public const PRODUCT_LIMIT = 60;
+
+    private static function productContext(Business $business): array
+    {
+        $products = $business->products()->where('isActive', true)
+            ->orderBy('sortOrder')->orderByDesc('createdAt')->limit(self::PRODUCT_LIMIT)->get();
+
+        return [
+            'products' => $products->map(fn ($p) => [
+                'name' => self::escapeHtml($p->name),
+                'description' => self::escapeHtml($p->description ?? ''),
+                'price' => self::formatPrice($p->priceCents, $p->currency),
+                'was' => $p->compareAtCents && $p->compareAtCents > $p->priceCents ? self::formatPrice($p->compareAtCents, $p->currency) : '',
+                'imageUrl' => self::escapeHtml($p->imageUrl ?? ''),
+                'category' => self::escapeHtml($p->category ?? ''),
+                'soldOut' => $p->trackStock && $p->stock <= 0,
+                // The WhatsApp message a visitor sends to ask about it.
+                'ask' => rawurlencode("Hi, I'm interested in {$p->name}"),
+            ])->values()->all(),
+            'productCategories' => $products->pluck('category')->filter()->unique()->map(fn ($c) => self::escapeHtml($c))->values()->all(),
+        ];
+    }
+
     public static function sliderSettings(?\App\Models\BusinessSite $site): array
     {
         $s = (array) ($site?->sliderSettings ?? []);
@@ -343,6 +373,17 @@ class Helpers
      * animation, generated to match the number of photos the shop actually
      * has.
      */
+    // A top-slider slide's picture: its photo, or its video playing silently
+    // on a loop (phones only autoplay muted, inline video).
+    public static function slideMedia(array $slide, string $alt): string
+    {
+        if (($slide['type'] ?? 'image') === 'video') {
+            return "<video class=\"mk-slide-video\" src=\"{$slide['url']}\" autoplay muted loop playsinline preload=\"metadata\" style=\"width:100%;height:100%;object-fit:cover;display:block\"></video>";
+        }
+
+        return "<img src=\"{$slide['url']}\" alt=\"{$alt}\"/>";
+    }
+
     // A top-slider photo's caption, laid over the bottom of the photo.
     public static function slideCaption(array $slide): string
     {
@@ -354,7 +395,7 @@ class Helpers
         $slides = $ctx['slides'];
         $count = count($slides);
         $slidesHtml = $count
-            ? collect($slides)->map(fn ($s) => "<div class=\"mk-slide\"><img src=\"{$s['url']}\" alt=\"{$ctx['name']}\"/>".self::slideCaption($s).'</div>')->implode('')
+            ? collect($slides)->map(fn ($s) => '<div class="mk-slide">'.self::slideMedia($s, $ctx['name']).self::slideCaption($s).'</div>')->implode('')
             : "<div class=\"mk-slide {$emptyClass}\"><span>{$ctx['name']}</span></div>";
 
         if ($count <= 1) {

@@ -144,6 +144,41 @@ class UploadController extends Controller
         return ApiResponse::ok(['url' => Storage::disk('spaces')->url($path), 'backgroundRemoved' => $backgroundRemoved, 'method' => $method]);
     }
 
+    // Videos for the website's top slider (MP4 or WebM), stored as they are.
+    private const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+
+    private const VIDEO_EXTENSIONS = ['video/mp4' => 'mp4', 'video/webm' => 'webm'];
+
+    public function video(Request $request)
+    {
+        $actor = $request->attributes->get('auth');
+        if (! in_array($actor['role'], self::PURPOSES['site-slider']['roles'], true)) {
+            throw ApiException::forbidden('You cannot upload videos');
+        }
+        $file = $request->file('file');
+        if (! $file || ! $file->isValid()) {
+            throw ApiException::badRequest('No video was uploaded — it may be larger than the server accepts');
+        }
+        // Sniffed from the file's bytes, not the name the browser sent.
+        $extension = self::VIDEO_EXTENSIONS[$file->getMimeType()] ?? null;
+        if (! $extension) {
+            throw ApiException::badRequest('That file is not an MP4 or WebM video');
+        }
+        if ($file->getSize() > self::MAX_VIDEO_BYTES) {
+            throw ApiException::badRequest('That video is larger than 30MB. Try a shorter or smaller one.');
+        }
+
+        $path = 'businesses/slider-videos/'.Str::uuid().'.'.$extension;
+        try {
+            Storage::disk('spaces')->putFileAs(dirname($path), $file, basename($path), ['visibility' => 'public', 'ContentType' => $file->getMimeType()]);
+        } catch (Throwable $e) {
+            report($e);
+            throw new ApiException(500, 'INTERNAL_ERROR', "Could not upload that video \u{2014} check the server's DigitalOcean Spaces configuration");
+        }
+
+        return ApiResponse::ok(['url' => Storage::disk('spaces')->url($path)]);
+    }
+
     /**
      * @return array{0: string, 1: string} the file extension to store under, and its mime type
      */

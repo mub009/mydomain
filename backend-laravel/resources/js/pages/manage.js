@@ -1,6 +1,6 @@
 import { initAiDescription } from "../lib/ai-describe";
 import { initAssistant } from "../lib/assistant";
-import { api, errorMessage, uploadImage } from "../lib/api";
+import { api, errorMessage, uploadImage, uploadVideo } from "../lib/api";
 import { CHANNEL_LABELS, boardUrl, downloadDataUrl, renderQrDataUrl } from "../lib/channels";
 import { initSearchableSelects } from "../lib/searchable-select";
 import { initStateCity } from "../lib/state-city";
@@ -233,6 +233,8 @@ if (hoursForm) {
 // --- Photo boxes shared by Services, Slider and Our Gallery ------------------
 // Adding photos: each chosen photo gets its caption box straight away; they
 // upload together, in the order chosen, then onAdd gets [{url, caption}].
+const isVideo = (file) => file.type.startsWith("video/");
+
 function addPhotosWithCaptions(files, { purpose, where, onAdd }) {
   const modal = openModal(
     `Add ${files.length} photo${files.length === 1 ? "" : "s"}`,
@@ -242,7 +244,11 @@ function addPhotosWithCaptions(files, { purpose, where, onAdd }) {
         ${files
           .map(
             (f, i) => `<div class="flex items-center gap-3 rounded-lg border border-gray-200 p-2">
-              <img src="${URL.createObjectURL(f)}" alt="" class="h-16 w-24 shrink-0 rounded-md bg-gray-100 object-cover" />
+              ${
+                isVideo(f)
+                  ? `<video src="${URL.createObjectURL(f)}" muted playsinline class="h-16 w-24 shrink-0 rounded-md bg-gray-100 object-cover"></video>`
+                  : `<img src="${URL.createObjectURL(f)}" alt="" class="h-16 w-24 shrink-0 rounded-md bg-gray-100 object-cover" />`
+              }
               <div class="min-w-0 flex-1">
                 <p class="mb-1 truncate text-[11px] text-ink-400">${i + 1}. ${esc(f.name)}</p>
                 <input name="caption-${i}" maxlength="200" class="input py-1.5 text-sm" placeholder="Caption (optional)" />
@@ -263,7 +269,8 @@ function addPhotosWithCaptions(files, { purpose, where, onAdd }) {
     for (const [i, file] of files.entries()) {
       button.textContent = `Uploading ${i + 1} of ${files.length}…`;
       try {
-        added.push({ url: await uploadImage(file, purpose), caption: form.elements[`caption-${i}`].value.trim() });
+        const caption = form.elements[`caption-${i}`].value.trim();
+        added.push(isVideo(file) ? { url: await uploadVideo(file), caption, type: "video" } : { url: await uploadImage(file, purpose), caption });
       } catch (err) {
         showError(errorBox, `${file.name}: ${errorMessage(err)}`);
       }
@@ -307,6 +314,69 @@ function editPhotoModal({ title, url, caption, purpose, where, onSave }) {
       await onSave({ url: file ? await uploadImage(file, purpose) : url, caption: form.elements.caption.value.trim() });
     } catch (err) {
       showError(errorBox, errorMessage(err));
+      saveButton.disabled = false;
+      saveButton.textContent = "Save";
+    }
+  });
+}
+
+// Edit one top-slider slide: its photo or video, caption, and the product
+// category it opens on the website (the Folder template's product list).
+function editSlideModal({ title, slide, categories, onSave }) {
+  const media = (url, video) =>
+    video
+      ? `<video src="${esc(url)}" muted loop playsinline autoplay class="aspect-video w-full rounded-lg bg-gray-100 object-cover" data-edit-preview></video>`
+      : `<img src="${esc(url)}" alt="" class="aspect-video w-full rounded-lg bg-gray-100 object-cover" data-edit-preview />`;
+  const options = [...new Set([...categories, ...(slide.category ? [slide.category] : [])])];
+  const modal = openModal(
+    title,
+    `<form class="space-y-3">
+      <div data-edit-media>${media(slide.url, slide.type === "video")}</div>
+      <label class="btn-secondary w-full cursor-pointer py-2 text-sm">${icon("upload", { size: 14 })} <span data-edit-change>Change photo or video</span>
+        <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm" class="hidden" data-edit-file />
+      </label>
+      <div>
+        <label class="mb-1 block text-xs font-semibold text-ink-700" for="edit-caption">Caption (optional)</label>
+        <input id="edit-caption" name="caption" maxlength="200" class="input" value="${esc(slide.caption ?? "")}" placeholder="e.g. New arrivals" />
+      </div>
+      <div>
+        <label class="mb-1 block text-xs font-semibold text-ink-700" for="edit-category">When tapped, show products in</label>
+        <select id="edit-category" name="category" class="input">
+          <option value="">No category</option>
+          ${options.map((c) => `<option value="${esc(c)}" ${c === slide.category ? "selected" : ""}>${esc(c)}</option>`).join("")}
+        </select>
+        <p class="mt-1 text-[11px] text-ink-500">${
+          options.length
+            ? "On the Folder website template, tapping this slide lists only these products."
+            : "Give your products a category in Products, then pick one here."
+        }</p>
+      </div>
+      <p class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" data-slide-error hidden></p>
+      <button class="btn-primary w-full py-2.5" data-save>Save</button>
+    </form>`,
+  );
+  const form = $("form", modal.body);
+  let file = null;
+  $("[data-edit-file]", form).addEventListener("change", (e) => {
+    file = e.target.files[0] ?? null;
+    if (!file) return;
+    $("[data-edit-media]", form).innerHTML = media(URL.createObjectURL(file), isVideo(file));
+    $("[data-edit-change]", form).textContent = file.name;
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const saveButton = $("[data-save]", form);
+    saveButton.disabled = true;
+    saveButton.textContent = file ? "Uploading…" : "Saving…";
+    try {
+      let { url, type } = slide;
+      if (file) {
+        type = isVideo(file) ? "video" : "image";
+        url = type === "video" ? await uploadVideo(file) : await uploadImage(file, "site-slider");
+      }
+      await onSave({ url, type, caption: form.elements.caption.value.trim(), category: form.elements.category.value });
+    } catch (err) {
+      showError($("[data-slide-error]", form), errorMessage(err));
       saveButton.disabled = false;
       saveButton.textContent = "Save";
     }
@@ -426,6 +496,18 @@ if (imageSet) {
     button.addEventListener("click", () => {
       const i = Number(button.dataset.imageEdit);
       const current = typeof images[i] === "string" ? { url: images[i], caption: "" } : images[i];
+      if (kind === "slider") {
+        editSlideModal({
+          title: `Edit slide ${i + 1}`,
+          slide: current,
+          categories: imageSet.categories ?? [],
+          onSave: async (slide) => {
+            images[i] = slide;
+            await save(`Slide ${i + 1} saved.`);
+          },
+        });
+        return;
+      }
       editPhotoModal({
         title: `Edit photo ${i + 1}`,
         url: current.url,
@@ -776,6 +858,7 @@ function openProductForm(product) {
     form.compareAt.value = product.compareAtCents == null ? "" : String(product.compareAtCents / 100);
     form.imageUrl.value = product.imageUrl ?? "";
     form.sku.value = product.sku ?? "";
+    form.category.value = product.category ?? "";
     trackStock.checked = product.trackStock;
     form.stock.value = String(product.stock);
     form.isActive.checked = product.isActive ?? true;
@@ -793,6 +876,7 @@ function openProductForm(product) {
       compareAtCents: form.compareAt.value.trim() === "" ? null : Math.round(Number(form.compareAt.value) * 100),
       imageUrl: form.imageUrl.value.trim() || null,
       sku: form.sku.value.trim() || null,
+      category: form.category.value.trim() || null,
       trackStock: trackStock.checked,
       stock: Math.max(0, Math.round(Number(form.stock.value || 0))),
       isActive: form.isActive.checked,

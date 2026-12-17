@@ -51,6 +51,12 @@ class SiteThemes
             'line' => '#e2ece5', 'headerBg' => '#ffffff', 'headerText' => '#14281d',
             'radius' => '16px', 'font' => self::SANS, 'heading' => self::SANS, 'uppercase' => false,
         ],
+        'folder' => [
+            'accent' => '#4338ca', 'accentAlt' => '#3730a3', 'onAccent' => '#ffffff',
+            'bg' => '#fbfaf7', 'surface' => '#eef2ff', 'text' => '#1e1b4b', 'muted' => '#5b5f7a',
+            'line' => '#e4e6f2', 'headerBg' => '#ffffff', 'headerText' => '#1e1b4b',
+            'radius' => '14px', 'font' => self::SANS, 'heading' => self::SANS, 'uppercase' => false,
+        ],
         'standard' => [
             'accent' => '#ee1c25', 'accentAlt' => '#c8161e', 'onAccent' => '#ffffff',
             'bg' => '#ffffff', 'surface' => '#f1f7ff', 'text' => '#212529', 'muted' => '#6c757d',

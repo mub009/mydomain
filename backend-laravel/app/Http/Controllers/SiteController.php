@@ -191,7 +191,7 @@ class SiteController extends Controller
 
         // Each photo can carry a caption, shown with it on the website;
         // normalize older, caption-less entries saved as a plain URL.
-        $images = collect($images)->map(fn ($img) => is_array($img) ? ['url' => $img['url'] ?? '', 'caption' => $img['caption'] ?? ''] : ['url' => $img, 'caption' => ''])->all();
+        $images = collect($images)->map(fn ($img) => self::imageEntry($img, $kind))->all();
 
         $out = ['images' => $images, 'max' => $set['max'], 'settings' => self::movement(BusinessSite::where('businessId', $id)->first(), $kind === 'slider' ? 'hero' : 'gallery')];
         if ($kind === 'gallery') {
@@ -287,6 +287,20 @@ class SiteController extends Controller
         return ApiResponse::ok(['title' => $title !== '' ? $title : $default]);
     }
 
+    // One saved photo or slide as the dashboard edits it; older entries are a plain URL.
+    // Top-slider slides also say whether they're a video, and the product category they open.
+    private static function imageEntry(mixed $img, string $kind): array
+    {
+        $img = is_array($img) ? $img : ['url' => $img];
+        $entry = ['url' => $img['url'] ?? '', 'caption' => $img['caption'] ?? ''];
+
+        return $kind === 'slider' ? [
+            ...$entry,
+            'type' => ($img['type'] ?? 'image') === 'video' ? 'video' : 'image',
+            'category' => $img['category'] ?? '',
+        ] : $entry;
+    }
+
     // Replaces one set, in order. The website picks it up the next time it
     // is shown (see LiveSite) — no rebuild or publish needed.
     public function updateImages(Request $request, string $id, string $kind)
@@ -296,14 +310,30 @@ class SiteController extends Controller
         $set = self::IMAGE_SETS[$kind];
 
         // Each photo is {url, caption}; a plain URL is a photo with no caption.
+        // A top-slider slide can also be a video, and can open one product
+        // category on the website when tapped.
         $request->merge(['images' => collect($request->input('images', []))
             ->map(fn ($img) => is_array($img) ? $img : ['url' => $img, 'caption' => null])->all()]);
         $data = $request->validate([
             'images' => ['present', 'array', 'max:'.$set['max']],
             'images.*.url' => ['required', 'string', 'url:http,https', 'max:2048'],
             'images.*.caption' => ['nullable', 'string', 'max:200'],
+            'images.*.type' => ['sometimes', 'nullable', $kind === 'slider' ? 'in:image,video' : 'in:image'],
+            'images.*.category' => ['sometimes', 'nullable', 'string', 'max:60'],
         ]);
-        $stored = collect($data['images'])->map(fn ($img) => ['url' => $img['url'], 'caption' => trim((string) ($img['caption'] ?? ''))])->values()->all();
+        $stored = collect($data['images'])->map(function ($img) use ($kind) {
+            $entry = ['url' => $img['url'], 'caption' => trim((string) ($img['caption'] ?? ''))];
+            if ($kind === 'slider') {
+                if (($img['type'] ?? 'image') === 'video') {
+                    $entry['type'] = 'video';
+                }
+                if ($category = trim((string) ($img['category'] ?? ''))) {
+                    $entry['category'] = $category;
+                }
+            }
+
+            return $entry;
+        })->values()->all();
 
         $site = BusinessSite::updateOrCreate(['businessId' => $id], [$set['column'] => $stored ?: null]);
 

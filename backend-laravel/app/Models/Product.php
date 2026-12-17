@@ -18,7 +18,7 @@ class Product extends Model
 
     protected $fillable = [
         'businessId', 'name', 'slug', 'description', 'priceCents', 'compareAtCents', 'currency',
-        'imageUrl', 'sku', 'trackStock', 'stock', 'isActive', 'sortOrder',
+        'imageUrl', 'sku', 'trackStock', 'stock', 'isActive', 'sortOrder', 'category',
     ];
 
     protected function casts(): array

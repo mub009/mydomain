@@ -55,7 +55,7 @@ class SiteBuilderTest extends TestCase
             ->assertJsonPath('data.hasSavedDraft', false)
             ->assertJsonPath('data.templateId', 'standard')
             ->assertJsonPath('data.renderedTemplateId', 'standard')
-            ->assertJsonCount(7, 'data.templates');
+            ->assertJsonCount(8, 'data.templates');
 
         $html = $response->json('data.starterHtml');
         $this->assertStringContainsString("Alice&#039;s Diner", $html);
@@ -84,7 +84,7 @@ class SiteBuilderTest extends TestCase
         $business = $this->business($owner);
         $token = $this->token($owner);
 
-        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard'] as $id) {
+        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard', 'folder'] as $id) {
             $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", ['Authorization' => "Bearer {$token}"])
                 ->assertStatus(200)
                 ->assertJsonPath('data.templateId', $id);
@@ -182,10 +182,11 @@ class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('gallery-placeholder.svg', $this->getJson("/api/v1/businesses/{$business->id}/site/templates/classic", $auth)->json('data.html'));
 
         $picked = ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg'];
-        // Plain URLs are photos without a caption; each comes back as {url, caption}.
+        // Plain URLs are photos without a caption; each is saved as {url, caption}
+        // and read back with its type and category too.
         $asPhotos = array_map(fn ($u) => ['url' => $u, 'caption' => ''], $picked);
         $this->putJson($url, ['images' => $picked], $auth)->assertOk()->assertJsonPath('data.images', $asPhotos);
-        $this->getJson($url, $auth)->assertJsonPath('data.images', $asPhotos);
+        $this->getJson($url, $auth)->assertJsonPath('data.images', array_map(fn ($p) => [...$p, 'type' => 'image', 'category' => ''], $asPhotos));
 
         foreach (['classic', 'showcase', 'standard'] as $id) {
             $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
@@ -195,15 +196,15 @@ class SiteBuilderTest extends TestCase
 
         // A slider photo's caption shows over it on every template (escaped).
         $this->putJson($url, ['images' => [['url' => 'https://cdn.example.com/a.jpg', 'caption' => 'Fresh <daily>'], ['url' => 'https://cdn.example.com/b.jpg', 'caption' => '']]], $auth)->assertOk();
-        $this->getJson($url, $auth)->assertJsonPath('data.images.0', ['url' => 'https://cdn.example.com/a.jpg', 'caption' => 'Fresh <daily>']);
-        foreach (['standard', 'classic', 'showcase', 'modern', 'fresh', 'elegant', 'vibrant'] as $id) {
+        $this->getJson($url, $auth)->assertJsonPath('data.images.0', ['url' => 'https://cdn.example.com/a.jpg', 'caption' => 'Fresh <daily>', 'type' => 'image', 'category' => '']);
+        foreach (['standard', 'classic', 'showcase', 'modern', 'fresh', 'elegant', 'vibrant', 'folder'] as $id) {
             $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
             $this->assertSame(1, substr_count($html, '<span class="mk-slide-caption">Fresh &lt;daily&gt;</span>'), $id);
         }
         // A slider saved before captions existed (plain URLs) still shows.
         BusinessSite::where('businessId', $business->id)->update(['sliderImages' => json_encode(['https://cdn.example.com/old.jpg', 'https://cdn.example.com/old2.jpg'])]);
         $this->assertStringContainsString('old2.jpg', $this->getJson("/api/v1/businesses/{$business->id}/site/templates/classic", $auth)->json('data.html'));
-        $this->getJson($url, $auth)->assertJsonPath('data.images.0', ['url' => 'https://cdn.example.com/old.jpg', 'caption' => '']);
+        $this->getJson($url, $auth)->assertJsonPath('data.images.0', ['url' => 'https://cdn.example.com/old.jpg', 'caption' => '', 'type' => 'image', 'category' => '']);
 
         // Clearing the list leaves the slider empty.
         $this->putJson($url, ['images' => []], $auth)->assertOk()->assertJsonPath('data.images', []);
@@ -235,7 +236,7 @@ class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('<h2>Our Gallery</h2>', $html);
         $this->putJson("{$gallery}/title", ['title' => '  Our <Work>  '], $auth)->assertOk()->assertJsonPath('data.title', 'Our <Work>');
         $this->getJson($gallery, $auth)->assertJsonPath('data.title', 'Our <Work>');
-        foreach (['standard', 'classic', 'showcase', 'modern', 'fresh', 'elegant', 'vibrant'] as $id) {
+        foreach (['standard', 'classic', 'showcase', 'modern', 'fresh', 'elegant', 'vibrant', 'folder'] as $id) {
             $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
             $this->assertStringContainsString('Our &lt;Work&gt;', $html, $id);
             $this->assertStringNotContainsString('Our Gallery', $html, $id);
@@ -290,7 +291,7 @@ class SiteBuilderTest extends TestCase
         $business = $this->business($owner);
         $auth = ['Authorization' => "Bearer {$this->token($owner)}"];
 
-        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard'] as $id) {
+        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard', 'folder'] as $id) {
             // Saved as the builder would, plus a block the owner added themselves.
             $starter = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data');
             $this->putJson("/api/v1/businesses/{$business->id}/site", [
@@ -377,7 +378,7 @@ class SiteBuilderTest extends TestCase
         $this->assertStringContainsString('mk-about-text', $site['html']);
 
         // Every template marks its About us text.
-        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard'] as $id) {
+        foreach (['classic', 'showcase', 'modern', 'elegant', 'vibrant', 'fresh', 'standard', 'folder'] as $id) {
             $html = $this->getJson("/api/v1/businesses/{$business->id}/site/templates/{$id}", $auth)->json('data.html');
             $this->assertSame(1, substr_count($html, 'mk-about-text'), $id);
         }

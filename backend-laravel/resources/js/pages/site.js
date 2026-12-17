@@ -38,6 +38,28 @@ if (root?.querySelector(".glightbox2")) {
   GLightbox({ selector: ".glightbox2" });
 }
 
+// The Folder template's products: tap a category tab and only that
+// category's products show ("All" shows every one). A slider slide linked
+// to a category opens its tab.
+root?.querySelectorAll("[data-folder-products]").forEach((folder) => {
+  const tabs = [...folder.querySelectorAll("[data-category]")];
+  const show = (category) => {
+    tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.category === category));
+    folder.querySelectorAll("[data-product-category]").forEach((item) => {
+      item.hidden = category !== "" && item.dataset.productCategory !== category;
+    });
+  };
+  tabs.forEach((tab) => tab.addEventListener("click", () => show(tab.dataset.category)));
+  root.querySelectorAll("[data-open-category]").forEach((link) =>
+    link.addEventListener("click", (e) => {
+      if (!tabs.some((tab) => tab.dataset.category === link.dataset.openCategory)) return;
+      e.preventDefault();
+      show(link.dataset.openCategory);
+      folder.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }),
+  );
+});
+
 root?.addEventListener("submit", async (event) => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;

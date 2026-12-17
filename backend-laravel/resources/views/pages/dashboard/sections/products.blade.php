@@ -63,6 +63,9 @@
             @if ($product['description'])
               <p class="mt-0.5 line-clamp-1 text-xs text-ink-500">{{ $product['description'] }}</p>
             @endif
+            @if (! empty($product['category']))
+              <span class="mt-1 inline-block rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{{ $product['category'] }}</span>
+            @endif
             <p class="mt-1 text-xs text-ink-400">{{ $product['trackStock'] ? "{$product['stock']} in stock" : 'Stock not tracked' }}{{ $product['sku'] ? " · SKU {$product['sku']}" : '' }}</p>
           </div>
 
@@ -89,6 +92,12 @@
   @endif
 </div>
 
+<datalist id="product-categories">
+  @foreach ($productCategories ?? [] as $c)
+    <option value="{{ $c }}"></option>
+  @endforeach
+</datalist>
+
 {{-- Add / edit form, opened in a modal by manage.js. --}}
 <template id="product-form-template">
   <form class="space-y-3" data-product-form>
@@ -99,6 +108,11 @@
     <label class="block">
       <span class="mb-1 block text-xs font-semibold text-ink-700">Description</span>
       <textarea rows="2" name="description" class="input"></textarea>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold text-ink-700">Category</span>
+      <input name="category" class="input" maxlength="60" list="product-categories" placeholder="e.g. Cakes, Shirts, Mobiles" autocomplete="off" />
+      <span class="mt-1 block text-[11px] text-ink-400">Your website can list products one category at a time. Pick one you used before, or type a new one.</span>
     </label>
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="block">

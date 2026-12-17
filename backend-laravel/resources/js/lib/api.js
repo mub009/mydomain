@@ -121,6 +121,13 @@ export function uploadImage(file, purpose, extra = {}) {
   return uploadImageFull(file, purpose, extra).then((d) => d.url);
 }
 
+// A video for the website's top slider (MP4 or WebM); resolves to its URL.
+export function uploadVideo(file) {
+  const form = new FormData();
+  form.append("file", file);
+  return api.post("/uploads/video", form).then((r) => r.data.url);
+}
+
 // The upload's whole answer: { url, backgroundRemoved } (logos have their background cleared on the server).
 export function uploadImageFull(file, purpose, extra = {}) {
   const form = new FormData();

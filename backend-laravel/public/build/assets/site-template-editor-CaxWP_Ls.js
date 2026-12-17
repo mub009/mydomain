@@ -1,4 +1,4 @@
-import{a as n,e as d}from"./api-B_riRJ0q.js";import{p,$ as e}from"./ui-BdSpcnW7.js";const{templateId:v}=p("site-template-editor-data"),c=`/admin/site-templates/${v}`,s=e("[data-template-editor]"),r=e("[data-css]",s),h=e("[data-preview]",s),y=e("[data-status]",s),m=e("[data-error]",s);function i(t){y.textContent=t}function o(t){m.textContent=t,m.hidden=!t}function f(t){return`<!doctype html><html><head><meta charset="utf-8"/>
+import{a as n,e as d}from"./api-lpRGq2rY.js";import{p,$ as e}from"./ui-BdSpcnW7.js";const{templateId:v}=p("site-template-editor-data"),c=`/admin/site-templates/${v}`,s=e("[data-template-editor]"),r=e("[data-css]",s),h=e("[data-preview]",s),y=e("[data-status]",s),m=e("[data-error]",s);function i(t){y.textContent=t}function o(t){m.textContent=t,m.hidden=!t}function f(t){return`<!doctype html><html><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <style>
 *{box-sizing:border-box}

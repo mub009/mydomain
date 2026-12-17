@@ -279,6 +279,11 @@ class DashboardController extends Controller
             case 'Our Gallery':
                 $kind = $section === 'Slider' ? 'slider' : 'gallery';
                 $data['imageSet'] = ['kind' => $kind, ...InternalApi::tryCall([SiteController::class, 'images'], [], ['id' => $id, 'kind' => $kind], true)['data'] ?? []];
+                // A slide can open one product category on the website.
+                if ($kind === 'slider') {
+                    $data['imageSet']['categories'] = \App\Models\Product::where('businessId', $id)->where('isActive', true)->whereNotNull('category')
+                        ->distinct()->orderBy('category')->pluck('category')->all();
+                }
                 break;
             case 'AI Google Review':
                 $data['aiReview'] = InternalApi::tryCall([AiReviewController::class, 'show'], [], ['id' => $id], true)['data'] ?? null;
@@ -307,6 +312,9 @@ class DashboardController extends Controller
                 $data['products'] = InternalApi::tryCall([ProductController::class, 'index'], array_filter([
                     'page' => $page, 'pageSize' => 10, 'search' => $request->query('search'),
                 ]), ['businessId' => $id], true);
+                // The categories already in use, offered in the product form.
+                $data['productCategories'] = \App\Models\Product::where('businessId', $id)->whereNotNull('category')
+                    ->distinct()->orderBy('category')->pluck('category')->all();
                 break;
             case 'Orders':
                 $data['orders'] = InternalApi::tryCall([OrderController::class, 'index'], array_filter([

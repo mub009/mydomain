@@ -114,9 +114,9 @@
       @case('Hours') @include('pages.dashboard.sections.hours') @break
       @case('Services') @include('pages.dashboard.sections.photos') @break
       @case('Slider') @include('pages.dashboard.sections.image-set', [
-          'title' => 'Slider photos',
-          'blurb' => 'These photos slide across the banner at the top of your website, in this order: the first photo you upload shows first, and new ones go to the end. Use the arrows to change the order, and Edit to change a photo or give it a caption.',
-          'empty' => 'No slider photos yet. Upload some below — they only appear in the slider.',
+          'title' => 'Slider photos & videos',
+          'blurb' => 'These photos and videos slide across the banner at the top of your website, in this order: the first one you upload shows first, and new ones go to the end. Use the arrows to change the order, and Edit to change one, give it a caption or link it to a product category.',
+          'empty' => 'No slider photos or videos yet. Upload some below — they only appear in the slider.',
           'hint' => 'Wide photos look best.',
       ]) @break
       @case('Our Gallery') @include('pages.dashboard.sections.image-set', [

@@ -48,6 +48,7 @@ Route::prefix('auth')->group(function () {
 // Behind every "upload an image" button — see UploadController for the
 // purposes it accepts and what each is gated to.
 Route::post('/uploads/image', [UploadController::class, 'image'])->middleware('auth.jwt');
+Route::post('/uploads/video', [UploadController::class, 'video'])->middleware(['auth.jwt', 'throttle:20,1']);
 
 // States and their cities, for the State / City drop-downs.
 Route::get('/locations', [\App\Http\Controllers\LocationController::class, 'index']);

@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\SiteTemplateStyle;
 use App\Support\SiteBuilder\Templates\ClassicTemplate;
 use App\Support\SiteBuilder\Templates\ElegantTemplate;
+use App\Support\SiteBuilder\Templates\FolderTemplate;
 use App\Support\SiteBuilder\Templates\FreshTemplate;
 use App\Support\SiteBuilder\Templates\ModernTemplate;
 use App\Support\SiteBuilder\Templates\ShowcaseTemplate;
@@ -26,6 +27,7 @@ class TemplateRegistry
         ElegantTemplate::class,
         VibrantTemplate::class,
         FreshTemplate::class,
+        FolderTemplate::class,
     ];
 
     public const DEFAULT_TEMPLATE_ID = StandardTemplate::ID;
