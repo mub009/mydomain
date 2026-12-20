@@ -117,7 +117,7 @@ class FolderTemplateTest extends TestCase
         $this->business->update(['features' => ['WEBSITE']]);
         $built = \App\Support\SiteBuilder\TemplateRegistry::buildTemplate($business, 'folder');
         BusinessSite::updateOrCreate(['businessId' => $this->business->id], ['templateId' => 'folder', 'html' => $built['html'], 'css' => $built['css'], 'isPublished' => true]);
-        $this->get('/site/sweet-folder')->assertOk()->assertSee('class="mk-site-login"', false)
+        $this->get('/site/sweet-folder')->assertOk()->assertSee('class="mk-site-login-item"', false)->assertSee('class="mk-site-login-phone"', false)
             ->assertSee('href="'.config('frontend.origin').'/login"', false);
         $this->assertStringNotContainsString('mk-site-login', (string) BusinessSite::where('businessId', $this->business->id)->value('html'));
     }
