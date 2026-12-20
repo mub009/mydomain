@@ -23,6 +23,10 @@
     #mk-site-root{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;line-height:1.5}
     #mk-site-root *{box-sizing:border-box}
     #mk-site-root img{max-width:100%}
+    /* Services photos fill their box (Standard template; pages saved before
+       this showed the whole photo shrunk, with blank space around it). */
+    #mk-site-root .w-box .img-wrapper>a{display:block;width:100%;height:100%}
+    #mk-site-root .w-box .img-wrapper img{width:100%;height:100%;object-fit:cover}
     /* The header's Login link (SiteLogin): a menu link like the others; on
        phones, where most templates hide their menu, the same link beside the
        call button. */

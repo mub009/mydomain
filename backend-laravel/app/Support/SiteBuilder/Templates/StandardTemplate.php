@@ -474,7 +474,8 @@ class StandardTemplate
         .w-box-text{padding:30px 10px;font-weight:600}
         .img-wrapper{position:relative;height:320px;flex:0 0 auto;border:1px solid #e5e5e5;background:#fff}
         @media (min-width:992px){.img-wrapper{height:360px}}
-        .img-wrapper img{width:100%;height:100%;object-fit:contain;display:block}
+        .img-wrapper>a{display:block;width:100%;height:100%}
+        .img-wrapper img{width:100%;height:100%;object-fit:cover;display:block}
         .img-overlay{background:rgba(0,0,0,.7);width:100%;height:100%;position:absolute;top:0;left:0;display:flex;justify-content:center;align-items:center;opacity:0;pointer-events:none;transition:opacity .3s}
         .img-wrapper:hover .img-overlay{opacity:1}
         .img-overlay svg{color:#fff;width:3em;height:3em;font-size:14px}
