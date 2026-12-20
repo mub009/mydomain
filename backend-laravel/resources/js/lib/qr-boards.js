@@ -2,7 +2,7 @@
 // as a ZIP, and a share link for WhatsApp), the PNG buttons on the list, and
 // "Generate boards". Used by the admin's QR Boards tab and a dealer's.
 import { api, errorMessage } from "./api";
-import { boardHeadline, boardUrl, downloadDataUrl, renderQrDataUrl } from "./channels";
+import { boardHeadline, boardUrl, downloadDataUrl, renderBoardQrDataUrl, renderQrDataUrl } from "./channels";
 import { icon } from "./icons";
 import { $, $$, alertBox, esc, openModal } from "./ui";
 import { reloadWithFlash } from "./widgets";
@@ -68,7 +68,7 @@ export function printSheet(codes, purpose, onClose) {
       // Each QR on its own, as a large PNG named by its code.
       $$("[data-download-one]", modal.body).forEach((b) =>
         b.addEventListener("click", () =>
-          renderQrDataUrl(boardUrl(b.dataset.downloadOne))
+          renderBoardQrDataUrl(b.dataset.downloadOne)
             .then((d) => downloadDataUrl(d, `${b.dataset.downloadOne}-qr.png`))
             .catch(() => undefined),
         ),
@@ -85,7 +85,7 @@ export function initQrBoards({ batchUrl, max, onError }) {
   );
   $$("[data-qr-png]").forEach((button) =>
     button.addEventListener("click", () =>
-      renderQrDataUrl(boardUrl(button.dataset.qrPng))
+      renderBoardQrDataUrl(button.dataset.qrPng)
         .then((d) => downloadDataUrl(d, `${button.dataset.qrPng}-qr.png`))
         .catch(() => onError?.("Could not generate that QR image.")),
     ),

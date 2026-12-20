@@ -493,15 +493,57 @@ class QrCodeController extends Controller
     // A board's QR as a large, clear PNG: medium error correction keeps it to
     // 29×29 squares (bigger, easier to scan than the 37×37 of high), still
     // readable with 15% of it scuffed, and the standard 4-square white border.
+    // The board's number is printed under the QR, so a shop can still type it
+    // in if the camera struggles.
     private function qrPng(string $base, string $code): string
     {
-        return (new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions([
+        $qr = imagecreatefromstring((new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions([
             'outputInterface' => \chillerlan\QRCode\Output\QRGdImagePNG::class,
             'eccLevel' => \chillerlan\QRCode\Common\EccLevel::M,
             'scale' => 20,
             'quietzoneSize' => 4,
             'outputBase64' => false,
-        ])))->render("{$base}/r/q/{$code}");
+        ])))->render("{$base}/r/q/{$code}"));
+
+        return self::withCodeBelow($qr, $code);
+    }
+
+    // A QR image with its code centred in a white band beneath it, as PNG bytes.
+    public static function withCodeBelow(\GdImage $qr, string $code): string
+    {
+        $width = imagesx($qr);
+        $height = imagesy($qr);
+        // The QR's own white border sits above the text, so the band is snug.
+        $band = (int) round($width * 0.16);
+        $image = imagecreatetruecolor($width, $height + $band);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        imagecopy($image, $qr, 0, 0, 0, 0, $width, $height);
+        $ink = imagecolorallocate($image, 0, 0, 0);
+
+        $font = base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Bold.ttf');
+        if (function_exists('imagettftext') && is_file($font)) {
+            $size = $width * 0.075;
+            $box = imagettfbbox($size, 0, $font, $code);
+            $textWidth = $box[2] - $box[0];
+            $textHeight = $box[1] - $box[7];
+            $x = (int) round(($width - $textWidth) / 2 - $box[0]);
+            $y = (int) round($height - $width * 0.03 + ($band + $textHeight) / 2);
+            imagettftext($image, $size, 0, $x, $y, $ink, $font, $code);
+        } else {
+            // No TrueType support: GD's built-in font, scaled up.
+            $small = imagecreatetruecolor(imagefontwidth(5) * strlen($code), imagefontheight(5));
+            imagefill($small, 0, 0, imagecolorallocate($small, 255, 255, 255));
+            imagestring($small, 5, 0, 0, $code, imagecolorallocate($small, 0, 0, 0));
+            $scale = max(1, (int) floor($band * 0.55 / imagefontheight(5)));
+            $w = imagesx($small) * $scale;
+            $h = imagesy($small) * $scale;
+            imagecopyresized($image, $small, (int) (($width - $w) / 2), $height + (int) (($band - $h) / 2) - (int) ($width * 0.03), 0, 0, $w, $h, imagesx($small), imagesy($small));
+        }
+
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
     }
 
     private function zipResponse(\Illuminate\Support\Collection $codes, string $base)

@@ -1,7 +1,7 @@
 import { initAiDescription } from "../lib/ai-describe";
 import { initAssistant } from "../lib/assistant";
 import { api, errorMessage, uploadImage, uploadVideo } from "../lib/api";
-import { CHANNEL_LABELS, boardUrl, downloadDataUrl, renderQrDataUrl } from "../lib/channels";
+import { CHANNEL_LABELS, boardUrl, downloadDataUrl, renderBoardQrDataUrl, renderQrDataUrl } from "../lib/channels";
 import { initSearchableSelects } from "../lib/searchable-select";
 import { initStateCity } from "../lib/state-city";
 import { icon } from "../lib/icons";
@@ -720,7 +720,7 @@ $$("[data-board-download]").forEach((button) =>
   button.addEventListener("click", async () => {
     const code = button.dataset.boardDownload;
     try {
-      downloadDataUrl(await renderQrDataUrl(boardUrl(code)), `${code}-qr.png`);
+      downloadDataUrl(await renderBoardQrDataUrl(code), `${code}-qr.png`);
     } catch {
       showError(errorBox, "Could not generate that QR image. Try the View option instead.");
     }

@@ -1,5 +1,5 @@
 import { api, errorMessage, uploadImageFull } from "./api";
-import { boardHeadline, boardUrl, downloadDataUrl, renderQrDataUrl } from "./channels";
+import { boardHeadline, boardUrl, downloadDataUrl, renderBoardQrDataUrl, renderQrDataUrl } from "./channels";
 import { icon } from "./icons";
 import { $, $$, alertBox, esc, openModal, spinner } from "./ui";
 
@@ -247,7 +247,12 @@ export function boardPreviewModal(code, businessName, channel) {
       $("[data-download]", modal.body).disabled = false;
     })
     .catch(() => undefined);
-  $("[data-download]", modal.body).addEventListener("click", () => dataUrl && downloadDataUrl(dataUrl, `${code}-qr.png`));
+  // The downloaded PNG carries the board's number beneath the QR.
+  $("[data-download]", modal.body).addEventListener("click", () =>
+    renderBoardQrDataUrl(code)
+      .then((url) => downloadDataUrl(url, `${code}-qr.png`))
+      .catch(() => dataUrl && downloadDataUrl(dataUrl, `${code}-qr.png`)),
+  );
   $("[data-print]", modal.body).addEventListener("click", () => window.print());
 }
 

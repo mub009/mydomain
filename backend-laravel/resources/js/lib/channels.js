@@ -58,6 +58,32 @@ export function renderQrDataUrl(text, width = 640) {
   });
 }
 
+// A board's QR with its number (MK-100065) printed beneath, as a PNG data URL,
+// so a shop can still type the number in if the camera struggles.
+export async function renderBoardQrDataUrl(code, width = 740) {
+  const qr = await renderQrDataUrl(boardUrl(code), width);
+  const image = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = qr;
+  });
+  const band = Math.round(width * 0.16);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = width + band;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, width, width);
+  ctx.fillStyle = "#000000";
+  ctx.font = `bold ${Math.round(width * 0.1)}px ui-sans-serif, system-ui, Arial, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(code, width / 2, width - width * 0.03 + band / 2);
+  return canvas.toDataURL("image/png");
+}
+
 // Board wording follows its purpose, so a customer knows what they'll get.
 export function boardHeadline(channel) {
   if (!channel || channel === "GOOGLE") return "Scan to review us";
