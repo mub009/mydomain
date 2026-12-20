@@ -58,7 +58,8 @@ export function renderQrDataUrl(text, width = 640) {
   });
 }
 
-// A board's QR with its number (MK-100065) printed beneath, as a PNG data URL,
+// A board's QR with its number (MK-100065) written small in the white border
+// under the squares (no extra space), as a PNG data URL,
 // so a shop can still type the number in if the camera struggles.
 export async function renderBoardQrDataUrl(code, width = 740) {
   const qr = await renderQrDataUrl(boardUrl(code), width);
@@ -68,10 +69,11 @@ export async function renderBoardQrDataUrl(code, width = 740) {
     img.onerror = reject;
     img.src = qr;
   });
-  const band = Math.round(width * 0.07);
+  // The border is 4 squares of the 37 across; the number sits in its middle.
+  const border = (width * 4) / 37;
   const canvas = document.createElement("canvas");
   canvas.width = width;
-  canvas.height = width + band;
+  canvas.height = width;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -80,7 +82,7 @@ export async function renderBoardQrDataUrl(code, width = 740) {
   ctx.font = `bold ${Math.round(width * 0.046)}px ui-sans-serif, system-ui, Arial, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(code, width / 2, width - width * 0.035 + band / 2);
+  ctx.fillText(code, width / 2, width - border / 2);
   return canvas.toDataURL("image/png");
 }
 

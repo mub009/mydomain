@@ -508,14 +508,15 @@ class QrCodeController extends Controller
         return self::withCodeBelow($qr, $code);
     }
 
-    // A QR image with its code centred in a white band beneath it, as PNG bytes.
+    // A QR image with its code written small in the white border under the
+    // squares (no extra space added), as PNG bytes.
     public static function withCodeBelow(\GdImage $qr, string $code): string
     {
         $width = imagesx($qr);
         $height = imagesy($qr);
-        // The QR's own white border sits above the text, so the band is snug.
-        $band = (int) round($width * 0.07);
-        $image = imagecreatetruecolor($width, $height + $band);
+        // The border is 4 squares of the 37 across; the code sits in its middle.
+        $border = $width * 4 / 37;
+        $image = imagecreatetruecolor($width, $height);
         imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
         imagecopy($image, $qr, 0, 0, 0, 0, $width, $height);
         $ink = imagecolorallocate($image, 0, 0, 0);
@@ -527,17 +528,17 @@ class QrCodeController extends Controller
             $textWidth = $box[2] - $box[0];
             $textHeight = $box[1] - $box[7];
             $x = (int) round(($width - $textWidth) / 2 - $box[0]);
-            $y = (int) round($height - $width * 0.035 + ($band + $textHeight) / 2);
+            $y = (int) round($height - $border / 2 + $textHeight / 2);
             imagettftext($image, $size, 0, $x, $y, $ink, $font, $code);
         } else {
             // No TrueType support: GD's built-in font, scaled up.
             $small = imagecreatetruecolor(imagefontwidth(5) * strlen($code), imagefontheight(5));
             imagefill($small, 0, 0, imagecolorallocate($small, 255, 255, 255));
             imagestring($small, 5, 0, 0, $code, imagecolorallocate($small, 0, 0, 0));
-            $scale = max(1, (int) floor($band * 0.55 / imagefontheight(5)));
+            $scale = max(1, (int) floor($border * 0.4 / imagefontheight(5)));
             $w = imagesx($small) * $scale;
             $h = imagesy($small) * $scale;
-            imagecopyresized($image, $small, (int) (($width - $w) / 2), $height + (int) (($band - $h) / 2) - (int) ($width * 0.03), 0, 0, $w, $h, imagesx($small), imagesy($small));
+            imagecopyresized($image, $small, (int) (($width - $w) / 2), (int) ($height - $border / 2 - $h / 2), 0, 0, $w, $h, imagesx($small), imagesy($small));
         }
 
         ob_start();

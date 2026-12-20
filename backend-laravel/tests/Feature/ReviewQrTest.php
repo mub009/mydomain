@@ -368,13 +368,14 @@ class ReviewQrTest extends TestCase
         $png = $this->get("/qr-share/MK-100003.png?{$query}&download=1")->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->assertStringStartsWith("\x89PNG", $png->getContent());
         $this->assertStringContainsString('MK-100003-qr.png', $png->headers->get('Content-Disposition'));
-        // The board's number is printed in a white band under the QR.
+        // The board's number is written in the white border under the QR,
+        // with no extra space: the image stays square.
         [$w, $h] = getimagesizefromstring($png->getContent());
-        $this->assertGreaterThan($w * 1.05, $h);
+        $this->assertSame($w, $h);
         $img = imagecreatefromstring($png->getContent());
         $dark = 0;
         for ($x = 0; $x < $w; $x += 2) {
-            $dark += (imagecolorat($img, $x, (int) ($w + ($h - $w) * 0.1)) & 0xFF) < 128 ? 1 : 0;
+            $dark += (imagecolorat($img, $x, (int) ($h - $w * 2 / 37)) & 0xFF) < 128 ? 1 : 0;
         }
         $this->assertGreaterThan(10, $dark);
         $zip = $this->get("/qr-share.zip?{$query}")->assertOk();
