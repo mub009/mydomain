@@ -2,7 +2,7 @@ import { api, errorMessage } from "../lib/api";
 import { initCommissionCharts } from "../lib/commission-charts";
 import { icon } from "../lib/icons";
 import { CHANNEL_LABELS, boardUrl } from "../lib/channels";
-import { readNfc, writeNfc } from "../lib/nfc";
+import { holdTagsIfAllowed, isListening, readNfc, writeNfc } from "../lib/nfc";
 import { initQrBoards } from "../lib/qr-boards";
 import { $, $$, alertBox, esc } from "../lib/ui";
 import { copyField, initCloneButtons, reloadWithFlash, initLiveSearch, resetPasswordModal, showFlash, statusBadgeClass, whatsappShareButton } from "../lib/widgets";
@@ -94,6 +94,10 @@ if ($("[data-dealer-qr]")) {
   );
 }
 
+// NFC Tags and QR Boards: listen for tags straight away (when NFC is already
+// allowed), so a tag held to the phone is never opened as a link.
+if ($("[data-nfc-tools]") || $("[data-board-nfc]")) holdTagsIfAllowed();
+
 // QR Boards: write a board's link to an NFC tag.
 $$("[data-board-nfc]").forEach((button) =>
   button.addEventListener("click", () => writeNfc({ label: button.dataset.boardNfc, url: boardUrl(button.dataset.boardNfc) })),
@@ -103,6 +107,13 @@ $$("[data-board-nfc]").forEach((button) =>
 if ($("[data-nfc-tools]")) {
   const tools = $("[data-nfc-tools]");
   if (!("NDEFReader" in window)) $("[data-nfc-unsupported]", tools).classList.remove("hidden");
+  const showReady = () => {
+    const ready = $("[data-nfc-ready]", tools);
+    ready.classList.remove("hidden");
+    ready.classList.add("flex");
+  };
+  document.addEventListener("nfc:listening", showReady);
+  if (isListening()) showReady();
   const STATUS = { UNASSIGNED: "Waiting to be attached", ASSIGNED: "Active at a shop", DISABLED: "Disabled" };
 
   // A board's details, for a tag that holds a Markkito board link.

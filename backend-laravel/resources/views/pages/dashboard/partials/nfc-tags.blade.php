@@ -7,6 +7,10 @@
     NFC works in <b>Chrome on an Android phone</b> with NFC turned on. Open this page there to read or write tags.
   </p>
 
+  <p class="hidden items-center gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800" data-nfc-ready>
+    <x-icon name="check-circle-2" :size="15" /> NFC is ready. While this page is open, a tag held to the phone won't open its link.
+  </p>
+
   <div class="card p-4">
     <p class="flex items-center gap-2 font-bold text-ink-900"><x-icon name="search" :size="16" class="text-brand-600" /> Read a tag</p>
     <p class="mb-3 mt-0.5 text-xs text-ink-500">See what's on an NFC tag. If it holds a Markkito board, you also see its number, status and shop.</p>

@@ -1,7 +1,7 @@
 import { api, errorMessage } from "../lib/api";
 import { CHANNEL_LABELS, MARKKITO_CHANNELS, channelOptions } from "../lib/channels";
 import { icon } from "../lib/icons";
-import { writeNfc } from "../lib/nfc";
+import { holdTagsIfAllowed, writeNfc } from "../lib/nfc";
 import { $, esc, pageData, spinner } from "../lib/ui";
 
 const data = pageData("qr-claim-data");
@@ -216,3 +216,7 @@ if (data.canClaim) {
 
 render();
 if (data.code) runLookup(data.code);
+
+// Listen for NFC tags straight away (when already allowed), so a tag held to
+// the phone is written here instead of opening its link.
+holdTagsIfAllowed();

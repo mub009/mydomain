@@ -43,8 +43,8 @@
       "_ui-BdSpcnW7.js"
     ]
   },
-  "_nfc-D7nRqRSo.js": {
-    "file": "assets/nfc-D7nRqRSo.js",
+  "_nfc-J0Lb-Ti3.js": {
+    "file": "assets/nfc-J0Lb-Ti3.js",
     "name": "nfc",
     "imports": [
       "_ui-BdSpcnW7.js"
@@ -223,7 +223,7 @@
     ]
   },
   "resources/js/pages/dashboard.js": {
-    "file": "assets/dashboard-QcvIuztz.js",
+    "file": "assets/dashboard-NpssGClb.js",
     "name": "dashboard",
     "src": "resources/js/pages/dashboard.js",
     "isEntry": true,
@@ -232,7 +232,7 @@
       "_qr-boards-5l966tia.js",
       "_ui-BdSpcnW7.js",
       "_channels-CcXQI7yc.js",
-      "_nfc-D7nRqRSo.js",
+      "_nfc-J0Lb-Ti3.js",
       "_widgets-DRykseHp.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
@@ -307,14 +307,14 @@
     ]
   },
   "resources/js/pages/multi-qr-manager.js": {
-    "file": "assets/multi-qr-manager-a7CWs8_b.js",
+    "file": "assets/multi-qr-manager-DnqpEFBD.js",
     "name": "multi-qr-manager",
     "src": "resources/js/pages/multi-qr-manager.js",
     "isEntry": true,
     "imports": [
       "_api-lpRGq2rY.js",
       "_channels-CcXQI7yc.js",
-      "_nfc-D7nRqRSo.js",
+      "_nfc-J0Lb-Ti3.js",
       "_ui-BdSpcnW7.js",
       "_widgets-DRykseHp.js",
       "__commonjsHelpers-CqkleIqs.js"
@@ -334,7 +334,7 @@
     ]
   },
   "resources/js/pages/qr-claim.js": {
-    "file": "assets/qr-claim-uq3B3Gjt.js",
+    "file": "assets/qr-claim-BicVI-9f.js",
     "name": "qr-claim",
     "src": "resources/js/pages/qr-claim.js",
     "isEntry": true,
@@ -342,7 +342,7 @@
       "_api-lpRGq2rY.js",
       "_channels-CcXQI7yc.js",
       "_ui-BdSpcnW7.js",
-      "_nfc-D7nRqRSo.js",
+      "_nfc-J0Lb-Ti3.js",
       "__commonjsHelpers-CqkleIqs.js"
     ]
   },

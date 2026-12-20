@@ -1,7 +1,7 @@
 import { api, errorMessage } from "../lib/api";
 import { downloadDataUrl, renderQrDataUrl } from "../lib/channels";
 import { zip } from "../lib/zip";
-import { writeNfc } from "../lib/nfc";
+import { holdTagsIfAllowed, writeNfc } from "../lib/nfc";
 import { $, $$, pageData } from "../lib/ui";
 import { showError } from "../lib/widgets";
 
@@ -150,3 +150,7 @@ if (root && data) {
     }
   });
 }
+
+// Listen for NFC tags straight away (when already allowed), so a tag held to
+// the phone is written here instead of opening its link.
+holdTagsIfAllowed();
