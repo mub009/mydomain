@@ -79,6 +79,9 @@
         <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
           <button type="button" data-print-codes="{{ json_encode([$board['code']]) }}" data-purpose="{{ $board['channel'] ?? '' }}" class="btn-secondary px-3 py-1.5 text-sm"><x-icon name="qr-code" :size="14" /> View / share</button>
           <button type="button" data-qr-png="{{ $board['code'] }}" class="btn-secondary px-3 py-1.5 text-sm"><x-icon name="download" :size="14" /> PNG</button>
+          @if ($board['status'] !== 'DISABLED')
+            <button type="button" data-board-nfc="{{ $board['code'] }}" class="btn-secondary px-3 py-1.5 text-sm"><x-icon name="radio" :size="14" /> NFC</button>
+          @endif
           @if ($board['status'] === 'UNASSIGNED')
             <a href="/qr/{{ $board['code'] }}" class="btn-secondary px-3 py-1.5 text-sm"><x-icon name="link-2" :size="14" /> Attach to a shop</a>
           @elseif ($board['status'] === 'ASSIGNED')

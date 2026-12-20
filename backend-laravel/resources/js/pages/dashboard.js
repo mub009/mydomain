@@ -1,6 +1,8 @@
 import { api, errorMessage } from "../lib/api";
 import { initCommissionCharts } from "../lib/commission-charts";
 import { icon } from "../lib/icons";
+import { CHANNEL_LABELS, boardUrl } from "../lib/channels";
+import { readNfc, writeNfc } from "../lib/nfc";
 import { initQrBoards } from "../lib/qr-boards";
 import { $, $$, alertBox, esc } from "../lib/ui";
 import { copyField, initCloneButtons, reloadWithFlash, initLiveSearch, resetPasswordModal, showFlash, statusBadgeClass, whatsappShareButton } from "../lib/widgets";
@@ -90,4 +92,90 @@ if ($("[data-dealer-qr]")) {
       }
     }),
   );
+}
+
+// QR Boards: write a board's link to an NFC tag.
+$$("[data-board-nfc]").forEach((button) =>
+  button.addEventListener("click", () => writeNfc({ label: button.dataset.boardNfc, url: boardUrl(button.dataset.boardNfc) })),
+);
+
+// A dealer's NFC Tags tab: read a tag, write a board's link, or write any link.
+if ($("[data-nfc-tools]")) {
+  const tools = $("[data-nfc-tools]");
+  if (!("NDEFReader" in window)) $("[data-nfc-unsupported]", tools).classList.remove("hidden");
+  const STATUS = { UNASSIGNED: "Waiting to be attached", ASSIGNED: "Active at a shop", DISABLED: "Disabled" };
+
+  // A board's details, for a tag that holds a Markkito board link.
+  const boardDetails = (board) => {
+    const shop = board.business ? `${esc(board.business.name)}${board.business.city ? ` · ${esc(board.business.city)}` : ""}` : "Not attached to a shop yet";
+    const opens = board.status === "ASSIGNED" ? `<p class="text-xs text-ink-500">Opens: <b>${esc(board.channel ? CHANNEL_LABELS[board.channel] || board.channel : "Shop default")}</b></p>` : "";
+    const attach = board.status === "UNASSIGNED" ? `<a href="/qr/${encodeURIComponent(board.code)}" class="btn-secondary mt-2 w-full py-2 text-xs">${icon("link-2", { size: 13 })} Attach to a shop</a>` : "";
+    return `<div class="mt-3 rounded-xl border border-brand-100 bg-brand-50/50 p-3">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-brand-700">Markkito QR board</p>
+      <p class="mt-1 font-mono text-base font-bold text-ink-900">${esc(board.code)}</p>
+      <p class="text-xs text-ink-700">${esc(STATUS[board.status] || board.status)} · ${shop}</p>
+      ${opens}
+      ${board.scanCount ? `<p class="text-xs text-ink-500">${board.scanCount} scans</p>` : ""}
+      ${attach}
+    </div>`;
+  };
+
+  $("[data-nfc-read]", tools).addEventListener("click", () =>
+    readNfc({
+      describe: async (records) => {
+        const link = records.find((r) => r.kind === "link")?.value || "";
+        const match = link.match(/\/(?:r\/q|qr)\/([A-Za-z0-9-]+)\/?(?:[?#].*)?$/);
+        if (!match) return "";
+        try {
+          const { data: board } = await api.get(`/qr-codes/lookup/${encodeURIComponent(match[1])}`);
+          return boardDetails(board);
+        } catch {
+          return `<p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">This looks like a QR board link, but board ${esc(match[1])} wasn't found.</p>`;
+        }
+      },
+    }),
+  );
+
+  // Write a board: check the number first, then write the board's own link.
+  const boardForm = $("[data-nfc-write-board]", tools);
+  boardForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const error = $("[data-nfc-board-error]", boardForm);
+    const submit = $("[data-submit]", boardForm);
+    error.innerHTML = "";
+    let code = boardForm.code.value.trim().toUpperCase().replace(/\s+/g, "");
+    if (/^\d+$/.test(code)) code = `MK-${code}`;
+    submit.disabled = true;
+    try {
+      const { data: board } = await api.get(`/qr-codes/lookup/${encodeURIComponent(code)}`);
+      boardForm.code.value = board.code;
+      writeNfc({ label: board.code, url: board.url });
+    } catch (err) {
+      error.innerHTML = alertBox(errorMessage(err));
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  // Write any link: "example.com" becomes https://example.com.
+  const linkForm = $("[data-nfc-write-link]", tools);
+  linkForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const error = $("[data-nfc-link-error]", linkForm);
+    error.innerHTML = "";
+    let link = linkForm.link.value.trim();
+    if (link && !/^[a-z][a-z0-9+.-]*:/i.test(link)) link = `https://${link}`;
+    let url;
+    try {
+      url = new URL(link);
+    } catch {
+      url = null;
+    }
+    if (!url || !["http:", "https:", "tel:", "mailto:", "sms:"].includes(url.protocol) || (url.protocol.startsWith("http") && !url.hostname.includes("."))) {
+      error.innerHTML = alertBox("Type a full web address, like https://example.com.");
+      return;
+    }
+    linkForm.link.value = url.href;
+    writeNfc({ label: "this link", url: url.href });
+  });
 }

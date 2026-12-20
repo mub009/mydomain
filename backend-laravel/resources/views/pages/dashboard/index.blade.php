@@ -205,6 +205,10 @@
     @include('pages.dashboard.partials.qr-boards')
   @endif
 
+  @if ($tab === 'nfc')
+    @include('pages.dashboard.partials.nfc-tags')
+  @endif
+
   @if ($tab === 'logins')
     @php
         $logins = $accounts['data'] ?? [];

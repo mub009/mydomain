@@ -344,6 +344,29 @@ class ReviewQrTest extends TestCase
             ->assertSee('data-share-batch', false);
     }
 
+    public function test_a_dealer_has_an_nfc_tags_tab_to_read_and_write_tags(): void
+    {
+        $dealer = $this->user(['role' => 'DEALER', 'privileges' => ['MANAGE_LISTINGS']]);
+        $auth = ['Authorization' => 'Bearer '.$this->token($dealer)];
+        $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 2], $auth)->assertStatus(201);
+        ReviewQrCode::where('code', 'MK-100002')->update(['status' => 'DISABLED']);
+
+        $this->post('/login', ['email' => $dealer->email, 'password' => 'Password123!']);
+        $this->get('/dashboard?tab=nfc')->assertOk()->assertSee('NFC Tags')
+            ->assertSee('Read NFC tag')->assertSee('Write a QR board to a tag')->assertSee('Write a link to a tag')
+            ->assertSee('<option value="MK-100001">', false)->assertDontSee('<option value="MK-100002">', false);
+        // Each board in QR Boards has an NFC button.
+        $this->get('/dashboard?tab=qr')->assertOk()->assertSee('data-board-nfc="MK-100001"', false);
+        // Writing a board checks its number and uses the board's own link.
+        $this->getJson('/api/v1/qr-codes/lookup/MK-100001')->assertOk()->assertJsonPath('data.url', 'https://mydomainbook.com/r/q/MK-100001');
+        $this->post('/logout');
+
+        // Not a shop owner's tab.
+        $owner = $this->user(['role' => 'BUSINESS_OWNER', 'privileges' => ['MANAGE_LISTINGS']]);
+        $this->post('/login', ['email' => $owner->email, 'password' => 'Password123!']);
+        $this->get('/dashboard?tab=nfc')->assertOk()->assertDontSee('Read NFC tag');
+    }
+
     public function test_the_admin_shares_boards_as_one_link_where_each_qr_downloads(): void
     {
         $admin = $this->user(['role' => 'ADMIN']);
