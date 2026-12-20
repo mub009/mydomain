@@ -281,8 +281,15 @@ class WebPagesTest extends TestCase
 
         // No MANAGE_LISTINGS: the listings tab and the manager are off limits.
         $this->get('/dashboard')->assertOk()->assertSee('Dealer dashboard')->assertSee('1 per feature')->assertDontSee('Add business');
-        $this->get('/dashboard?tab=leads')->assertOk();
+        // Leads and Bookings are a shop's own: dealers don't get those tabs.
+        $this->get('/dashboard?tab=leads')->assertOk()->assertDontSee('No leads yet.')->assertDontSee('?tab=leads', false);
         $this->get('/dashboard/businesses/anything')->assertRedirect('/dashboard');
+
+        $dealer = $this->user(['role' => 'DEALER', 'privileges' => ['MANAGE_LISTINGS', 'MANAGE_LEADS', 'MANAGE_BOOKINGS'], 'points' => 3]);
+        $this->signIn($dealer);
+        $this->get('/dashboard')->assertOk()->assertDontSee('?tab=leads', false)->assertDontSee('?tab=bookings', false)
+            ->assertSee('?tab=qr', false);
+        $this->get('/dashboard?tab=bookings')->assertOk()->assertDontSee('No bookings yet.');
     }
 
     public function test_dealer_business_logins_have_their_own_searchable_paged_tab(): void

@@ -23,7 +23,7 @@
         ['building-2', 'Listings', $stats['listings'], "{$stats['live']} live"],
         ...($isDealer ? [['coins', 'Points', $points['points'] ?? '—', $outOfPoints ? 'None left' : '1 per feature']] : []),
         ['eye', 'Profile views', number_format($stats['totalViews']), 'All listings'],
-        ['message-square', 'Leads', number_format($stats['totalLeads']), 'All listings'],
+        ...($isDealer ? [] : [['message-square', 'Leads', number_format($stats['totalLeads']), 'All listings']]),
         ['star', 'Rating', $stats['avgRating'] > 0 ? number_format($stats['avgRating'], 1) : '—', "{$stats['ratedReviews']} reviews"],
     ];
 @endphp

@@ -33,8 +33,9 @@ class DashboardController extends Controller
 {
     public const TABS = [
         'businesses' => ['label' => 'Businesses', 'icon' => 'layout-grid', 'privilege' => 'MANAGE_LISTINGS'],
-        'leads' => ['label' => 'Leads', 'icon' => 'message-square', 'privilege' => 'MANAGE_LEADS'],
-        'bookings' => ['label' => 'Bookings', 'icon' => 'calendar-clock', 'privilege' => 'MANAGE_BOOKINGS'],
+        // A shop's own enquiries and bookings: not shown to dealers.
+        'leads' => ['label' => 'Leads', 'icon' => 'message-square', 'privilege' => 'MANAGE_LEADS', 'ownerOnly' => true],
+        'bookings' => ['label' => 'Bookings', 'icon' => 'calendar-clock', 'privilege' => 'MANAGE_BOOKINGS', 'ownerOnly' => true],
         // The accounts a dealer created for business teams (dealers only).
         'logins' => ['label' => 'Business logins', 'icon' => 'key-round', 'privilege' => 'MANAGE_LISTINGS', 'dealerOnly' => true],
         // Collected, commission, paid and due to the admin (dealers only).
@@ -119,7 +120,8 @@ class DashboardController extends Controller
 
         // Dealers are gated by their granted privileges; business owners and
         // admins implicitly hold every privilege on their own resources.
-        $visibleTabs = array_keys(array_filter(self::TABS, fn ($t) => $this->can($t['privilege']) && ($isDealer || empty($t['dealerOnly']))));
+        $visibleTabs = array_keys(array_filter(self::TABS, fn ($t) => $this->can($t['privilege'])
+            && ($isDealer ? empty($t['ownerOnly']) : empty($t['dealerOnly']))));
         $tab = in_array($request->query('tab'), $visibleTabs, true) ? $request->query('tab') : ($visibleTabs[0] ?? null);
 
         $bizPage = max(1, (int) $request->query('page', 1));
