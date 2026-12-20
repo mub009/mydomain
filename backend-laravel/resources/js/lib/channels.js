@@ -68,7 +68,7 @@ export async function renderBoardQrDataUrl(code, width = 740) {
     img.onerror = reject;
     img.src = qr;
   });
-  const band = Math.round(width * 0.16);
+  const band = Math.round(width * 0.07);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = width + band;
@@ -77,10 +77,10 @@ export async function renderBoardQrDataUrl(code, width = 740) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(image, 0, 0, width, width);
   ctx.fillStyle = "#000000";
-  ctx.font = `bold ${Math.round(width * 0.1)}px ui-sans-serif, system-ui, Arial, sans-serif`;
+  ctx.font = `bold ${Math.round(width * 0.046)}px ui-sans-serif, system-ui, Arial, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(code, width / 2, width - width * 0.03 + band / 2);
+  ctx.fillText(code, width / 2, width - width * 0.035 + band / 2);
   return canvas.toDataURL("image/png");
 }
 

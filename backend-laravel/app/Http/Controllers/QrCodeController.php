@@ -514,7 +514,7 @@ class QrCodeController extends Controller
         $width = imagesx($qr);
         $height = imagesy($qr);
         // The QR's own white border sits above the text, so the band is snug.
-        $band = (int) round($width * 0.16);
+        $band = (int) round($width * 0.07);
         $image = imagecreatetruecolor($width, $height + $band);
         imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
         imagecopy($image, $qr, 0, 0, 0, 0, $width, $height);
@@ -522,12 +522,12 @@ class QrCodeController extends Controller
 
         $font = base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Bold.ttf');
         if (function_exists('imagettftext') && is_file($font)) {
-            $size = $width * 0.075;
+            $size = $width * 0.034;
             $box = imagettfbbox($size, 0, $font, $code);
             $textWidth = $box[2] - $box[0];
             $textHeight = $box[1] - $box[7];
             $x = (int) round(($width - $textWidth) / 2 - $box[0]);
-            $y = (int) round($height - $width * 0.03 + ($band + $textHeight) / 2);
+            $y = (int) round($height - $width * 0.035 + ($band + $textHeight) / 2);
             imagettftext($image, $size, 0, $x, $y, $ink, $font, $code);
         } else {
             // No TrueType support: GD's built-in font, scaled up.
