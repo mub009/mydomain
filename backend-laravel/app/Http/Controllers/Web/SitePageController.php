@@ -45,6 +45,9 @@ class SitePageController extends Controller
         $business = $user ? Business::find($site['business']['id']) : null;
         $manager = $business && BusinessAccess::canManage(['role' => $user->role, 'sub' => $user->id], $business) ? $user : null;
 
+        // A Login link in the website's header, for the shop's owner.
+        $site['html'] = \App\Support\SiteBuilder\SiteLogin::inject((string) $site['html']);
+
         $response = response()->view('pages.site', ['site' => $site, 'manager' => $manager]);
 
         // The owner's copy carries their bar: never keep it in a shared cache.

@@ -23,6 +23,14 @@
     #mk-site-root{display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;line-height:1.5}
     #mk-site-root *{box-sizing:border-box}
     #mk-site-root img{max-width:100%}
+    /* The header's Login link (SiteLogin), beside the call button. */
+    #mk-site-root .mk-site-login{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto;margin-right:10px;padding:8px 14px;border:1.5px solid currentColor;border-radius:999px;color:inherit;font-size:13px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;opacity:.85}
+    #mk-site-root .mk-site-login:hover{opacity:1}
+    #mk-site-root .mk-site-login + .mk-header-cta{margin-left:0}
+    @media (max-width:639px){#mk-site-root .mk-site-login{padding:7px 10px;margin-right:6px;font-size:12px}}
+    #mk-site-root .mk-site-login-phone{display:none}
+    @media (max-width:991px){#mk-site-root .mk-site-login-phone{display:inline-flex}#mk-site-root .mk-site-login-item{display:none !important}}
+    #mk-site-root .navbar .mk-site-login-phone{margin-right:34px}
     {{-- The gallery slider (App\Support\SiteBuilder\Helpers::gallerySlider):
          shared across every template, since the carousel is the same widget
          everywhere even though each template's own CSS gives it a different

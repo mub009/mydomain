@@ -103,6 +103,25 @@ class FolderTemplateTest extends TestCase
         $this->assertStringContainsString('intro.mp4', $this->getJson("/api/v1/businesses/{$this->business->id}/site/templates/fresh", $this->auth)->json('data.html'));
     }
 
+    public function test_every_website_template_has_a_login_link_in_its_header(): void
+    {
+        $business = $this->business->fresh(['category', 'photos', 'hours', 'services', 'site']);
+        foreach (\App\Support\SiteBuilder\TemplateRegistry::choices() as $template) {
+            $html = \App\Support\SiteBuilder\TemplateRegistry::buildTemplate($business, $template['id'])['html'];
+            $withLogin = \App\Support\SiteBuilder\SiteLogin::inject($html, 'https://mydomainbook.com/login');
+            $header = substr($withLogin, 0, strpos($withLogin, '</header>'));
+            $this->assertStringContainsString('href="https://mydomainbook.com/login"', $header, "{$template['id']} has no Login in its header");
+        }
+
+        // The published page shows it; it isn't saved into the page itself.
+        $this->business->update(['features' => ['WEBSITE']]);
+        $built = \App\Support\SiteBuilder\TemplateRegistry::buildTemplate($business, 'folder');
+        BusinessSite::updateOrCreate(['businessId' => $this->business->id], ['templateId' => 'folder', 'html' => $built['html'], 'css' => $built['css'], 'isPublished' => true]);
+        $this->get('/site/sweet-folder')->assertOk()->assertSee('class="mk-site-login"', false)
+            ->assertSee('href="'.config('frontend.origin').'/login"', false);
+        $this->assertStringNotContainsString('mk-site-login', (string) BusinessSite::where('businessId', $this->business->id)->value('html'));
+    }
+
     public function test_a_saved_folder_page_keeps_its_product_list_up_to_date(): void
     {
         $this->product(['name' => 'Chocolate cake', 'category' => 'Cakes']);
