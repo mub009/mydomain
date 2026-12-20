@@ -321,8 +321,8 @@ class ReviewQrTest extends TestCase
 
         // Every earlier batch too, a page at a time (10 a page on the tab).
         for ($i = 0; $i < 10; $i++) {
-            $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 1], $auth)->assertStatus(201);
             $this->travel(1)->minutes();
+            $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 1], $auth)->assertStatus(201);
         }
         $page = $this->getJson('/api/v1/qr-codes/mine/batches?page=2&pageSize=10', $auth)->assertOk();
         $this->assertSame(['page' => 2, 'pageSize' => 10, 'total' => 12, 'totalPages' => 2], $page->json('meta'));
