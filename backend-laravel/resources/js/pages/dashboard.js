@@ -103,7 +103,7 @@ $$("[data-board-nfc]").forEach((button) =>
   button.addEventListener("click", () => writeNfc({ label: button.dataset.boardNfc, url: boardUrl(button.dataset.boardNfc) })),
 );
 
-// A dealer's NFC Tags tab: read a tag, write a board's link, or write any link.
+// A dealer's NFC Tags tab: read a tag, or write any link to one.
 if ($("[data-nfc-tools]")) {
   const tools = $("[data-nfc-tools]");
   if (!("NDEFReader" in window)) $("[data-nfc-unsupported]", tools).classList.remove("hidden");
@@ -146,27 +146,6 @@ if ($("[data-nfc-tools]")) {
       },
     }),
   );
-
-  // Write a board: check the number first, then write the board's own link.
-  const boardForm = $("[data-nfc-write-board]", tools);
-  boardForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const error = $("[data-nfc-board-error]", boardForm);
-    const submit = $("[data-submit]", boardForm);
-    error.innerHTML = "";
-    let code = boardForm.code.value.trim().toUpperCase().replace(/\s+/g, "");
-    if (/^\d+$/.test(code)) code = `MK-${code}`;
-    submit.disabled = true;
-    try {
-      const { data: board } = await api.get(`/qr-codes/lookup/${encodeURIComponent(code)}`);
-      boardForm.code.value = board.code;
-      writeNfc({ label: board.code, url: board.url });
-    } catch (err) {
-      error.innerHTML = alertBox(errorMessage(err));
-    } finally {
-      submit.disabled = false;
-    }
-  });
 
   // Write any link: "example.com" becomes https://example.com.
   const linkForm = $("[data-nfc-write-link]", tools);

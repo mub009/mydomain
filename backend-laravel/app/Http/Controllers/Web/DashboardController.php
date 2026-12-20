@@ -41,7 +41,7 @@ class DashboardController extends Controller
         'commission' => ['label' => 'Commission', 'icon' => 'receipt', 'privilege' => 'MANAGE_LISTINGS', 'dealerOnly' => true],
         // The QR boards a dealer generated or attached (dealers only).
         'qr' => ['label' => 'QR Boards', 'icon' => 'qr-code', 'privilege' => 'MANAGE_LISTINGS', 'dealerOnly' => true],
-        // Read an NFC tag, write a board's link or any link to one (dealers only).
+        // Read an NFC tag, or write any link to one (dealers only).
         'nfc' => ['label' => 'NFC Tags', 'icon' => 'radio', 'privilege' => 'MANAGE_LISTINGS', 'dealerOnly' => true],
     ];
 
@@ -202,12 +202,6 @@ class DashboardController extends Controller
             ]), [], true)
             : null;
 
-        // NFC Tags: the dealer's own board numbers, suggested when writing one.
-        $nfcCodes = $tab === 'nfc'
-            ? \App\Models\ReviewQrCode::where(fn ($q) => $q->where('createdById', $user->id)->orWhere('assignedById', $user->id))
-                ->where('status', '!=', 'DISABLED')->orderByDesc('createdAt')->limit(1000)->pluck('code')->all()
-            : [];
-
         // Every batch they generated, each with its share link (10 a page, ?bpage=).
         $qrBatches = $tab === 'qr'
             ? InternalApi::tryCall([QrCodeController::class, 'batches'], ['page' => max(1, (int) $request->query('bpage', 1))], [], true)
@@ -217,7 +211,6 @@ class DashboardController extends Controller
             'user' => $user,
             'qr' => $qr,
             'qrBatches' => $qrBatches,
-            'nfcCodes' => $nfcCodes,
             'renewals' => $renewals,
             'commission' => $commission,
             'commissionReport' => $commissionReport,

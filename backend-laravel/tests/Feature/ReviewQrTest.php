@@ -353,11 +353,10 @@ class ReviewQrTest extends TestCase
 
         $this->post('/login', ['email' => $dealer->email, 'password' => 'Password123!']);
         $this->get('/dashboard?tab=nfc')->assertOk()->assertSee('NFC Tags')
-            ->assertSee('Read NFC tag')->assertSee('Write a QR board to a tag')->assertSee('Write a link to a tag')
-            ->assertSee('<option value="MK-100001">', false)->assertDontSee('<option value="MK-100002">', false);
+            ->assertSee('Read NFC tag')->assertSee('Write a link to a tag')->assertDontSee('Write a QR board to a tag');
         // Each board in QR Boards has an NFC button.
         $this->get('/dashboard?tab=qr')->assertOk()->assertSee('data-board-nfc="MK-100001"', false);
-        // Writing a board checks its number and uses the board's own link.
+        // Reading a board's tag looks the board up by its number.
         $this->getJson('/api/v1/qr-codes/lookup/MK-100001')->assertOk()->assertJsonPath('data.url', 'https://mydomainbook.com/r/q/MK-100001');
         $this->post('/logout');
 
