@@ -290,6 +290,36 @@ class ReviewQrTest extends TestCase
         $this->assertStringContainsString('c=100003-100005&', $this->getJson('/qr-codes/share-link?codes=MK-100001,MK-100003,MK-100004,MK-100005')->json('url'));
     }
 
+    public function test_a_dealer_finds_each_generated_batch_with_its_share_link(): void
+    {
+        $dealer = $this->user(['role' => 'DEALER', 'privileges' => ['MANAGE_LISTINGS']]);
+        $auth = ['Authorization' => 'Bearer '.$this->token($dealer)];
+        $first = $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 3, 'batchLabel' => 'Kochi'], $auth)->assertStatus(201);
+        $this->assertStringStartsWith('https://mydomainbook.com/qr-share?c=100001-100003&s=', $first->json('data.shareUrl'));
+        $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 2], $auth)->assertStatus(201);
+        // Another dealer's batch isn't theirs.
+        $other = $this->user(['role' => 'DEALER', 'privileges' => ['MANAGE_LISTINGS']]);
+        $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 1], ['Authorization' => 'Bearer '.$this->token($other)])->assertStatus(201);
+
+        $batches = $this->getJson('/api/v1/qr-codes/mine/batches', $auth)->assertOk()->json('data');
+        $this->assertCount(2, $batches);
+        $byFirst = collect($batches)->keyBy('first');
+        $this->assertSame(['MK-100004', 'MK-100005'], $byFirst['MK-100004']['codes']);
+        $kochi = $byFirst['MK-100001'];
+        $this->assertSame([3, 'MK-100003', 'Kochi', 0], [$kochi['count'], $kochi['last'], $kochi['batchLabel'], $kochi['assigned']]);
+        $this->assertSame($first->json('data.shareUrl'), $kochi['shareUrl']);
+
+        // The link opens that batch, no login needed.
+        $path = substr($kochi['shareUrl'], strpos($kochi['shareUrl'], '/qr-share'));
+        $this->get($path)->assertOk()->assertSee('3 QR boards')->assertSee('MK-100002')->assertDontSee('MK-100004');
+
+        // The QR Boards tab lists both batches with their links.
+        $this->post('/login', ['email' => $dealer->email, 'password' => 'Password123!']);
+        $this->get('/dashboard?tab=qr')->assertOk()->assertSee('Generated batches')
+            ->assertSee('MK-100001 – MK-100003')->assertSee('MK-100004 – MK-100005')
+            ->assertSee(e($kochi['shareUrl']), false)->assertDontSee('MK-100006');
+    }
+
     public function test_the_admin_shares_boards_as_one_link_where_each_qr_downloads(): void
     {
         $admin = $this->user(['role' => 'ADMIN']);

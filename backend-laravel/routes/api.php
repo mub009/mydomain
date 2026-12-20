@@ -296,6 +296,7 @@ Route::prefix('qr-codes')->group(function () {
     Route::middleware(['auth.jwt', 'role:DEALER', 'privilege:MANAGE_LISTINGS'])->group(function () {
         Route::get('/mine', [QrCodeController::class, 'index']);
         Route::post('/mine/batch', [QrCodeController::class, 'generateBatch']);
+        Route::get('/mine/batches', [QrCodeController::class, 'batches']);
         Route::post('/mine/{id}/detach', [QrCodeController::class, 'detach']);
     });
 });

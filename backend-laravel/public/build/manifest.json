@@ -102,7 +102,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-B15mFpX7.css",
+    "file": "assets/app-CIseWyzp.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -223,7 +223,7 @@
     ]
   },
   "resources/js/pages/dashboard.js": {
-    "file": "assets/dashboard-v8LNxZFo.js",
+    "file": "assets/dashboard-ar-x8-JJ.js",
     "name": "dashboard",
     "src": "resources/js/pages/dashboard.js",
     "isEntry": true,

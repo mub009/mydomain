@@ -86,6 +86,9 @@ class QrCodeController extends Controller
         ]);
 
         $created = [];
+        // One id for the whole run, so the dealer can find this batch (and its
+        // share link) again later.
+        $batchId = (string) \Illuminate\Support\Str::uuid();
         $number = $this->nextNumber();
         for ($i = 0; $i < $data['count']; $i++) {
             for ($attempts = 0; ; $attempts++) {
@@ -99,6 +102,7 @@ class QrCodeController extends Controller
                         'status' => 'UNASSIGNED',
                         'scanCount' => 0,
                         'createdById' => $actor['sub'] ?? null,
+                        'batchId' => $batchId,
                     ]);
                     $created[] = $code;
                     break;
@@ -111,7 +115,44 @@ class QrCodeController extends Controller
             }
         }
 
-        return ApiResponse::created(['created' => count($created), 'codes' => $created, 'batchLabel' => $data['batchLabel'] ?? null]);
+        return ApiResponse::created([
+            'created' => count($created), 'codes' => $created, 'batchLabel' => $data['batchLabel'] ?? null, 'batchId' => $batchId,
+            'shareUrl' => $this->shareUrl($request, collect($created)),
+        ]);
+    }
+
+    // The batches the signed-in user generated, newest first (the latest 20),
+    // each with its boards' range, how many are attached, and its share link.
+    public function batches(Request $request)
+    {
+        $actor = $request->attributes->get('auth');
+        $mine = fn () => ReviewQrCode::query()->whereNotNull('batchId')
+            ->when($actor['role'] === 'DEALER', fn ($q) => $q->where('createdById', $actor['sub']));
+
+        $latest = $mine()->select('batchId', DB::raw('MAX(createdAt) as madeAt'))
+            ->groupBy('batchId')->orderByDesc('madeAt')->limit(20)->get();
+        $boards = $mine()->whereIn('batchId', $latest->pluck('batchId'))
+            ->get(['code', 'batchId', 'batchLabel', 'status', 'createdAt'])->groupBy('batchId');
+
+        $items = $latest->map(function ($row) use ($boards, $request) {
+            $set = $boards->get($row->batchId, collect())
+                ->sortBy(fn ($b) => [strlen($b->code), $b->code])->values();
+            $codes = $set->pluck('code');
+
+            return [
+                'batchId' => $row->batchId,
+                'batchLabel' => $set->first()?->batchLabel,
+                'createdAt' => $set->max('createdAt'),
+                'count' => $codes->count(),
+                'first' => $codes->first(),
+                'last' => $codes->last(),
+                'assigned' => $set->where('status', 'ASSIGNED')->count(),
+                'codes' => $codes->all(),
+                'shareUrl' => $this->shareUrl($request, $codes),
+            ];
+        })->filter(fn ($b) => $b['count'] > 0)->values();
+
+        return ApiResponse::ok($items);
     }
 
     public function index(Request $request)
@@ -523,6 +564,11 @@ class QrCodeController extends Controller
         abort_if($boards->isEmpty(), 404);
 
         return [$packed, $boards];
+    }
+
+    private function shareUrl(Request $request, \Illuminate\Support\Collection $codes): ?string
+    {
+        return $codes->isEmpty() ? null : $this->publicBase($request).'/qr-share?'.$this->shareQuery($this->packCodes($codes));
     }
 
     private function shareQuery(string $packed): string
