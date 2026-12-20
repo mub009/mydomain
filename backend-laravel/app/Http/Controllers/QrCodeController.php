@@ -121,16 +121,25 @@ class QrCodeController extends Controller
         ]);
     }
 
-    // The batches the signed-in user generated, newest first (the latest 20),
+    // Every batch the signed-in user generated, newest first, a page at a time,
     // each with its boards' range, how many are attached, and its share link.
     public function batches(Request $request)
     {
+        $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'pageSize' => ['sometimes', 'integer', 'min:1', 'max:50'],
+        ]);
         $actor = $request->attributes->get('auth');
         $mine = fn () => ReviewQrCode::query()->whereNotNull('batchId')
             ->when($actor['role'] === 'DEALER', fn ($q) => $q->where('createdById', $actor['sub']));
 
+        $pageSize = (int) $request->query('pageSize', 10);
+        $total = $mine()->distinct()->count('batchId');
+        $totalPages = max(1, (int) ceil($total / $pageSize));
+        $page = min(max(1, (int) $request->query('page', 1)), $totalPages);
         $latest = $mine()->select('batchId', DB::raw('MAX(createdAt) as madeAt'))
-            ->groupBy('batchId')->orderByDesc('madeAt')->limit(20)->get();
+            ->groupBy('batchId')->orderByDesc('madeAt')->orderBy('batchId')
+            ->skip(($page - 1) * $pageSize)->take($pageSize)->get();
         $boards = $mine()->whereIn('batchId', $latest->pluck('batchId'))
             ->get(['code', 'batchId', 'batchLabel', 'status', 'createdAt'])->groupBy('batchId');
 
@@ -152,7 +161,11 @@ class QrCodeController extends Controller
             ];
         })->filter(fn ($b) => $b['count'] > 0)->values();
 
-        return ApiResponse::ok($items);
+        return response()->json([
+            'success' => true,
+            'data' => $items,
+            'meta' => ['page' => $page, 'pageSize' => $pageSize, 'total' => $total, 'totalPages' => $totalPages],
+        ]);
     }
 
     public function index(Request $request)

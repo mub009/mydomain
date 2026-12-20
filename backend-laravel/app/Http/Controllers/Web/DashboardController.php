@@ -200,10 +200,10 @@ class DashboardController extends Controller
             ]), [], true)
             : null;
 
-        // The batches they generated, each with its share link.
+        // Every batch they generated, each with its share link (10 a page, ?bpage=).
         $qrBatches = $tab === 'qr'
-            ? (InternalApi::tryCall([QrCodeController::class, 'batches'], [], [], true)['data'] ?? [])
-            : [];
+            ? InternalApi::tryCall([QrCodeController::class, 'batches'], ['page' => max(1, (int) $request->query('bpage', 1))], [], true)
+            : null;
 
         return view('pages.dashboard.index', [
             'user' => $user,

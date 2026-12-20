@@ -44,12 +44,16 @@
   @endif
 
   {{-- Each "Generate boards" run, with its own share link to copy or send. --}}
-  @if (! empty($qrBatches ?? []))
-    <div class="card mb-4 p-4" data-qr-batches>
-      <p class="flex items-center gap-2 font-bold text-ink-900"><x-icon name="link-2" :size="16" class="text-brand-600" /> Generated batches</p>
+  @php
+    $batchList = $qrBatches['data'] ?? [];
+    $batchMeta = $qrBatches['meta'] ?? ['page' => 1, 'totalPages' => 1, 'total' => count($batchList)];
+  @endphp
+  @if (! empty($batchList))
+    <div class="card mb-4 p-4 scroll-mt-20" id="batches" data-qr-batches>
+      <p class="flex items-center gap-2 font-bold text-ink-900"><x-icon name="link-2" :size="16" class="text-brand-600" /> Generated batches <span class="badge bg-gray-100 text-gray-600">{{ $batchMeta['total'] }}</span></p>
       <p class="mb-3 text-xs text-ink-500">Each batch has its own link. Whoever opens it sees every QR in the batch and can download them.</p>
       <div class="space-y-3">
-        @foreach ($qrBatches as $batch)
+        @foreach ($batchList as $batch)
           @php
             $range = $batch['count'] > 1 ? "{$batch['first']} – {$batch['last']}" : $batch['first'];
             $waText = "Markkito QR boards ({$batch['count']}): open the link to see and download each QR code {$batch['shareUrl']}";
@@ -76,6 +80,7 @@
           </div>
         @endforeach
       </div>
+      <x-pager :page="$batchMeta['page']" :total-pages="$batchMeta['totalPages']" param="bpage" fragment="batches" />
     </div>
   @endif
 

@@ -1,4 +1,4 @@
-@props(['page' => 1, 'totalPages' => 1, 'fragment' => null])
+@props(['page' => 1, 'totalPages' => 1, 'fragment' => null, 'param' => 'page'])
 {{-- Compact pager: « Prev · 1 … n · Next », as plain links that keep the
      current query string. Renders nothing when there's only one page. --}}
 @if ($totalPages > 1)
@@ -11,10 +11,10 @@
               $pages[] = '…';
           }
       }
-      $url = function (int $p) use ($fragment) {
-          $query = array_merge(request()->query(), ['page' => $p]);
+      $url = function (int $p) use ($fragment, $param) {
+          $query = array_merge(request()->query(), [$param => $p]);
           if ($p === 1) {
-              unset($query['page']);
+              unset($query[$param]);
           }
           $qs = http_build_query($query);
 

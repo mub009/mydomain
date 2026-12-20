@@ -318,6 +318,17 @@ class ReviewQrTest extends TestCase
         $this->get('/dashboard?tab=qr')->assertOk()->assertSee('Generated batches')
             ->assertSee('MK-100001 – MK-100003')->assertSee('MK-100004 – MK-100005')
             ->assertSee(e($kochi['shareUrl']), false)->assertDontSee('MK-100006');
+
+        // Every earlier batch too, a page at a time (10 a page on the tab).
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/v1/qr-codes/mine/batch', ['count' => 1], $auth)->assertStatus(201);
+            $this->travel(1)->minutes();
+        }
+        $page = $this->getJson('/api/v1/qr-codes/mine/batches?page=2&pageSize=10', $auth)->assertOk();
+        $this->assertSame(['page' => 2, 'pageSize' => 10, 'total' => 12, 'totalPages' => 2], $page->json('meta'));
+        $this->assertCount(2, $page->json('data'));
+        $this->get('/dashboard?tab=qr')->assertOk()->assertSee('bpage=2#batches', false)->assertDontSee('MK-100001 – MK-100003');
+        $this->get('/dashboard?tab=qr&bpage=2')->assertOk()->assertSee('MK-100001 – MK-100003')->assertSee('MK-100004 – MK-100005');
     }
 
     public function test_the_admin_shares_boards_as_one_link_where_each_qr_downloads(): void
