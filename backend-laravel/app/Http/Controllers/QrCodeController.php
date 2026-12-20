@@ -141,9 +141,14 @@ class QrCodeController extends Controller
             ->groupBy('batchId')->orderByDesc('madeAt')->orderBy('batchId')
             ->skip(($page - 1) * $pageSize)->take($pageSize)->get();
         $boards = $mine()->whereIn('batchId', $latest->pluck('batchId'))
-            ->get(['code', 'batchId', 'batchLabel', 'status', 'createdAt'])->groupBy('batchId');
+            ->get(['code', 'batchId', 'batchLabel', 'status', 'createdAt', 'createdById'])->groupBy('batchId');
 
-        $items = $latest->map(function ($row) use ($boards, $request) {
+        // The admin sees who made each batch.
+        $isDealer = $actor['role'] === 'DEALER';
+        $makers = $isDealer ? collect() : \App\Models\User::whereIn('id', $boards->map(fn ($set) => $set->first()->createdById)->filter()->unique()->values())
+            ->get(['id', 'firstName', 'lastName', 'email', 'role'])->keyBy('id');
+
+        $items = $latest->map(function ($row) use ($boards, $request, $makers) {
             $set = $boards->get($row->batchId, collect())
                 ->sortBy(fn ($b) => [strlen($b->code), $b->code])->values();
             $codes = $set->pluck('code');
@@ -158,6 +163,8 @@ class QrCodeController extends Controller
                 'assigned' => $set->where('status', 'ASSIGNED')->count(),
                 'codes' => $codes->all(),
                 'shareUrl' => $this->shareUrl($request, $codes),
+                'madeBy' => ($maker = $makers->get($set->first()?->createdById))
+                    ? (trim("{$maker->firstName} {$maker->lastName}") ?: $maker->email).($maker->role === 'DEALER' ? ' (dealer)' : '') : null,
             ];
         })->filter(fn ($b) => $b['count'] > 0)->values();
 

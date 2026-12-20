@@ -62,8 +62,8 @@
     "file": "assets/phone-input-Bf6YgnLL.js",
     "name": "phone-input"
   },
-  "_qr-boards-Bj7YCpoE.js": {
-    "file": "assets/qr-boards-Bj7YCpoE.js",
+  "_qr-boards-Dkuv-RSP.js": {
+    "file": "assets/qr-boards-Dkuv-RSP.js",
     "name": "qr-boards",
     "imports": [
       "_ui-BdSpcnW7.js",
@@ -102,7 +102,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CKtlnIrw.css",
+    "file": "assets/app-DRoHoGsa.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -123,13 +123,13 @@
     ]
   },
   "resources/js/pages/admin.js": {
-    "file": "assets/admin-dceeINyX.js",
+    "file": "assets/admin-D5GypqiE.js",
     "name": "admin",
     "src": "resources/js/pages/admin.js",
     "isEntry": true,
     "imports": [
       "_api-lpRGq2rY.js",
-      "_qr-boards-Bj7YCpoE.js",
+      "_qr-boards-Dkuv-RSP.js",
       "_ui-BdSpcnW7.js",
       "_searchable-select-CqM6fNX-.js",
       "_state-city-_97luOJz.js",
@@ -223,13 +223,13 @@
     ]
   },
   "resources/js/pages/dashboard.js": {
-    "file": "assets/dashboard-ar-x8-JJ.js",
+    "file": "assets/dashboard-DWpPTjwx.js",
     "name": "dashboard",
     "src": "resources/js/pages/dashboard.js",
     "isEntry": true,
     "imports": [
       "_api-lpRGq2rY.js",
-      "_qr-boards-Bj7YCpoE.js",
+      "_qr-boards-Dkuv-RSP.js",
       "_ui-BdSpcnW7.js",
       "_widgets-C9o6JgEr.js",
       "_channels-CGBDm8Bb.js",

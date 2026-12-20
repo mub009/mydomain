@@ -328,7 +328,20 @@ class ReviewQrTest extends TestCase
         $this->assertSame(['page' => 2, 'pageSize' => 10, 'total' => 12, 'totalPages' => 2], $page->json('meta'));
         $this->assertCount(2, $page->json('data'));
         $this->get('/dashboard?tab=qr')->assertOk()->assertSee('bpage=2#batches', false)->assertDontSee('MK-100001 – MK-100003');
-        $this->get('/dashboard?tab=qr&bpage=2')->assertOk()->assertSee('MK-100001 – MK-100003')->assertSee('MK-100004 – MK-100005');
+        $this->get('/dashboard?tab=qr&bpage=2')->assertOk()->assertSee('MK-100001 – MK-100003')->assertSee('MK-100004 – MK-100005')
+            ->assertSee('data-share-batch', false)->assertDontSee('(dealer)');
+        $this->post('/logout');
+
+        // The admin's QR Boards lists every batch, with who made it.
+        $admin = $this->user(['role' => 'ADMIN']);
+        $adminAuth = ['Authorization' => 'Bearer '.$this->token($admin)];
+        $all = $this->getJson('/api/v1/admin/qr-codes/batches?pageSize=50', $adminAuth)->assertOk();
+        $this->assertSame(13, $all->json('meta.total'));
+        $this->assertSame(trim("{$dealer->firstName} {$dealer->lastName}").' (dealer)', collect($all->json('data'))->firstWhere('first', 'MK-100001')['madeBy']);
+        $this->getJson('/api/v1/admin/qr-codes/batches', $auth)->assertForbidden();
+        $this->post('/login', ['email' => $admin->email, 'password' => 'Password123!']);
+        $this->get('/admin?tab=QR+Boards')->assertOk()->assertSee('Generated batches')->assertSee('By '.e(trim("{$dealer->firstName} {$dealer->lastName}")).' (dealer)', false)
+            ->assertSee('data-share-batch', false);
     }
 
     public function test_the_admin_shares_boards_as_one_link_where_each_qr_downloads(): void

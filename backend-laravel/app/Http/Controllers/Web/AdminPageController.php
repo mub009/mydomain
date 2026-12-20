@@ -63,6 +63,8 @@ class AdminPageController extends Controller
                 $data['qr'] = InternalApi::tryCall([QrCodeController::class, 'index'], array_filter([
                     'search' => $q('search'), 'status' => $q('status'), 'page' => $page,
                 ]), [], true);
+                // Every generated batch, with its share link (10 a page, ?bpage=).
+                $data['qrBatches'] = InternalApi::tryCall([QrCodeController::class, 'batches'], ['page' => max(1, (int) $request->query('bpage', 1))], [], true);
                 break;
             case 'Visitors':
                 $data['visitors'] = InternalApi::tryCall([VisitorController::class, 'index'], array_filter([

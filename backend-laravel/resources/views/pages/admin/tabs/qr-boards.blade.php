@@ -35,6 +35,8 @@
     <p class="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">Could not load QR boards.</p>
   @endif
 
+  @include('partials.qr-batches', ['qrBatches' => $qrBatches ?? null])
+
   <div class="card divide-y divide-gray-100">
     @forelse ($items as $board)
       <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">

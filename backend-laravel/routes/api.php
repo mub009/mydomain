@@ -345,6 +345,7 @@ Route::prefix('admin')->middleware(['auth.jwt', 'role:ADMIN'])->group(function (
 
     Route::get('/qr-codes', [QrCodeController::class, 'index']);
     Route::post('/qr-codes/batch', [QrCodeController::class, 'generateBatch']);
+    Route::get('/qr-codes/batches', [QrCodeController::class, 'batches']);
     Route::patch('/qr-codes/{id}', [QrCodeController::class, 'updateAdmin']);
 
     Route::get('/classifieds', [AdminController::class, 'listClassifieds']);

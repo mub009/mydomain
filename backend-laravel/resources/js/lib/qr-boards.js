@@ -90,6 +90,40 @@ export function initQrBoards({ batchUrl, max, onError }) {
         .catch(() => onError?.("Could not generate that QR image.")),
     ),
   );
+  // Generated batches: share a batch's link (the phone's share sheet, or
+  // WhatsApp where there is none), or copy it.
+  $$("[data-share-batch]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const url = button.dataset.shareBatch;
+      const text = button.dataset.shareText;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "QR boards", text, url });
+          return;
+        } catch (err) {
+          if (err?.name === "AbortError") return;
+        }
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+    }),
+  );
+  $$("[data-copy-batch]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const label = $("span", button);
+      try {
+        await navigator.clipboard.writeText(button.dataset.copyBatch);
+      } catch {
+        const field = document.createElement("textarea");
+        field.value = button.dataset.copyBatch;
+        document.body.append(field);
+        field.select();
+        document.execCommand("copy");
+        field.replaceWith();
+      }
+      label.textContent = "Copied";
+      setTimeout(() => (label.textContent = "Copy"), 2000);
+    }),
+  );
   $("[data-generate-boards]")?.addEventListener("click", () => {
     const modal = openModal(
       "Generate QR boards",

@@ -75,21 +75,6 @@ if ($("[data-dealer-qr]")) {
     max: 100,
     onError: (message) => ($("[data-qr-error]").innerHTML = alertBox(message)),
   });
-  // A generated batch's share link: copy it.
-  $$("[data-copy-batch]").forEach((button) =>
-    button.addEventListener("click", async () => {
-      const label = $("span", button);
-      try {
-        await navigator.clipboard.writeText(button.dataset.copyBatch);
-      } catch {
-        const input = $("[data-batch-url]", button.closest("[data-batch]"));
-        input.select();
-        document.execCommand("copy");
-      }
-      label.textContent = "Copied";
-      setTimeout(() => (label.textContent = "Copy link"), 2000);
-    }),
-  );
   // Detach: takes a board off its shop and link, back to waiting.
   $$("[data-detach-board]").forEach((button) =>
     button.addEventListener("click", async () => {
