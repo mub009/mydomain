@@ -409,6 +409,15 @@ class DashboardController extends Controller
                 return $item;
             })->values()->all();
 
-        return ['templates' => $templates, ...GoldRate::current()];
+        // The business itself, for the ready-made posters and videos: its
+        // name, phone, address and logo (served from this site so the canvas
+        // can export it).
+        $business = \App\Models\Business::find($id);
+        $card = \App\Support\GoldRates\BusinessCard::for($business);
+        if ($card) {
+            $card['logoUrl'] = $card['logoUrl'] ? "{$base}/logo?v=".substr(md5((string) $business->logoUrl), 0, 10) : null;
+        }
+
+        return ['templates' => $templates, 'business' => $card, ...GoldRate::current()];
     }
 }

@@ -274,6 +274,31 @@ class WebPagesTest extends TestCase
         $this->get("/dashboard/businesses/{$business->id}?section=Gold+Rate")->assertOk()->assertDontSee('Diwali Rates');
     }
 
+    public function test_the_gold_rate_page_offers_the_poster_makers_and_status_videos(): void
+    {
+        $owner = $this->user(['role' => 'BUSINESS_OWNER']);
+        $business = $this->business($owner, ['features' => ['GOLD_RATE'], 'phone' => '9876543210']);
+        \App\Models\GoldRate::create(['purity' => '22K', 'rate' => 7160]);
+
+        $this->signIn($owner);
+        $page = $this->get("/dashboard/businesses/{$business->id}?section=Gold+Rate")->assertOk();
+        foreach (['N1 Poster Maker', 'N2 Poster Maker', 'Silver Poster (N3)', 'Design 1', 'Design 4', 'Normal Design',
+            'Simple Poster Maker', 'Daily Status Video', 'Daily Rate Video', 'Voice Over Video', 'Content Video'] as $option) {
+            $page->assertSee($option, false);
+        }
+        foreach (['data-open-maker="n1"', 'data-open-maker="n3"', 'data-open-maker="simple"', 'data-open-whatsapp="normal"', 'data-open-video="voice"', 'data-rate="silver"'] as $hook) {
+            $page->assertSee($hook, false);
+        }
+
+        // The page data carries the business's own details for the posters,
+        // and the rates.
+        preg_match('#<script type="application/json" id="gold-posters-data">(.*?)</script>#s', $page->getContent(), $m);
+        $data = json_decode(html_entity_decode($m[1] ?? ''), true);
+        $this->assertSame($business->name, $data['business']['name']);
+        $this->assertSame('9876543210', $data['business']['vars']['phone']);
+        $this->assertEquals(7160, $data['rates']['22K']);
+    }
+
     public function test_dealer_dashboard_follows_privileges(): void
     {
         $dealer = $this->user(['role' => 'DEALER', 'privileges' => ['MANAGE_LEADS'], 'points' => 3]);
