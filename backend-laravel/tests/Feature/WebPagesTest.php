@@ -283,7 +283,7 @@ class WebPagesTest extends TestCase
         $this->signIn($owner);
         $page = $this->get("/dashboard/businesses/{$business->id}?section=Gold+Rate")->assertOk();
         foreach (['N1 Poster Maker', 'N2 Poster Maker', 'Silver Poster (N3)', 'Design 1', 'Design 4', 'Normal Design',
-            'Simple Poster Maker', 'Daily Status Video', 'Daily Rate Video', 'Voice Over Video', 'Content Video'] as $option) {
+            'Simple Poster Maker', 'Daily Status Video', 'Daily Rate', 'Voice Over', 'Pick Colors, Fonts &amp; Instant HD Download'] as $option) {
             $page->assertSee($option, false);
         }
         foreach (['data-open-maker="n1"', 'data-open-maker="n3"', 'data-open-maker="simple"', 'data-open-whatsapp="normal"', 'data-open-video="voice"', 'data-rate="silver"'] as $hook) {

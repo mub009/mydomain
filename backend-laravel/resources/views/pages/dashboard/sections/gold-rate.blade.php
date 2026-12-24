@@ -9,15 +9,27 @@
     use Illuminate\Support\Carbon;
     $gold = $goldRate ?? ['templates' => [], 'rates' => [], 'updatedAt' => null, 'business' => null];
     $makers = [
-        ['key' => 'n1', 'title' => 'N1 Poster Maker', 'tag' => 'Design N1', 'note' => 'Custom rate box, gradients & frames (1080×1350)'],
-        ['key' => 'n2', 'title' => 'N2 Poster Maker', 'tag' => 'Design N2', 'note' => 'Big 22K medallion with rate cards (1080×1350)'],
-        ['key' => 'n3', 'title' => 'Silver Poster (N3)', 'tag' => 'Design N3', 'note' => 'Silver edition rate cards & frames (1080×1350)'],
+        ['key' => 'n1', 'title' => 'N1 Poster Maker', 'tag' => 'Design N1', 'note' => 'Custom Rate Box, Gradients & Frames (1080x1350)',
+         'icon' => 'crown', 'iconClass' => 'text-amber-300', 'badge' => 'bg-amber-400 text-ink-900', 'bg' => 'linear-gradient(115deg,#4a0a12,#8b1a1a 55%,#a11d1d)'],
+        ['key' => 'n2', 'title' => 'N2 Poster Maker', 'tag' => 'Design N2', 'note' => 'Custom Rate Box, Gradients & Frames (1080x1350)',
+         'icon' => 'crown', 'iconClass' => 'text-amber-300', 'badge' => 'bg-amber-400 text-ink-900', 'bg' => 'linear-gradient(115deg,#4c1d95,#2563eb 50%,#38bdf8)'],
+        ['key' => 'n3', 'title' => 'Silver Poster (N3)', 'tag' => 'Silver Design N3', 'note' => 'Silver Edition Rate Cards & Frames (1080x1350)',
+         'icon' => 'gem', 'iconClass' => 'text-white', 'badge' => 'bg-white text-ink-900', 'bg' => 'linear-gradient(115deg,#1f2937,#4b5563 40%,#9ca3af 60%,#374151)'],
     ];
-    $whatsapp = ['d1' => 'Design 1', 'd2' => 'Design 2', 'd3' => 'Design 3', 'd4' => 'Design 4', 'normal' => 'Normal Design'];
+    $whatsapp = [
+        'd1' => ['label' => 'Design 1', 'bg' => '#111827', 'glow' => '#111827'],
+        'd2' => ['label' => 'Design 2', 'bg' => '#c0392b', 'glow' => '#c0392b'],
+        'd3' => ['label' => 'Design 3', 'bg' => '#4f3bd9', 'glow' => '#4f3bd9'],
+        'd4' => ['label' => 'Design 4', 'bg' => '#6b3f86', 'glow' => '#6b3f86'],
+        'normal' => ['label' => 'Normal Design', 'bg' => '#16a34a', 'glow' => '#16a34a'],
+    ];
     $videos = [
-        ['key' => 'rate', 'title' => 'Daily Rate Video', 'note' => "Today's rates, animated for your WhatsApp status."],
-        ['key' => 'voice', 'title' => 'Voice Over Video', 'note' => 'The rate video with your own voice recorded over it.'],
-        ['key' => 'content', 'title' => 'Content Video', 'note' => 'Your offers or message as slides, then the rates.'],
+        ['key' => 'rate', 'word' => 'Daily Rate', 'note' => "Today's rates, animated for your WhatsApp status.",
+         'bg' => 'linear-gradient(115deg,#fde68a,#d4a017 55%,#b8860b)', 'border' => '#b8860b', 'text' => 'text-ink-900', 'chip' => 'bg-white/60 text-ink-900'],
+        ['key' => 'voice', 'word' => 'Voice Over', 'note' => 'The rate video with your own voice recorded over it.',
+         'bg' => 'linear-gradient(115deg,#34d399,#10b981 50%,#047857)', 'border' => '#059669', 'text' => 'text-white', 'chip' => 'bg-white/25 text-white'],
+        ['key' => 'content', 'word' => 'Content', 'note' => 'Your offers or message as slides, then the rates.',
+         'bg' => 'linear-gradient(115deg,#f472b6,#d946ef 50%,#9333ea)', 'border' => '#c026d3', 'text' => 'text-white', 'chip' => 'bg-white/25 text-white'],
     ];
 @endphp
 @include('pages.admin.partials.gold-rate-fonts')
@@ -54,51 +66,44 @@
     <label class="mt-3 inline-flex items-center gap-2 text-sm text-ink-700"><input type="checkbox" class="rounded border-gray-300 text-brand-600" data-pavan /> Also show the price of 1 pavan (8 g)</label>
   </div>
 
-  {{-- Poster makers --}}
-  <div class="card p-5">
-    <h3 class="flex items-center gap-1.5 font-bold text-ink-900"><x-icon name="image" :size="16" class="text-amber-600" /> Daily Gold Rate Posters</h3>
-    <p class="mt-0.5 text-sm text-ink-500">Pick a design, choose its colours and frame, and download it in HD — with your logo, phone and today's rates.</p>
-    <div class="mt-4 grid gap-4 sm:grid-cols-3">
-      @foreach ($makers as $m)
-        <div class="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
-          <div class="aspect-[4/5] bg-gray-100"><img alt="{{ $m['title'] }}" class="h-full w-full object-cover" data-thumb="{{ $m['key'] }}" /></div>
-          <div class="flex flex-1 flex-col gap-1 border-t border-gray-100 p-3">
-            <span class="w-fit rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">{{ $m['tag'] }}</span>
-            <p class="font-semibold text-ink-900">{{ $m['title'] }}</p>
-            <p class="flex-1 text-xs text-ink-500">{{ $m['note'] }}</p>
-            <button type="button" class="btn-primary mt-2 w-full px-3 py-1.5 text-xs" data-open-maker="{{ $m['key'] }}"><x-icon name="palette" :size="13" /> Open maker</button>
-          </div>
-        </div>
-      @endforeach
+  {{-- Daily Gold Rate Posters: the poster makers, the WhatsApp designs and
+       the simple poster maker, as gradient option buttons. --}}
+  <section class="space-y-4" style="font-family:Poppins,Inter,sans-serif">
+    <div class="flex justify-center">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm font-semibold text-ink-900 shadow-sm"><x-icon name="image" :size="15" class="text-amber-500" /> Daily Gold Rate Posters</span>
     </div>
-  </div>
-
-  {{-- WhatsApp designs --}}
-  <div class="card p-5">
-    <h3 class="flex items-center gap-1.5 font-bold text-ink-900"><x-icon name="message-circle" :size="16" class="text-green-600" /> WhatsApp designs</h3>
-    <p class="mt-0.5 text-sm text-ink-500">Square posters ready in one tap. Share straight to WhatsApp, or download.</p>
-    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-      @foreach ($whatsapp as $key => $label)
-        <button type="button" class="group overflow-hidden rounded-xl border border-gray-200 bg-white text-left hover:border-green-400" data-open-whatsapp="{{ $key }}">
-          <div class="aspect-square bg-gray-100"><img alt="{{ $label }}" class="h-full w-full object-cover" data-thumb="{{ $key }}" /></div>
-          <span class="flex items-center justify-center gap-1.5 bg-green-600 px-2 py-2 text-xs font-semibold text-white group-hover:bg-green-700"><x-icon name="message-circle" :size="13" /> {{ $label }}</span>
+    <div class="grid gap-4 md:grid-cols-3">
+      @foreach ($makers as $m)
+        <button type="button" data-open-maker="{{ $m['key'] }}" class="group flex items-center gap-3 rounded-2xl px-4 py-4 text-left text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl" style="background:{{ $m['bg'] }}">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15"><x-icon :name="$m['icon']" :size="22" class="{{ $m['iconClass'] }}" /></span>
+          <span class="min-w-0 flex-1">
+            <span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {{ $m['badge'] }}">{{ $m['tag'] }}</span>
+            <span class="mt-1 block font-bold">{{ $m['title'] }}</span>
+            <span class="block text-xs leading-snug text-white/75">{{ $m['note'] }}</span>
+          </span>
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 group-hover:bg-white/30"><x-icon name="arrow-right" :size="17" /></span>
         </button>
       @endforeach
     </div>
-  </div>
-
-  {{-- Simple poster maker --}}
-  <div class="card p-5">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div class="w-full shrink-0 overflow-hidden rounded-xl border border-gray-200 sm:w-36"><img alt="Simple poster" class="aspect-[4/5] w-full object-cover" data-thumb="simple" /></div>
-      <div class="flex-1">
-        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Custom poster</span>
-        <h3 class="mt-1 font-bold text-ink-900">Simple Poster Maker</h3>
-        <p class="mt-0.5 text-sm text-ink-500">Pick your colours and font, write your own headline and message, and download it in HD.</p>
-        <button type="button" class="btn-primary mt-3 px-4 py-2 text-sm" data-open-maker="simple"><x-icon name="sparkles" :size="14" /> Make a poster</button>
-      </div>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      @foreach ($whatsapp as $key => $w)
+        <button type="button" data-open-whatsapp="{{ $key }}" class="{{ $loop->last ? 'col-span-2 sm:col-span-1' : '' }} flex items-center justify-center gap-2.5 rounded-xl px-3 py-3 font-bold text-white shadow-lg transition hover:-translate-y-0.5" style="background:{{ $w['bg'] }};box-shadow:0 8px 18px -8px {{ $w['glow'] }}">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/20"><x-icon name="message-circle" :size="16" /></span> {{ $w['label'] }}
+        </button>
+      @endforeach
     </div>
-  </div>
+    <div class="flex justify-center">
+      <button type="button" data-open-maker="simple" class="group flex w-full max-w-2xl items-center gap-3 rounded-2xl px-4 py-4 text-left text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl" style="background:linear-gradient(115deg,#065f46,#0d9488 55%,#047857)">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15"><x-icon name="wand-sparkles" :size="22" class="text-amber-300" /></span>
+        <span class="min-w-0 flex-1">
+          <span class="inline-block rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-900">Custom - Poster</span>
+          <span class="mt-1 block font-bold">Simple Poster Maker</span>
+          <span class="block text-xs leading-snug text-white/75">Pick Colors, Fonts &amp; Instant HD Download</span>
+        </span>
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 group-hover:bg-white/30"><x-icon name="arrow-right" :size="17" /></span>
+      </button>
+    </div>
+  </section>
 
   {{-- The admin's posters for this business --}}
   @if (count($gold['templates']))
@@ -121,25 +126,22 @@
     </div>
   @endif
 
-  {{-- Status videos --}}
-  <div class="card p-5">
-    <h3 class="flex items-center gap-1.5 font-bold text-ink-900"><x-icon name="video" :size="16" class="text-amber-600" /> Daily Status Video</h3>
-    <p class="mt-0.5 text-sm text-ink-500">Short 9:16 videos for your WhatsApp or Instagram status, made in your browser.</p>
-    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+  {{-- Daily Status Video --}}
+  <section class="space-y-4 border-t border-gray-200 pt-6" style="font-family:Poppins,Inter,sans-serif">
+    <div class="flex justify-center">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm font-semibold text-ink-900 shadow-sm"><x-icon name="circle-play" :size="15" class="text-amber-500" /> Daily Status Video</span>
+    </div>
+    <div class="grid gap-4 md:grid-cols-3">
       @foreach ($videos as $v)
-        <div class="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
-          <div class="relative h-80 bg-gray-900">
-            <img alt="{{ $v['title'] }}" class="h-full w-full object-contain" data-thumb="video-{{ $v['key'] }}" />
-            <span class="absolute inset-0 flex items-center justify-center"><span class="flex h-14 w-14 items-center justify-center rounded-full bg-black/50 text-white"><x-icon name="play" :size="24" fill="currentColor" /></span></span>
-          </div>
-          <div class="flex flex-1 flex-col gap-1 border-t border-gray-100 p-3">
-            <p class="font-semibold uppercase text-ink-900">{{ $v['title'] }}</p>
-            <p class="flex-1 text-xs text-ink-500">{{ $v['note'] }}</p>
-            <button type="button" class="btn-primary mt-2 w-full px-3 py-1.5 text-xs" data-open-video="{{ $v['key'] }}"><x-icon name="play" :size="13" /> Play Video</button>
-          </div>
-        </div>
+        <button type="button" data-open-video="{{ $v['key'] }}" title="{{ $v['note'] }}" class="flex items-center justify-center gap-3 rounded-2xl border px-4 py-4 shadow-lg transition hover:-translate-y-0.5 {{ $v['text'] }}" style="background:{{ $v['bg'] }};border-color:{{ $v['border'] }};box-shadow:0 10px 22px -12px {{ $v['border'] }}">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $v['chip'] }}"><x-icon name="play" :size="16" fill="currentColor" /></span>
+          <span class="text-left leading-tight">
+            <span class="block text-[10px] font-bold uppercase opacity-80">Play video</span>
+            <span class="block text-sm font-extrabold"><span class="uppercase">{{ $v['word'] }}</span> Video</span>
+          </span>
+        </button>
       @endforeach
     </div>
-  </div>
+  </section>
 </div>
 <script type="application/json" id="gold-posters-data">@json($gold)</script>
